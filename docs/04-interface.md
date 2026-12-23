@@ -1,0 +1,64 @@
+# Interface
+
+## Regras
+
+- Toda a UI usa `@shyland-dev/ui`. Antes de criar um componente, conferir se a lib já tem.
+- Componente genérico que falta nasce na lib, por PR próprio, e só depois é usado aqui.
+- Toda medida usa `calc(var(--shy-responsive-unit) * N)`. Nunca `px`, `em`, `rem`, `ch`, `vh` ou `vw`. Exceções: `0`, `%`, `fr`, tempo, ângulo e os tokens `--shy-dynamic-*`.
+- CSS só com longhands. Nada de `margin`, `padding`, `flex`, `border`, `background`, `font`, `gap`, `inset`, `overflow`, `transition` ou `animation`.
+- Cores, fontes e motion só pelos tokens `--shy-*`. Variáveis próprias em kebab-case.
+- `:hover` só dentro de `@media (hover: hover)`.
+- Tema escuro por padrão, com opção de claro.
+- O CI confere unidades, shorthands e cores literais.
+
+## Celular e desktop
+
+|                   | Celular                                     | Desktop                                     |
+| ----------------- | ------------------------------------------- | ------------------------------------------- |
+| Navegação         | Menu hambúrguer com drawer                  | Barra lateral fixa                          |
+| Botões            | Só ícone, com nome acessível                | Rótulo longo e descritivo                   |
+| Leitura           | Uma tela por vez: lista, depois conversa    | Duas ou três colunas                        |
+| Ações da mensagem | As principais visíveis, o resto no menu "⋯" | Barra completa                              |
+| Escrever          | Tela inteira                                | Painel sobre a lista, com opção de expandir |
+
+O modo compacto usa os mixins da lib ou `@media (max-aspect-ratio: 3/5)`.
+
+## Telas da v1.0
+
+| Área    | Telas                                                    | Fase |
+| ------- | -------------------------------------------------------- | ---- |
+| Entrada | Primeira configuração, login, segundo fator, recuperação | F1   |
+| Conta   | Perfil, segurança, sessões, aparência e idioma           | F1   |
+| E-mail  | Lista, conversa, busca                                   | F2   |
+| Escrita | Editor, rascunhos, agendados, falhas de envio            | F3   |
+| Admin   | Visão geral, domínios, caixas, usuários, atividades      | F4   |
+| Dados   | Filtros, spam, importar, exportar, backup                | F5   |
+
+## Padrões de uso
+
+- **Desfazer em vez de confirmar.** Arquivar, mover e excluir agem na hora, com desfazer. Confirmação só no que não tem volta.
+- **Todo estado tem tela:** carregando, vazio, erro com ação e sem conexão.
+- **Falha de envio nunca é silenciosa.** Aparece na lista, na conversa e no menu.
+- **Nada muda no DNS sem mostrar antes** o que será criado, alterado ou removido.
+- **Texto da interface** curto, com o verbo da ação no botão. Mensagem de erro diz o que houve e o que fazer.
+- **Teclado:** tudo alcançável, com atalhos para as ações frequentes e uma paleta de comandos.
+
+## Acessibilidade
+
+Meta: WCAG 2.2 AA. Foco visível, alvo de toque adequado, leitura correta por leitor de tela, `prefers-reduced-motion` e cores forçadas respeitados. A lista de mensagens é navegável por teclado e anuncia seleção e itens novos.
+
+## O que a lib já cobre
+
+`app-shell`, `drawer`, `list`, `menu`, `dialog`, `tabs`, `segmented`, `table`, `form-field`, `input`, `combobox`, `file-dropzone`, `badge`, `avatar`, `skeleton`, `empty-state`, `snackbar`, `stepper`, `tooltip`, `scrollbar` e `theme-toggle`, entre outros.
+
+## O que falta na lib
+
+| Componente             | Usado em           | Fase |
+| ---------------------- | ------------------ | ---- |
+| Lista virtual          | Lista de mensagens | F2   |
+| Painel redimensionável | Colunas de leitura | F2   |
+| Paleta de comandos     | Atalhos            | F2   |
+| Campo com chips        | Destinatários      | F3   |
+| Seletor de data e hora | Agendar envio      | F3   |
+
+O editor de texto fica neste repositório, por ser específico de e-mail.

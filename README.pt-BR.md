@@ -17,6 +17,10 @@ E-mail self-hosted nos seus próprios domínios, rodando na sua própria conta C
 
 Uma conta Cloudflare no plano Workers Paid e pelo menos um domínio no Cloudflare.
 
+## Documentação
+
+[Planejamento](docs/01-planejamento.md), [funcionalidades](docs/02-funcionalidades.md), [arquitetura](docs/03-arquitetura.md) e [interface](docs/04-interface.md).
+
 ## Licença
 
 [MIT](LICENSE) © SHYLAND DEV LTDA

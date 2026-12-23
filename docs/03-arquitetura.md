@@ -1,0 +1,174 @@
+# Arquitetura
+
+## Visão geral
+
+```text
+Remetente -> Email Routing -> Worker email() -> R2 (original) -> Queue inbound -> consumidor
+                                                                                     |
+Navegador <- Durable Object (tempo real) <------------------------------ D1 (índice e texto)
+
+Navegador -> API -> D1 (outbox) -> Queue outbound -> provedor de envio
+```
+
+Um único Worker atende HTTP, `email()`, filas e cron. O Angular é servido como static assets do mesmo Worker, então a API e a interface têm a mesma origem e não há CORS.
+
+## Stack
+
+| Parte           | Escolha                                           | Por quê                                      |
+| --------------- | ------------------------------------------------- | -------------------------------------------- |
+| Linguagem       | TypeScript estrito                                | Um só conjunto de tipos, do banco à tela     |
+| Backend         | Worker com Hono e Zod                             | Pequeno, testável, um só deploy              |
+| Banco           | D1 com Drizzle                                    | Tipos do schema até a API, migrations em SQL |
+| Busca           | FTS5 no D1                                        | Sem serviço extra                            |
+| Arquivos        | R2 por binding                                    | Sem chave S3 guardada                        |
+| Filas           | Queues `inbound` e `outbound`, com fila de falhas | Nova tentativa sem perder nada               |
+| Tempo real      | Durable Object com WebSocket hibernável           | Mensagens novas sem polling                  |
+| Leitura de MIME | `postal-mime`                                     | Feito para rodar em Workers                  |
+| Frontend        | Angular 22, standalone, signals, zoneless         | Padrão da SHYLAND DEV                        |
+| UI              | `@shyland-dev/ui` e `@shyland-dev/utils`          | Design System próprio                        |
+| Editor          | ProseMirror atrás de um componente próprio        | Trocar o editor não afeta o resto            |
+| HTML recebido   | `dompurify`, iframe com sandbox e CSP             | Três barreiras independentes                 |
+| Testes          | Vitest no runtime do Workers e Playwright         | Testa no ambiente real                       |
+| Monorepo        | pnpm workspaces                                   | Sem ferramenta extra                         |
+
+**Versões que travam entre si** (consultadas em 2026-12-22): o Angular 22 aceita TypeScript `>=6.0 <6.1`, e o `@cloudflare/vitest-pool-workers` 0.23 exige Vitest `^4.1`. Não subir para TypeScript 7 nem Vitest 5 antes que eles aceitem.
+
+## Monorepo
+
+```text
+apps/
+  worker/       API, email(), filas, cron e Durable Object
+  web/          Angular
+packages/
+  core/         regras puras: conversas, filtros, endereços, busca, permissões
+  contracts/    schemas Zod e tipos usados pela API e pela interface
+  cli/          instalação e atualização
+docs/
+```
+
+### Direção das dependências
+
+```text
+web -> contracts
+worker -> core, contracts
+cli -> contracts
+core -> (nada)
+```
+
+- `core` não importa Cloudflare, Hono, Drizzle nem Angular. Recebe dados e devolve dados.
+- `contracts` só depende do Zod.
+- `web` nunca importa de `worker`.
+- O lint barra importações fora dessa direção.
+
+### Dentro do Worker
+
+Um módulo por contexto: `auth`, `domains`, `mailboxes`, `messages`, `inbound`, `outbound`, `search`, `realtime`, `backup`, `audit`.
+
+```text
+modules/messages/
+  messages.routes.ts        HTTP: valida, autoriza e chama o caso de uso
+  messages.service.ts       caso de uso
+  messages.repository.ts    único lugar com SQL deste contexto
+  messages.test.ts
+```
+
+Interfaces só onde existe mais de uma implementação de verdade, como o provedor de envio. O restante é função ou classe direta.
+
+## Convenções de TypeScript
+
+- `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` e `verbatimModuleSyntax`. `any` é erro de lint.
+- Toda entrada externa (HTTP, fila, e-mail, ambiente) passa por um schema Zod na borda. Dentro, só tipos já validados.
+- Tipos da API nascem do schema com `z.infer`. Não há tipo escrito duas vezes.
+- IDs com tipo próprio (`MailboxId`, `MessageId`), para não trocar um pelo outro sem o compilador avisar.
+- Estados como união discriminada, com `switch` exaustivo.
+- Falha esperada é retorno tipado. Exceção é só para o inesperado.
+- Datas em UTC, como inteiro em milissegundos. A conversão para o fuso fica na interface.
+- Código em inglês. Comentários e documentação em pt-BR.
+
+## Recebimento
+
+1. `email()` grava o original no R2 com chave própria e publica só essa chave na fila.
+2. Se a gravação ou a publicação falhar, o recebimento falha de forma que o remetente tente de novo. O comportamento exato é medido na F0.
+3. O consumidor lê o original, extrai cabeçalhos, texto e anexos, encontra a caixa e grava no D1 em um único `batch()`.
+4. O consumidor é **idempotente**: a mesma entrega processada duas vezes gera uma mensagem só.
+5. Depois das tentativas, a mensagem vai para a fila de falhas e aparece para o admin, com opção de reprocessar.
+6. Um cron procura originais sem mensagem correspondente e os devolve para a fila.
+
+Leitura com erro nunca descarta: a mensagem aparece com o aviso e o original para baixar.
+
+## Envio
+
+| Estado      | Significado                                                              |
+| ----------- | ------------------------------------------------------------------------ |
+| `scheduled` | Espera o horário ou o fim do prazo de desfazer                           |
+| `queued`    | Na fila                                                                  |
+| `sending`   | Entregue ao provedor, sem resposta ainda                                 |
+| `sent`      | O provedor aceitou                                                       |
+| `failed`    | Recusada, com motivo visível e nova tentativa manual                     |
+| `unknown`   | Queda entre o envio e a resposta. Não reenvia sozinha, para não duplicar |
+
+O provedor é uma interface com `send()` e uma classificação de erro em temporário ou definitivo.
+
+## Modelo de dados
+
+| Tabela                                                            | Guarda                                            |
+| ----------------------------------------------------------------- | ------------------------------------------------- |
+| `users`, `passkeys`, `totp_secrets`, `recovery_codes`, `sessions` | Conta e acesso                                    |
+| `domains`                                                         | Zona, estado do DNS e do envio                    |
+| `mailboxes`, `addresses`                                          | Caixas e os endereços que chegam nelas            |
+| `mailbox_members`                                                 | Quem acessa cada caixa e com qual permissão       |
+| `inbound_deliveries`                                              | Cada entrega recebida, seu original e o resultado |
+| `threads`, `messages`, `message_recipients`                       | Conversas e mensagens                             |
+| `attachments`                                                     | Metadados; o arquivo fica no R2                   |
+| `message_search`                                                  | Índice FTS5                                       |
+| `folders`, `labels`, `message_labels`                             | Organização                                       |
+| `drafts`, `outbox`                                                | Escrita e envio                                   |
+| `send_providers`                                                  | Configuração, com credenciais cifradas            |
+| `audit_log`                                                       | Ações sensíveis                                   |
+| `settings`                                                        | Configuração da instalação                        |
+
+- Cada cópia entregue pertence a **uma** caixa. Isso deixa a autorização simples: quem acessa a caixa acessa a mensagem.
+- IDs são UUIDv7: ordenam por tempo sem expor contagem.
+- Paginação por cursor, nunca por `OFFSET`.
+- Migrations em duas etapas (adicionar, depois remover em versão futura): a versão nova funciona com o schema anterior e a volta atrás é possível.
+
+## Limites do Cloudflare que moldam o código
+
+Consultados em 2026-12-22.
+
+| Limite                           | Free   | Paid                               | Consequência                                   |
+| -------------------------------- | ------ | ---------------------------------- | ---------------------------------------------- |
+| CPU por requisição               | 10 ms  | 30 s (padrão)                      | Processar e-mail na fila, fora do recebimento  |
+| Consultas D1 por execução        | 50     | 1.000                              | Usar `batch()`                                 |
+| Parâmetros por consulta          | 100    | 100                                | Helper que divide listas de IDs                |
+| Tamanho do banco                 | 500 MB | 10 GB                              | Original e anexos no R2; no D1, índice e texto |
+| Tamanho de linha                 | 2 MB   | 2 MB                               | Corpo grande vai para o R2                     |
+| Mensagem na fila                 | 128 KB | 128 KB                             | A fila leva só a chave                         |
+| Mensagem de e-mail               | 25 MiB | 25 MiB                             | Acima disso no envio, link de download         |
+| Envio para qualquer destinatário | Não    | 3.000/mês, depois US$ 0,35 por mil | No Free, outro provedor                        |
+
+Fontes: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [D1](https://developers.cloudflare.com/d1/platform/limits/), [Queues](https://developers.cloudflare.com/queues/platform/limits/), [limites do Email Service](https://developers.cloudflare.com/email-service/platform/limits/) e [preços](https://developers.cloudflare.com/email-service/platform/pricing/).
+
+## Segurança
+
+- **Token do Cloudflare:** só nas zonas escolhidas, com Zone Read, DNS Edit, Zone Settings Edit e Email Routing Rules Edit. Banco, arquivos, filas e envio usam bindings. A F0 confirma a lista mínima.
+- **Segredos:** chave de criptografia gerada pela CLI e gravada como secret do Worker. Credenciais de provedores em AES-GCM.
+- **Login:** passkey como caminho principal, senha com TOTP como alternativa. Limite de tentativas por conta **e** por IP, inclusive no segundo fator.
+- **Sessão:** cookie `HttpOnly`, `Secure` e `SameSite`, com checagem de origem em toda escrita. No banco, só o hash.
+- **Autorização:** toda leitura ou escrita de mensagem passa por uma única função de acesso, com teste negativo para cada rota.
+- **Links de redefinição:** montados com a URL configurada, nunca com o cabeçalho `Host`.
+- **Requisições de saída:** só HTTPS e host público, com limite de tamanho, tempo e redirecionamentos.
+- **Privacidade:** imagens remotas bloqueadas por padrão, sem rastreio de abertura.
+- **Logs:** nunca corpo, assunto, endereço completo, token ou cookie.
+- **Cadeia de suprimentos:** lockfile, Actions fixadas por SHA, checagem de vulnerabilidades e de licenças no CI.
+
+## Testes
+
+| Nível         | Cobre                                               | Onde            |
+| ------------- | --------------------------------------------------- | --------------- |
+| Unidade       | Regras puras                                        | `packages/core` |
+| Integração    | Rotas, SQL, filas e autorização, com D1 e R2 locais | `apps/worker`   |
+| Componente    | Telas e estados                                     | `apps/web`      |
+| Ponta a ponta | Instalar, entrar, receber, responder e restaurar    | Playwright      |
+
+As mensagens de teste são fictícias e escritas para o projeto. E-mail real nunca entra no repositório.
