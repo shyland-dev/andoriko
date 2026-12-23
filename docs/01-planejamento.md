@@ -87,4 +87,3 @@ Vale para qualquer domínio que hoje receba e-mail por outro sistema:
 ## Pendências fora do código
 
 - Pesquisar a marca "Andoriko" no INPI.
-- Registrar `andoriko.com`.
