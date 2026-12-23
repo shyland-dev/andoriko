@@ -87,10 +87,10 @@ Interfaces só onde existe mais de uma implementação de verdade, como o proved
 
 ## Recebimento
 
-1. `email()` grava o original no R2 com chave própria e publica só essa chave na fila.
-2. Se a gravação ou a publicação falhar, o recebimento falha de forma que o remetente tente de novo. O comportamento exato é medido na F0.
+1. `email()` grava o original no R2, com uma chave única por tentativa, e publica só essa chave na fila.
+2. Se a gravação ou a publicação falhar, o erro sobe. O Cloudflare responde com falha temporária e o remetente pode tentar de novo.
 3. O consumidor lê o original, extrai cabeçalhos, texto e anexos, encontra a caixa e grava no D1 em um único `batch()`.
-4. O consumidor é **idempotente**: a mesma entrega processada duas vezes gera uma mensagem só.
+4. O consumidor é **idempotente**: a mesma entrega processada duas vezes gera uma mensagem só. A comparação usa destinatário, `Message-ID` e conteúdo, sem os cabeçalhos de trânsito. Na dúvida, guarda as duas.
 5. Depois das tentativas, a mensagem vai para a fila de falhas e aparece para o admin, com opção de reprocessar.
 6. Um cron procura originais sem mensagem correspondente e os devolve para a fila.
 
@@ -106,6 +106,8 @@ Leitura com erro nunca descarta: a mensagem aparece com o aviso e o original par
 | `sent`      | O provedor aceitou                                                       |
 | `failed`    | Recusada, com motivo visível e nova tentativa manual                     |
 | `unknown`   | Queda entre o envio e a resposta. Não reenvia sozinha, para não duplicar |
+
+O `Message-ID` devolvido pelo provedor é gravado na mensagem enviada, porque o Cloudflare não mantém o nosso. É ele que liga a resposta à conversa.
 
 O provedor é uma interface com `send()` e uma classificação de erro em temporário ou definitivo.
 

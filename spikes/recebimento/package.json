@@ -1,0 +1,19 @@
+{
+  "name": "f0-recebimento",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.5.1",
+    "postal-mime": "4.3.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@types/node": "^26.0.0",
+    "typescript": "~6.0.0",
+    "wrangler": "4.177.0"
+  }
+}
