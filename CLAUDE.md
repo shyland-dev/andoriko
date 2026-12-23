@@ -11,7 +11,7 @@ Ler antes de qualquer tarefa: `docs/state.md`, `docs/01-planejamento.md` e a fas
 
 ## Commits e GitHub
 
-- Commits, PRs, issues, comentários, merges e tags saem só no nome do `dudushy`, author e committer. Sem trailers de nenhum tipo e sem menção a ferramentas de IA, inclusive em nomes de branch.
+- Commits, PRs, issues e comentários saem no nome de quem contribui, sem trailers e sem menção a ferramentas de IA, inclusive em nomes de branch.
 - Mensagens em pt-BR, Conventional Commits, título curto.
 - Branches permanentes: `prod`, `staging` e `dev`. Trabalho em `feature/<issue>-<descricao>` ou `feature/<descricao>`, com PR para `dev`.
 - Merge só com ok do dono. Nunca push direto nas permanentes nem force push.

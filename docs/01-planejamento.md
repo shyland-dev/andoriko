@@ -1,6 +1,6 @@
 # Planejamento
 
-> Estado: **em revisão**. Recursos e fases em [02-funcionalidades.md](02-funcionalidades.md), arquitetura em [03-arquitetura.md](03-arquitetura.md) e interface em [04-interface.md](04-interface.md).
+> Estado: **aprovado em 2026-12-22**. Recursos e fases em [02-funcionalidades.md](02-funcionalidades.md), arquitetura em [03-arquitetura.md](03-arquitetura.md) e interface em [04-interface.md](04-interface.md).
 
 ## O que é
 
