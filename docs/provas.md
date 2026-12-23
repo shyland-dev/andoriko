@@ -2,16 +2,16 @@
 
 > Em andamento. As perguntas estão em [F0](fases/F0-provas.md). O código fica em `spikes/` e é descartável.
 
-| #                             | Estado                 | Resumo                                   |
-| ----------------------------- | ---------------------- | ---------------------------------------- |
-| 1 Senha e passkey             | Medido localmente      | Falta o tempo de CPU no Cloudflare       |
-| 2 Leitura de MIME             | Medido localmente      | Falta CPU e memória no Cloudflare        |
-| 3 Falha no recebimento        | Documentado e simulado | Falta a resposta SMTP real               |
-| 4 Endereço com regra própria  | Documentado            | Falta confirmar com um endereço de teste |
-| 5 Binding de envio            | Documentado            | Falta enviar de verdade                  |
-| 6 Ativar envio por API        | Documentado            | Falta testar com o token mínimo          |
-| 7 Rejeição e reclamação       | Documentado            | Falta provocar uma rejeição              |
-| 8 Busca com 100 mil mensagens | Medido localmente      | Falta medir no D1                        |
+| #                             | Estado                 | Resumo                               |
+| ----------------------------- | ---------------------- | ------------------------------------ |
+| 1 Senha e passkey             | Respondido             | scrypt; senha não cabe no Free       |
+| 2 Leitura de MIME             | Respondido             | Cabe no Paid; no Free fica no limite |
+| 3 Falha no recebimento        | Documentado e simulado | Falta a resposta SMTP real           |
+| 4 Endereço com regra própria  | Em teste               | Regra criada; faltam mensagens reais |
+| 5 Binding de envio            | Documentado            | Falta enviar de verdade              |
+| 6 Ativar envio por API        | Documentado            | Falta testar com o token mínimo      |
+| 7 Rejeição e reclamação       | Documentado            | Falta provocar uma rejeição          |
+| 8 Busca com 100 mil mensagens | Respondido             | Até 104 ms no D1                     |
 
 ## Medições locais (2026-12-22)
 
@@ -58,6 +58,52 @@ O tempo é bom. O ponto de atenção é o termo comum: ordenar por data obriga a
 - A mesma mensagem entregue duas vezes gerou um registro só.
 - Erro antes de gravar e erro depois de gravar chegaram ao remetente como falha.
 - A recusa explícita chegou como recusa.
+
+## Medições no Cloudflare (2026-12-23)
+
+Worker publicado, no plano Paid. CPU lida pelo `wrangler tail`, com três execuções por item.
+
+### Senha e passkey
+
+| Operação                            | CPU                                  |
+| ----------------------------------- | ------------------------------------ |
+| PBKDF2-SHA256, 100 mil iterações    | 18 a 32 ms                           |
+| PBKDF2-SHA256, 600 mil iterações    | Recusado: o Workers limita a 100 mil |
+| scrypt N=2^14, p=5                  | 143 a 263 ms                         |
+| scrypt N=2^15, p=3                  | 166 a 205 ms                         |
+| scrypt N=2^16, p=2                  | 241 a 364 ms                         |
+| scrypt N=2^17, p=1                  | 245 a 331 ms                         |
+| Argon2id em JavaScript, 19 MiB, t=2 | 132 a 296 ms                         |
+| Verificar uma assinatura ES256      | até 1 ms                             |
+
+- PBKDF2 está descartado: o limite do Workers fica bem abaixo das 600 mil iterações recomendadas pelo OWASP.
+- **Recomendação:** scrypt N=2^15, r=8, p=3. É nativo, sem dependência, e usa cerca de 32 MB, com folga no limite de 128 MB do Worker.
+- **Plano Free:** login com senha não cabe em 10 ms de CPU. Só com passkey caberia.
+
+### Leitura de mensagens
+
+| Tamanho | CPU          |
+| ------- | ------------ |
+| 10 KB   | 8 a 9 ms     |
+| 1 MB    | 28 a 40 ms   |
+| 25 MiB  | 523 a 972 ms |
+
+No Paid, sobra muito. No Free, até uma mensagem de 10 KB fica no limite, antes de gravar qualquer coisa. O pico de memória não aparece no `tail`; a mensagem de 25 MiB foi lida sem erro.
+
+### Busca
+
+| Busca                  | Tempo no SQL | Linhas lidas |
+| ---------------------- | ------------ | ------------ |
+| Termo raro             | 0,5 ms       | 46           |
+| Prefixo `reun*`        | 28 ms        | 11.667       |
+| Sem acento (`reuniao`) | 26 ms        | 11.667       |
+| Termo muito comum      | 104 ms       | 70.001       |
+
+A resposta é boa. O modelo do índice serve, e o termo comum continua sendo o ponto de atenção no custo.
+
+### Regra de endereço
+
+A regra nova foi criada por API em um domínio com e-mail em uso. As regras existentes e o catch-all ficaram idênticos à cópia feita antes. Falta confirmar com mensagens reais.
 
 ## O que a documentação já responde
 

@@ -150,6 +150,8 @@ const SCHEMA = [
   `CREATE TRIGGER IF NOT EXISTS messages_after_insert AFTER INSERT ON messages BEGIN
      INSERT INTO message_search (rowid, subject, body) VALUES (new.id, new.subject, new.body);
    END`,
+  `CREATE TABLE IF NOT EXISTS attempts (
+     id INTEGER PRIMARY KEY, delivery_key TEXT NOT NULL, subject TEXT NOT NULL, at INTEGER NOT NULL)`,
 ];
 
 const WORDS =
@@ -208,9 +210,28 @@ async function handle(url: URL, env: Env): Promise<unknown> {
           `SELECT id, delivery_key, subject FROM messages WHERE delivery_key NOT LIKE 'seed:%' ORDER BY id DESC LIMIT 20`,
         ).all()
       ).results;
+    case '/tentativas':
+      return (await env.DB.prepare('SELECT * FROM attempts ORDER BY id DESC LIMIT 50').all())
+        .results;
     default:
       return undefined;
   }
+}
+
+const FAILED_ATTEMPTS = 2;
+
+/** Registra a tentativa e devolve quantas já houve para a mesma entrega. */
+async function recordAttempt(key: string, subject: string, env: Env): Promise<number> {
+  await env.DB.batch(SCHEMA.map((sql) => env.DB.prepare(sql)));
+  const [, count] = await env.DB.batch<{ total: number }>([
+    env.DB.prepare('INSERT INTO attempts (delivery_key, subject, at) VALUES (?1, ?2, ?3)').bind(
+      key,
+      subject,
+      Date.now(),
+    ),
+    env.DB.prepare('SELECT count(*) AS total FROM attempts WHERE delivery_key = ?1').bind(key),
+  ]);
+  return count?.results[0]?.total ?? 1;
 }
 
 /**
@@ -237,10 +258,12 @@ export default {
     }
   },
 
-  // --- Pergunta 3: o assunto escolhe a falha a simular ---
+  // --- Pergunta 3: o assunto escolhe a falha a simular, só nas primeiras tentativas ---
   async email(message, env) {
     const subject = message.headers.get('subject') ?? '';
-    if (subject.includes('[erro]')) throw new Error('falha simulada antes de gravar');
+    const stableKey = await deliveryKey(message);
+    const shouldFail = (await recordAttempt(stableKey, subject, env)) <= FAILED_ATTEMPTS;
+    if (shouldFail && subject.includes('[erro]')) throw new Error('falha simulada antes de gravar');
     if (subject.includes('[recusa]')) {
       message.setReject('Recusa simulada');
       return;
@@ -248,8 +271,9 @@ export default {
     const key = `entrada/${crypto.randomUUID()}.eml`;
     const raw = await new Response(message.raw).arrayBuffer();
     await env.RAW.put(key, raw);
-    if (subject.includes('[fila]')) throw new Error('falha simulada depois de gravar');
-    await env.INBOUND.send({ key, deliveryKey: await deliveryKey(message), recipient: message.to });
+    if (shouldFail && subject.includes('[fila]'))
+      throw new Error('falha simulada depois de gravar');
+    await env.INBOUND.send({ key, deliveryKey: stableKey, recipient: message.to });
   },
 
   async queue(batch, env) {
