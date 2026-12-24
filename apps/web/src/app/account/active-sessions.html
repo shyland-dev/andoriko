@@ -1,0 +1,68 @@
+<app-settings-section
+  [heading]="messages().sessions.title"
+  [description]="messages().sessions.description"
+  [error]="request.error()"
+>
+  @if (sessions.error()) {
+    <shy-alert intent="danger">
+      {{ messages().requestErrors.unknown }}
+      <button
+        shyButton
+        slot="action"
+        type="button"
+        size="sm"
+        variant="outline"
+        intent="neutral"
+        (click)="reload()"
+      >
+        {{ messages().common.retry }}
+      </button>
+    </shy-alert>
+  } @else if (sessions.value(); as items) {
+    <shy-list [attr.aria-label]="messages().sessions.title">
+      @for (session of items; track session.id) {
+        <shy-list-item>
+          <shy-icon
+            slot="start"
+            [name]="session.system === 'iOS' || session.system === 'Android' ? 'phone' : 'laptop'"
+          />
+          {{ nameOf(session) }}
+          <span slot="secondary">{{ describe(session) }}</span>
+          @if (session.current) {
+            <shy-badge slot="end" intent="success">{{ messages().sessions.current }}</shy-badge>
+          } @else {
+            <button
+              shyButton
+              slot="end"
+              type="button"
+              size="sm"
+              variant="outline"
+              intent="danger"
+              [attr.aria-label]="messages().sessions.endOne(nameOf(session))"
+              [disabled]="request.sending()"
+              (click)="end(session)"
+            >
+              {{ messages().sessions.end }}
+            </button>
+          }
+        </shy-list-item>
+      }
+    </shy-list>
+    @if (items.length > 1) {
+      <div class="shy-cluster">
+        <button
+          shyButton
+          type="button"
+          variant="outline"
+          intent="danger"
+          [disabled]="request.sending()"
+          (click)="endOthers()"
+        >
+          {{ messages().sessions.endOthers }}
+        </button>
+      </div>
+    }
+  } @else {
+    <shy-skeleton [lines]="3" />
+  }
+</app-settings-section>

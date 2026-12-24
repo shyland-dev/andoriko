@@ -50,8 +50,10 @@ export function describeRequestError(error: RequestError, messages: Messages): s
       return messages.requestErrors.passkeyExists;
     case 'passkey_not_confirmed':
       return messages.requestErrors.passkeyNotConfirmed;
-    case 'recent_sign_in_required':
-      return messages.requestErrors.recentSignInRequired;
+    case 'confirmation_required':
+      return messages.requestErrors.confirmationRequired;
+    case 'email_taken':
+      return messages.requestErrors.emailTaken;
     case 'too_many_attempts':
       return messages.requestErrors.tooManyAttempts(error.retryAfterMinutes);
     default:

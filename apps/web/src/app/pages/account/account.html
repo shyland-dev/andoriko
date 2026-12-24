@@ -1,0 +1,6 @@
+<div class="shy-container shy-stack page">
+  <h1 class="shy-h2">{{ messages().account.title }}</h1>
+  <app-profile-form />
+  <app-password-form (changed)="sessions.reload()" />
+  <app-active-sessions #sessions />
+</div>

@@ -9,6 +9,8 @@ import {
 import { ReactiveFormsModule, type FormGroup } from '@angular/forms';
 import { AlertComponent, ButtonComponent, CardComponent } from '@shyland-dev/ui';
 
+import { readyToSend } from './ready-to-send';
+
 /** Cartão das telas de entrada: título, campos, erro da API e botão. */
 @Component({
   selector: 'app-access-form',
@@ -32,11 +34,6 @@ export class AccessForm {
 
   protected submit(): void {
     if (this.sending()) return;
-    if (this.form().valid) {
-      this.submitted.emit();
-      return;
-    }
-    this.form().markAllAsTouched();
-    this.host.nativeElement.querySelector<HTMLElement>('input.ng-invalid')?.focus();
+    if (readyToSend(this.form(), this.host.nativeElement)) this.submitted.emit();
   }
 }

@@ -11,11 +11,13 @@ export interface CallOptions {
   cookie?: string | undefined;
   ip?: string;
   origin?: string | null;
+  userAgent?: string;
 }
 
 export function call(method: string, path: string, options: CallOptions = {}): Promise<Response> {
   const { body, cookie, ip = '192.0.2.1', origin = ORIGIN } = options;
   const headers = new Headers({ 'CF-Connecting-IP': ip });
+  if (options.userAgent !== undefined) headers.set('User-Agent', options.userAgent);
   if (origin !== null) headers.set('Origin', origin);
   if (cookie !== undefined) headers.set('Cookie', cookie);
   return exports.default.fetch(`${ORIGIN}${path}`, {

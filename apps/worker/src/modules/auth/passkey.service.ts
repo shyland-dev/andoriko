@@ -1,4 +1,9 @@
-import { passkeyRegistrationSchema, passkeySignInSchema, type User } from '@andoriko/contracts';
+import type {
+  passkeyRegistrationSchema,
+  passkeySignInSchema,
+  User,
+  UserId,
+} from '@andoriko/contracts';
 import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
@@ -7,10 +12,12 @@ import {
 } from '@simplewebauthn/server';
 import type * as z from 'zod';
 
+import type { Config } from '../../config';
 import { fromBase64Url, toBase64Url } from '../../crypto/encoding';
 import {
   registerNetworkAttempt,
   startSession,
+  type Client,
   type SignedIn,
   type TooManyAttempts,
 } from './auth.service';
@@ -29,6 +36,10 @@ const CHALLENGE_LIFETIME = 5 * 60_000;
 export interface RelyingParty {
   database: D1Database;
   appUrl: string;
+}
+
+export function relyingParty(database: D1Database, { appUrl }: Config): RelyingParty {
+  return { database, appUrl };
 }
 
 const domainOf = (appUrl: string) => new URL(appUrl).hostname;
@@ -93,16 +104,16 @@ export async function registerPasskey(
   return created ? 'registered' : 'duplicate';
 }
 
+type SignInOptions = Awaited<ReturnType<typeof generateAuthenticationOptions>>;
+type ChallengeResult = TooManyAttempts | { outcome: 'ready'; options: SignInOptions };
+
+/** Sem lista de passkeys: o dispositivo mostra as que tem, e a API não revela quais contas existem. */
 export async function beginPasskeySignIn(
   { database, appUrl }: RelyingParty,
   address: string,
-): Promise<
-  | TooManyAttempts
-  | { outcome: 'ready'; options: Awaited<ReturnType<typeof generateAuthenticationOptions>> }
-> {
+): Promise<ChallengeResult> {
   const blocked = await registerNetworkAttempt(database, 'passkey', address);
   if (blocked) return blocked;
-  // Sem lista de passkeys: o dispositivo mostra as que tem, e a API não revela quais contas existem.
   const options = await generateAuthenticationOptions({
     rpID: domainOf(appUrl),
     userVerification: 'required',
@@ -111,16 +122,37 @@ export async function beginPasskeySignIn(
   return { outcome: 'ready', options };
 }
 
-export async function signInWithPasskey(
+/** Pede uma passkey da própria conta, para confirmar a identidade. */
+export async function beginPasskeyConfirmation(
   { database, appUrl }: RelyingParty,
-  { credential }: z.output<typeof passkeySignInSchema>,
-): Promise<SignedIn | { outcome: 'invalid_passkey' }> {
+  user: User,
+  address: string,
+): Promise<ChallengeResult> {
+  const blocked = await registerNetworkAttempt(database, 'passkey', address);
+  if (blocked) return blocked;
+  const own = await listPasskeys(database, user.id);
+  const options = await generateAuthenticationOptions({
+    rpID: domainOf(appUrl),
+    userVerification: 'required',
+    allowCredentials: own.map(({ id }) => ({ id })),
+  });
+  await saveChallenge(database, options.challenge, user.id);
+  return { outcome: 'ready', options };
+}
+
+/** Devolve o dono da passkey. O desafio precisa ter sido criado para `challengeOwner`. */
+export async function verifyPasskey(
+  { database, appUrl }: RelyingParty,
+  credential: z.output<typeof passkeySignInSchema>['credential'],
+  challengeOwner: UserId | null,
+): Promise<User | undefined> {
   const stored = await findPasskey(database, credential.id);
-  if (stored === undefined) return { outcome: 'invalid_passkey' };
+  if (stored === undefined) return undefined;
   const result = await verifyOrReject(() =>
     verifyAuthenticationResponse({
       response: { ...credential, clientExtensionResults: {} },
-      expectedChallenge: (challenge) => takeChallenge(database, challenge, null, Date.now()),
+      expectedChallenge: (challenge) =>
+        takeChallenge(database, challenge, challengeOwner, Date.now()),
       expectedOrigin: appUrl,
       expectedRPID: domainOf(appUrl),
       credential: {
@@ -131,9 +163,19 @@ export async function signInWithPasskey(
       requireUserVerification: true,
     }),
   );
-  if (!result?.verified) return { outcome: 'invalid_passkey' };
+  if (!result?.verified) return undefined;
 
   const { newCounter } = result.authenticationInfo;
   await markPasskeyUsed(database, credential.id, newCounter, Date.now());
-  return startSession(database, stored.user);
+  return stored.user;
+}
+
+export async function signInWithPasskey(
+  party: RelyingParty,
+  { credential }: z.output<typeof passkeySignInSchema>,
+  client: Client,
+): Promise<SignedIn | { outcome: 'invalid_passkey' }> {
+  const user = await verifyPasskey(party, credential, null);
+  if (user === undefined) return { outcome: 'invalid_passkey' };
+  return startSession(party.database, user, client);
 }

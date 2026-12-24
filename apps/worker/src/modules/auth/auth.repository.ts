@@ -62,6 +62,10 @@ export interface NewSession {
   tokenHash: string;
   createdAt: number;
   expiresAt: number;
+  verifiedAt: number;
+  lastSeenAt: number;
+  browser: string | null;
+  system: string | null;
 }
 
 /** Grava a sessão e aproveita para apagar as vencidas da mesma conta. */
@@ -75,8 +79,10 @@ export async function insertSession(database: D1Database, session: NewSession): 
   ]);
 }
 
-export interface ActiveSession {
-  createdAt: number;
+export interface StoredSession {
+  id: string;
+  verifiedAt: number;
+  lastSeenAt: number;
   user: User;
 }
 
@@ -84,13 +90,22 @@ export async function findSession(
   database: D1Database,
   tokenHash: string,
   now: number,
-): Promise<ActiveSession | undefined> {
+): Promise<StoredSession | undefined> {
   const [session] = await drizzle(database)
-    .select({ createdAt: sessions.createdAt, user: publicUser })
+    .select({
+      id: sessions.id,
+      verifiedAt: sessions.verifiedAt,
+      lastSeenAt: sessions.lastSeenAt,
+      user: publicUser,
+    })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, now)));
   return session;
+}
+
+export async function touchSession(database: D1Database, id: string, now: number): Promise<void> {
+  await drizzle(database).update(sessions).set({ lastSeenAt: now }).where(eq(sessions.id, id));
 }
 
 export async function deleteSession(database: D1Database, tokenHash: string): Promise<void> {
@@ -98,8 +113,8 @@ export async function deleteSession(database: D1Database, tokenHash: string): Pr
 }
 
 /**
- * Troca a senha e a chave usada, e remove o segundo fator, as passkeys e todas as sessões. Devolve `false` se a
- * chave já foi trocada por outro pedido.
+ * Troca a senha e a chave usada, e remove o segundo fator, as passkeys e todas as sessões.
+ * Devolve `false` se a chave já foi trocada por outro pedido.
  */
 export async function resetAccess(
   database: D1Database,

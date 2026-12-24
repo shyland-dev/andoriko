@@ -28,6 +28,8 @@ export class PasswordField {
   readonly purpose = input.required<'current' | 'new'>();
   readonly error = input.required<string>();
   readonly hint = input<string>();
+  /** Padrão: "Senha". */
+  readonly label = input<string>();
 
   protected readonly messages = inject(I18n).messages;
   protected readonly visible = signal(false);

@@ -10,7 +10,6 @@ import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../../app';
 import { HttpError } from '../../http/errors';
 import { readJson, smallBody } from '../../http/json';
-import { clientAddress, rejectTooManyAttempts } from './attempts-response';
 import {
   getSessionState,
   recoverAccount,
@@ -20,6 +19,7 @@ import {
   signOut,
   type AccountOpened as OpenedResult,
 } from './auth.service';
+import { clientOf, rejectIdentity, rejectTooManyAttempts } from './responses';
 import { clearSessionCookie, readSessionCookie, writeSessionCookie } from './session-cookie';
 
 function respondOpened(context: Context<AppEnv>, result: OpenedResult): Response {
@@ -31,7 +31,7 @@ function respondOpened(context: Context<AppEnv>, result: OpenedResult): Response
 export const setupRoutes = new Hono<AppEnv>().post('/', smallBody, async (context) => {
   const request = await readJson(context, setupRequestSchema);
   const { setupCode } = context.get('config');
-  const result = await setUpOwner(context.env.DB, request, setupCode, clientAddress(context));
+  const result = await setUpOwner(context.env.DB, request, setupCode, clientOf(context));
   switch (result.outcome) {
     case 'signed_in':
       return respondOpened(context, result);
@@ -46,7 +46,7 @@ export const setupRoutes = new Hono<AppEnv>().post('/', smallBody, async (contex
 
 export const recoveryRoutes = new Hono<AppEnv>().post('/', smallBody, async (context) => {
   const request = await readJson(context, recoveryRequestSchema);
-  const result = await recoverAccount(context.env.DB, request, clientAddress(context));
+  const result = await recoverAccount(context.env.DB, request, clientOf(context));
   switch (result.outcome) {
     case 'signed_in':
       return respondOpened(context, result);
@@ -65,20 +65,10 @@ export const sessionRoutes = new Hono<AppEnv>()
     const request = await readJson(context, signInRequestSchema);
     const { encryptionKey } = context.get('config');
     const store = { database: context.env.DB, encryptionKey };
-    const result = await signIn(store, request, clientAddress(context));
-    switch (result.outcome) {
-      case 'signed_in':
-        writeSessionCookie(context, result.token, SESSION_LIFETIME);
-        return context.json({ status: 'signed_in', user: result.user } satisfies SessionState);
-      case 'too_many_attempts':
-        return rejectTooManyAttempts(context, result);
-      case 'invalid_credentials':
-        throw new HttpError(401, 'invalid_credentials', 'E-mail ou senha incorretos');
-      case 'second_factor_required':
-        throw new HttpError(401, 'second_factor_required', 'Informe o código de verificação');
-      case 'invalid_second_factor':
-        throw new HttpError(401, 'invalid_second_factor', 'Código de verificação incorreto');
-    }
+    const result = await signIn(store, request, clientOf(context));
+    if (result.outcome !== 'signed_in') return rejectIdentity(context, result);
+    writeSessionCookie(context, result.token, SESSION_LIFETIME);
+    return context.json({ status: 'signed_in', user: result.user } satisfies SessionState);
   })
   .delete('/', async (context) => {
     const token = readSessionCookie(context);

@@ -1,3 +1,15 @@
+export {
+  activeSessionSchema,
+  identityConfirmationSchema,
+  passwordChangeSchema,
+  profileSchema,
+  sessionListSchema,
+  type ActiveSession,
+  type IdentityConfirmation,
+  type PasswordChange,
+  type Profile,
+  type SessionList,
+} from './account';
 import './zod-config';
 
 export { apiErrorSchema, type ApiError } from './api-error';
