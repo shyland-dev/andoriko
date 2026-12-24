@@ -41,6 +41,7 @@ export {
   MAX_SEARCH_LENGTH,
   type MessageSearchRequest,
   messageTargetSchema,
+  remoteImageRequestSchema,
   threadIdSchema,
   threadSchema,
   type Attachment,
@@ -56,6 +57,7 @@ export {
   type MessagePage,
   type MessageRow,
   type MessageTarget,
+  type RemoteImageRequest,
   type Thread,
   type ThreadId,
 } from './message';

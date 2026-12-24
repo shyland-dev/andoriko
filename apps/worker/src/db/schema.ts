@@ -260,3 +260,18 @@ export const attachments = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.messageId, table.position] })],
 );
+
+/** Remetentes cujas imagens remotas aparecem sem perguntar. */
+export const trustedSenders = sqliteTable(
+  'trusted_senders',
+  {
+    userId: text('user_id')
+      .$type<UserId>()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Em minúsculas, como em `messages.from_address`. */
+    address: text('address').notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.address] })],
+);

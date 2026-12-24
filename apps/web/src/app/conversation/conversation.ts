@@ -1,0 +1,169 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import type {
+  MailView,
+  Message,
+  MessageChange,
+  MessageId,
+  Thread,
+  ThreadId,
+} from '@andoriko/contracts';
+import {
+  AlertComponent,
+  ButtonComponent,
+  EmptyStateComponent,
+  IconButtonComponent,
+  IconComponent,
+  SkeletonComponent,
+} from '@shyland-dev/ui';
+
+import { Compact } from '../compact';
+import { I18n } from '../i18n/i18n';
+import { ActionBar } from '../mail/action-bar';
+import { listChanges } from '../mail/list-changes';
+import { MailActions } from '../mail/mail-actions';
+import { ConversationApi } from './conversation-api';
+import { MessageView } from './message-view';
+
+type State = 'loading' | 'ready' | 'missing' | 'failed';
+
+/** A conversa aberta, da mensagem mais antiga à mais recente. */
+@Component({
+  selector: 'app-conversation',
+  imports: [
+    ActionBar,
+    AlertComponent,
+    ButtonComponent,
+    EmptyStateComponent,
+    IconButtonComponent,
+    IconComponent,
+    MessageView,
+    SkeletonComponent,
+  ],
+  templateUrl: './conversation.html',
+  styleUrl: './conversation.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    role: 'region',
+    tabindex: '-1',
+    '[attr.aria-label]': 'messages().conversation.label',
+  },
+})
+export class Conversation {
+  private readonly actions = inject(MailActions);
+  private readonly api = inject(ConversationApi);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
+  private readonly attempt = signal(0);
+  private readonly thread = signal<Thread | undefined>(undefined);
+
+  readonly threadId = input.required<ThreadId>();
+  /** A lista de onde a conversa foi aberta. */
+  readonly view = input.required<MailView>();
+  readonly closed = output();
+
+  protected readonly messages = inject(I18n).messages;
+  protected readonly isCompact = inject(Compact).isCompact;
+  protected readonly state = signal<State>('loading');
+  /** Não muda depois: marcar como lida não fecha o que a pessoa está lendo. */
+  protected readonly startsOpen = signal<ReadonlySet<MessageId>>(new Set());
+
+  protected readonly items = computed(() => this.thread()?.messages ?? []);
+  protected readonly isTruncated = computed(() => this.thread()?.isTruncated ?? false);
+  protected readonly subject = computed(() => {
+    const subject = this.items()[0]?.subject ?? '';
+    return subject === '' ? this.messages().mailList.noSubject : subject;
+  });
+  /** Abrir já marca como lida, então só sobra o contrário. */
+  protected readonly changes = computed(() => listChanges(this.view(), false, this.messages()));
+
+  constructor() {
+    effect((onCleanup) => {
+      this.attempt();
+      const reading = this.api.thread(this.threadId()).subscribe({
+        next: (thread) => {
+          this.show(thread);
+        },
+        error: (cause: unknown) => {
+          const isMissing = cause instanceof HttpErrorResponse && cause.status === 404;
+          this.state.set(isMissing ? 'missing' : 'failed');
+        },
+      });
+      untracked(() => {
+        this.state.set('loading');
+        this.thread.set(undefined);
+        // No celular, a lista some: sem isto, o foco voltaria ao início da página.
+        afterNextRender(
+          () => {
+            this.host.focus({ preventScroll: true });
+          },
+          { injector: this.injector },
+        );
+      });
+      onCleanup(() => {
+        reading.unsubscribe();
+      });
+    });
+  }
+
+  protected retry(): void {
+    this.attempt.update((attempt) => attempt + 1);
+  }
+
+  protected change(change: MessageChange): void {
+    void this.actions.changeThread(this.threadId(), this.view(), change);
+    this.closed.emit();
+  }
+
+  protected setTrusted({ from }: Message, isSenderTrusted: boolean): void {
+    this.thread.update(
+      (thread) =>
+        thread && {
+          ...thread,
+          messages: thread.messages.map((message) =>
+            message.from.address === from.address && message.authentication.dmarc === 'pass'
+              ? { ...message, isSenderTrusted }
+              : message,
+          ),
+        },
+    );
+  }
+
+  private show(thread: Thread): void {
+    const unread = thread.messages.filter(({ isRead }) => !isRead).map(({ id }) => id);
+    const last = thread.messages.at(-1);
+    const open = new Set(last ? [...unread, last.id] : unread);
+    this.startsOpen.set(open);
+    this.thread.set(thread);
+    this.state.set('ready');
+    void this.actions.markOpened(this.threadId(), unread);
+    const first = thread.messages.findIndex(({ id }) => open.has(id));
+    afterNextRender(
+      () => {
+        if (this.host.ownerDocument.activeElement === this.host) {
+          this.heading()?.nativeElement.focus({ preventScroll: true });
+        }
+        // Com muitas já lidas, começa na primeira que interessa.
+        if (first > 3) {
+          this.host.querySelectorAll('app-message-view')[first]?.scrollIntoView({ block: 'start' });
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+}

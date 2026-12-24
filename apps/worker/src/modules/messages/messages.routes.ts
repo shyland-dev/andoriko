@@ -3,6 +3,7 @@ import {
   messageIdSchema,
   messageListQuerySchema,
   messageSearchRequestSchema,
+  remoteImageRequestSchema,
   threadIdSchema,
   type MessageBody,
   type MessagePage,
@@ -25,11 +26,11 @@ import {
 } from './message-detail.repository';
 import { attachmentKeyOf, htmlKeyOf } from './message-files';
 import { listMessages } from './message-list.repository';
+import { fetchRemoteImage, SAFE_IMAGES } from './remote-image';
+import { distrustSender, findSender, trustSender } from './trusted-senders.repository';
 
 /** Acima disso, a interface travaria ao montar a mensagem. O original continua disponível. */
 const MAX_HTML = 2 * 1024 * 1024;
-/** Imagens que o navegador mostra sem executar nada. SVG fica de fora: pode ter script. */
-const SAFE_IMAGES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif'];
 
 /** Até 5 mil ids por pedido. */
 const changeBody = bodyLimit({
@@ -112,6 +113,38 @@ export const messageRoutes = new Hono<UserEnv>()
       : 'application/octet-stream';
     const fileName = file.fileName || `attachment-${(position + 1).toString()}`;
     return download(context, attachmentKeyOf(id, position), { fileName, contentType });
+  })
+  // `POST` para o endereço da imagem, que pode identificar a pessoa, não aparecer em log.
+  .post('/:id/remote-image', smallBody, async (context) => {
+    const id = parseId(messageIdSchema, context.req.param('id'));
+    const { url } = await readJson(context, remoteImageRequestSchema);
+    if (!(await canReadMessage(context.env.DB, context.get('user').id, id))) throw notFound();
+    const image = await fetchRemoteImage(url, new URL(context.req.url).host);
+    if (image === undefined) throw new HttpError(502, 'image_unavailable', 'Imagem indisponível');
+    return context.body(image.bytes, 200, {
+      'Content-Type': image.contentType,
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'X-Content-Type-Options': 'nosniff',
+    });
+  })
+  .put('/:id/trusted-sender', async (context) => {
+    const id = parseId(messageIdSchema, context.req.param('id'));
+    const userId = context.get('user').id;
+    const sender = await findSender(context.env.DB, userId, id);
+    if (sender === undefined) throw notFound();
+    if (sender.dmarc !== 'pass') {
+      throw new HttpError(409, 'sender_not_verified', 'Remetente não verificado');
+    }
+    await trustSender(context.env.DB, userId, sender.address);
+    return context.body(null, 204);
+  })
+  .delete('/:id/trusted-sender', async (context) => {
+    const id = parseId(messageIdSchema, context.req.param('id'));
+    const userId = context.get('user').id;
+    const sender = await findSender(context.env.DB, userId, id);
+    if (sender === undefined) throw notFound();
+    await distrustSender(context.env.DB, userId, sender.address);
+    return context.body(null, 204);
   })
   .get('/:id/original', async (context) => {
     const id = parseId(messageIdSchema, context.req.param('id'));

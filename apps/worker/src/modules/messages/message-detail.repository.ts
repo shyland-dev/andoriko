@@ -5,6 +5,7 @@ import { drizzle } from 'drizzle-orm/d1';
 
 import { attachments, messageRecipients, messages } from '../../db/schema';
 import { isAccessibleTo } from './access';
+import { isSenderTrustedBy } from './trusted-senders.repository';
 
 export const MAX_THREAD_MESSAGES = 200;
 
@@ -32,7 +33,7 @@ export async function findThread(
 ): Promise<Thread | undefined> {
   const db = drizzle(database);
   const rows = await db
-    .select(summary)
+    .select({ ...summary, isSenderTrusted: isSenderTrustedBy(userId) })
     .from(messages)
     .where(and(eq(messages.threadId, threadId), isAccessibleTo(userId, 'messages')))
     .orderBy(desc(messages.receivedAt), desc(messages.id))

@@ -12,13 +12,15 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   mailboxIdSchema,
   MAX_SEARCH_LENGTH,
-  type Folder,
+  threadIdSchema,
   type MailView,
   type MessageChange,
   type MessageRow,
+  type ThreadId,
 } from '@andoriko/contracts';
 import {
   AlertComponent,
@@ -28,62 +30,54 @@ import {
   IconButtonComponent,
   IconComponent,
   InputComponent,
-  MenuComponent,
-  MenuDirective,
-  MenuItemComponent,
   SegmentedComponent,
   SegmentedItemComponent,
   SkeletonComponent,
   SnackbarService,
   SpinnerComponent,
+  SplitterComponent,
   VirtualItemDirective,
   VirtualListComponent,
   type ShyVirtualListEvent,
 } from '@shyland-dev/ui';
 
+import { Compact } from '../../compact';
+import { Conversation } from '../../conversation/conversation';
 import { I18n } from '../../i18n/i18n';
-import type { Messages } from '../../i18n/pt-br';
-import { FOLDER_ICONS, MOVES } from '../../mail/folders';
+import { ActionBar } from '../../mail/action-bar';
+import { listChanges } from '../../mail/list-changes';
 import { MailActions } from '../../mail/mail-actions';
 import { MailList } from '../../mail/mail-list';
 import { Mailboxes } from '../../mail/mailboxes';
 import { MessageLine } from '../../mail/message-line';
 
-interface SelectionAction {
-  label: string;
-  icon: string;
-  change: MessageChange;
-}
+const WIDTH_KEY = 'andoriko-list-width';
+export const LIST_WIDTH = { min: 28, initial: 38, max: 60 };
 
-/** No celular, as demais ficam no menu "⋯". */
-const VISIBLE_ON_PHONE = 3;
-
-function describeMove(view: MailView, folder: Folder, messages: Messages): string {
-  const texts = messages.mailActions;
-  if (folder === 'inbox' && view === 'spam') return texts.notSpam;
-  if (folder === 'inbox' && view === 'trash') return texts.restore;
-  return texts[folder];
+function readWidth(): number {
+  const width = Number(localStorage.getItem(WIDTH_KEY));
+  return width >= LIST_WIDTH.min && width <= LIST_WIDTH.max ? width : LIST_WIDTH.initial;
 }
 
 /** Lista de conversas de uma pasta, de uma caixa ou de todas. */
 @Component({
   selector: 'app-mail',
   imports: [
+    ActionBar,
     AlertComponent,
     ButtonComponent,
     CheckboxComponent,
+    Conversation,
     EmptyStateComponent,
     IconButtonComponent,
     IconComponent,
     InputComponent,
-    MenuComponent,
-    MenuDirective,
-    MenuItemComponent,
     MessageLine,
     SegmentedComponent,
     SegmentedItemComponent,
     SkeletonComponent,
     SpinnerComponent,
+    SplitterComponent,
     VirtualItemDirective,
     VirtualListComponent,
   ],
@@ -95,6 +89,8 @@ export class Mail {
   private readonly actions = inject(MailActions);
   private readonly injector = inject(Injector);
   private readonly mailboxes = inject(Mailboxes);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly snackbar = inject(SnackbarService);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private readonly field = viewChild.required<string, ElementRef<HTMLInputElement>>('field', {
@@ -106,9 +102,12 @@ export class Mail {
   readonly view = input.required<MailView>();
   /** Vem do endereço (`?mailbox=`). */
   readonly mailbox = input<string>();
+  /** Conversa aberta (`?thread=`). */
+  readonly thread = input<string>();
 
   protected readonly list = inject(MailList);
   protected readonly messages = inject(I18n).messages;
+  protected readonly isCompact = inject(Compact).isCompact;
   protected readonly maxSearchLength = MAX_SEARCH_LENGTH;
   protected readonly searchText = signal('');
   protected readonly searchesEverywhere = signal(false);
@@ -140,24 +139,24 @@ export class Mail {
       !this.onlyUnread(),
   );
 
-  protected readonly selectionActions = computed<SelectionAction[]>(() => {
-    const messages = this.messages();
-    const isRead = this.selected().some((row) => row.unreadCount > 0);
-    const [first, ...others] = MOVES[this.shownView()].map((folder) => ({
-      label: describeMove(this.shownView(), folder, messages),
-      icon: FOLDER_ICONS[folder],
-      change: { folder },
-    }));
-    const read = {
-      label: isRead ? messages.mailActions.read : messages.mailActions.unread,
-      icon: isRead ? 'envelope-open' : 'envelope',
-      change: { isRead },
-    };
-    const [second, ...rest] = others;
-    return [first, second, read, ...rest].filter((action) => action !== undefined);
+  protected readonly selectionActions = computed(() =>
+    listChanges(
+      this.shownView(),
+      this.selected().some((row) => row.unreadCount > 0),
+      this.messages(),
+    ),
+  );
+
+  protected readonly threadId = computed(() => threadIdSchema.safeParse(this.thread()).data);
+  /** No celular, uma coluna por vez. */
+  protected readonly onlyPane = computed(() => {
+    if (this.threadId() === undefined) return 'start';
+    return this.isCompact() ? 'end' : undefined;
   });
-  protected readonly phoneMenu = computed(() => this.selectionActions().slice(VISIBLE_ON_PHONE));
-  protected readonly visibleOnPhone = VISIBLE_ON_PHONE;
+  /** Ao lado da conversa, a lista tem quase o espaço de um celular. */
+  protected readonly isNarrow = computed(() => this.isCompact() || this.threadId() !== undefined);
+  protected readonly listWidth = signal(readWidth());
+  protected readonly widthLimits = LIST_WIDTH;
 
   protected readonly keyOf = (row: MessageRow) => row.threadId;
   protected readonly isSelected = (row: MessageRow) => this.list.isSelected(row);
@@ -208,6 +207,20 @@ export class Mail {
     else this.list.clearSelection();
   }
 
+  protected openThread(row: MessageRow): void {
+    // Com uma já aberta, "voltar" leva à lista, e não a cada conversa lida.
+    this.showThread(row.threadId, this.threadId() !== undefined);
+  }
+
+  protected closeThread(): void {
+    this.showThread(null, true);
+    this.focusRows();
+  }
+
+  protected saveWidth(width: number): void {
+    localStorage.setItem(WIDTH_KEY, width.toString());
+  }
+
   protected toggle({ item, event }: ShyVirtualListEvent<MessageRow>): void {
     this.list.toggle(item, 'shiftKey' in event && event.shiftKey === true);
   }
@@ -231,6 +244,15 @@ export class Mail {
     if (!(await this.list.refresh()) && this.list.state() === 'ready') {
       this.snackbar.show(this.messages().mailList.refreshFailed, { intent: 'danger' });
     }
+  }
+
+  private showThread(thread: ThreadId | null, replaceUrl: boolean): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { thread },
+      queryParamsHandling: 'merge',
+      replaceUrl,
+    });
   }
 
   /** O botão usado some com a seleção: sem isto, quem usa o teclado voltaria ao início da página. */

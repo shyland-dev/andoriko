@@ -1,10 +1,13 @@
 import { inject, Injectable } from '@angular/core';
 import {
   MAX_CHANGED_MESSAGES,
+  type MailView,
   type MessageChange,
   type MessageChangeResult,
+  type MessageId,
   type MessageRow,
   type MessageTarget,
+  type ThreadId,
 } from '@andoriko/contracts';
 import { SnackbarService } from '@shyland-dev/ui';
 
@@ -54,6 +57,27 @@ export class MailActions {
     const targets = isWhole ? [this.wholeList(query)] : this.threadsOf(rows, query);
     this.list.clearSelection();
     await this.run(change, rows, targets, isWhole ? 'all' : rows.length);
+  }
+
+  /** Muda a conversa aberta, esteja ela na lista ou não. */
+  async changeThread(threadId: ThreadId, view: MailView, change: MessageChange): Promise<void> {
+    await this.run(change, this.rowsOf(threadId), [{ threadIds: [threadId], view }], 1);
+  }
+
+  /** Ao abrir: sem aviso, porque a pessoa não pediu para mudar nada. */
+  async markOpened(threadId: ThreadId, messageIds: MessageId[]): Promise<void> {
+    if (messageIds.length === 0) return;
+    this.list.apply({ isRead: true }, this.rowsOf(threadId));
+    // Se falhar, a conversa só continua como não lida no servidor.
+    await this.send({ isRead: true }, [{ messageIds }], []);
+    // A lista pode ter chegado durante a mudança, ainda com a conversa não lida.
+    const unread = this.rowsOf(threadId).filter((row) => row.unreadCount > 0);
+    if (unread.length > 0) this.list.apply({ isRead: true }, unread);
+    void this.mailboxes.refresh();
+  }
+
+  private rowsOf(threadId: ThreadId): MessageRow[] {
+    return this.list.rows().filter((row) => row.threadId === threadId);
   }
 
   private wholeList({ view, mailboxId }: MailQuery): MessageTarget {

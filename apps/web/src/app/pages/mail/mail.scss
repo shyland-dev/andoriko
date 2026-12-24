@@ -1,12 +1,15 @@
-@use '@shyland-dev/ui/styles' as *;
-
 // Ocupa a tela abaixo do cabeçalho do app: só a lista rola.
 :host {
-  display: flex;
-  flex-direction: column;
+  display: block;
   block-size: calc(
     var(--shy-dynamic-height) - var(--shy-app-shell-header-height) - var(--shy-safe-area-top)
   );
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
 }
 
 .header,
@@ -46,11 +49,11 @@
   align-items: center;
   column-gap: var(--shy-space-1);
   max-inline-size: calc(var(--shy-responsive-unit) * 240);
+}
 
-  @include portrait {
-    flex-basis: 100%;
-    max-inline-size: none;
-  }
+.narrow .search {
+  flex-basis: 100%;
+  max-inline-size: none;
 }
 
 .search-field {
@@ -82,28 +85,6 @@
 
 .last {
   margin-inline-start: auto;
-}
-
-.phone-only {
-  display: none;
-}
-
-@include portrait {
-  .phone-only {
-    display: inline-flex;
-  }
-
-  .wide-only {
-    display: none;
-  }
-
-  .action {
-    --shy-button-gap: 0;
-  }
-
-  .action-label {
-    @include visually-hidden;
-  }
 }
 
 .whole {

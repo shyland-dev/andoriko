@@ -1,0 +1,218 @@
+import { TestBed } from '@angular/core/testing';
+import type { Message, MessageBody } from '@andoriko/contracts';
+import { SnackbarService } from '@shyland-dev/ui';
+
+import { createMessage, createRow, MAILBOX } from '../../testing/mail';
+import { openApp, SIGNED_IN, type OpenedApp } from '../../testing/open-app';
+
+const CHANGES = { method: 'POST', url: '/api/messages/changes' };
+const ROW = createRow(1, { unreadCount: 1 });
+const URL = `/?thread=${ROW.threadId}`;
+const REMOTE = '<p>Oi</p><img src="https://example.net/a.png">';
+
+function createBody(changes: Partial<MessageBody> = {}): MessageBody {
+  return { text: 'Olá', html: null, isTruncated: false, ...changes };
+}
+
+interface Options {
+  body?: MessageBody;
+  url?: string;
+  image?: OpenedApp['image'];
+}
+
+function openWith(messages: Message[], { body = createBody(), url = URL, image }: Options = {}) {
+  return openApp(url, SIGNED_IN, {
+    mailboxes: [MAILBOX],
+    list: () => ({ messages: [ROW], nextCursor: null }),
+    thread: () => ({ messages, isTruncated: false }),
+    body: () => body,
+    image: image ?? (() => new Blob(['x'], { type: 'image/png' })),
+  });
+}
+
+function conversation(app: OpenedApp): HTMLElement {
+  const element = app.element.querySelector<HTMLElement>('app-conversation');
+  if (element === null) throw new Error('A conversa não está aberta');
+  return element;
+}
+
+function hasButton(app: OpenedApp, text: string): boolean {
+  return [...conversation(app).querySelectorAll('button')].some((button) =>
+    button.textContent.includes(text),
+  );
+}
+
+describe('Conversation', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    TestBed.inject(SnackbarService).dismissAll();
+  });
+
+  it('abre pela lista, marca como lida sem aviso e fecha', async () => {
+    const app = await openWith([createMessage(1, { isRead: false })], { url: '/' });
+    app.element.querySelector<HTMLElement>('[role="row"]')?.click();
+    await vi.waitFor(() => {
+      expect(app.router.url).toBe(URL);
+    });
+    // O pedido de mudança fica pendente até a resposta abaixo.
+    const request = await vi.waitFor(() => {
+      TestBed.tick();
+      app.http
+        .match(({ url }) => url === `/api/threads/${ROW.threadId}`)
+        .forEach((pending) => {
+          pending.flush({ messages: [createMessage(1, { isRead: false })], isTruncated: false });
+        });
+      return app.http.expectOne(CHANGES);
+    });
+    expect(request.request.body).toEqual({
+      change: { isRead: true },
+      target: { messageIds: [createMessage(1).id] },
+    });
+    request.flush({ undo: [], hasMore: false });
+    await app.settle();
+    expect(app.element.querySelector('app-message-line.unread')).toBeNull();
+    expect(app.element.querySelector('app-message-line.open')).not.toBeNull();
+    expect(document.querySelector('shy-snackbar-outlet')?.textContent ?? '').not.toContain('lida');
+    expect(conversation(app).textContent).toContain('Olá');
+
+    conversation(app).querySelector<HTMLElement>('[aria-label="Fechar conversa"]')?.click();
+    await app.settle();
+    expect(app.router.url).toBe('/');
+    expect(app.element.querySelector('app-conversation')).toBeNull();
+  });
+
+  it('abre só a última e lê o corpo das outras quando a pessoa pede', async () => {
+    const app = await openWith([createMessage(1), createMessage(2)]);
+    const toggles = () => [
+      ...conversation(app).querySelectorAll<HTMLElement>('app-message-view .toggle'),
+    ];
+    expect(toggles().map((toggle) => toggle.getAttribute('aria-expanded'))).toEqual([
+      'false',
+      'true',
+    ]);
+    expect(conversation(app).querySelectorAll('div.text')).toHaveLength(1);
+    toggles()[0]?.click();
+    await app.settle();
+    expect(conversation(app).querySelectorAll('div.text')).toHaveLength(2);
+  });
+
+  it('arquiva a conversa aberta e volta à lista', async () => {
+    const app = await openWith([createMessage(1)]);
+    app.click('Arquivar');
+    const request = app.http.expectOne(CHANGES);
+    expect(request.request.body).toEqual({
+      change: { folder: 'archive' },
+      target: { threadIds: [ROW.threadId], view: 'inbox' },
+    });
+    request.flush({ undo: [], hasMore: false });
+    await app.settle();
+    expect(app.element.querySelector('app-conversation')).toBeNull();
+    expect(app.element.querySelector('app-message-line')).toBeNull();
+  });
+
+  it('avisa quando a conversa não existe', async () => {
+    const app = await openApp(URL, SIGNED_IN, { mailboxes: [MAILBOX] });
+    expect(conversation(app).textContent).toContain('Conversa não encontrada');
+  });
+
+  it('não pede imagem de fora sem permissão', async () => {
+    const image = vi.fn<OpenedApp['image']>(() => new Blob(['x'], { type: 'image/png' }));
+    const app = await openWith([createMessage(1)], { body: createBody({ html: REMOTE }), image });
+    expect(image).not.toHaveBeenCalled();
+    const frame = conversation(app).querySelector('iframe');
+    expect(frame?.getAttribute('sandbox')).not.toContain('allow-scripts');
+    expect(frame?.srcdoc).toContain("default-src 'none'");
+    expect(frame?.srcdoc).not.toContain('example.net');
+
+    app.click('Mostrar imagens');
+    await app.settle();
+    expect(image.mock.lastCall?.[0].urlWithParams).toBe(
+      `/api/messages/${createMessage(1).id}/remote-image`,
+    );
+    expect(image.mock.lastCall?.[0].body).toEqual({ url: 'https://example.net/a.png' });
+  });
+
+  it('confia no remetente só com DMARC aprovado', async () => {
+    const app = await openWith([createMessage(1)], { body: createBody({ html: REMOTE }) });
+    app.click('Sempre mostrar de bia@example.org');
+    app.http
+      .expectOne({ method: 'PUT', url: `/api/messages/${createMessage(1).id}/trusted-sender` })
+      .flush(null, { status: 204, statusText: 'OK' });
+    await app.settle();
+    expect(hasButton(app, 'Parar de mostrar')).toBe(true);
+  });
+
+  it.each(['none', 'fail'] as const)('sem DMARC (%s), não oferece confiar', async (dmarc) => {
+    const app = await openWith(
+      [createMessage(1, { authentication: { spf: 'pass', dkim: 'none', dmarc } })],
+      { body: createBody({ html: REMOTE }) },
+    );
+    expect(hasButton(app, 'Mostrar imagens')).toBe(true);
+    expect(hasButton(app, 'Sempre mostrar')).toBe(false);
+    expect(conversation(app).textContent.includes('pode ser falsa')).toBe(dmarc === 'fail');
+  });
+
+  it('no spam, pergunta mesmo com o remetente liberado', async () => {
+    const image = vi.fn<OpenedApp['image']>();
+    const app = await openWith([createMessage(1, { folder: 'spam', isSenderTrusted: true })], {
+      body: createBody({ html: REMOTE }),
+      image,
+    });
+    expect(image).not.toHaveBeenCalled();
+    expect(hasButton(app, 'Mostrar imagens')).toBe(true);
+  });
+
+  it('carrega a imagem que veio na mensagem e a lista entre os anexos', async () => {
+    const image = vi.fn<OpenedApp['image']>(() => new Blob(['x'], { type: 'image/png' }));
+    const file = { contentType: 'image/png', isInline: true, isRisky: false, size: 5_000 };
+    const app = await openWith(
+      [
+        createMessage(1, {
+          attachments: [
+            { ...file, position: 0, fileName: 'foto.png', contentId: 'foto@example.org' },
+            {
+              ...file,
+              ...{ position: 1, fileName: 'nota.exe', contentId: null, isRisky: true },
+              contentType: 'application/x-msdownload',
+            },
+          ],
+        }),
+      ],
+      { body: createBody({ html: '<img src="cid:foto@example.org">' }), image },
+    );
+    expect(image.mock.calls.map(([request]) => request.url)).toEqual([
+      `/api/messages/${createMessage(1).id}/attachments/0`,
+    ]);
+    const files = [...conversation(app).querySelectorAll('.file')];
+    expect(files.map((item) => item.getAttribute('aria-label'))).toEqual([
+      'Baixar foto.png',
+      'Baixar nota.exe',
+    ]);
+    expect(files[1]?.textContent).toContain('Pode executar algo');
+  });
+
+  it('mostra o texto como texto e recolhe a citação', async () => {
+    const app = await openWith([createMessage(1)], {
+      body: createBody({
+        text: '<b>Sim</b> https://example.com.\n\nEm 1/1, Ana escreveu:\n> Vamos?',
+      }),
+    });
+    expect(conversation(app).querySelector('div.text')?.textContent).toContain('<b>Sim</b>');
+    expect(conversation(app).querySelector('div.text a')?.getAttribute('href')).toBe(
+      'https://example.com',
+    );
+    expect(conversation(app).textContent).not.toContain('Vamos?');
+    app.click('Mostrar texto citado');
+    await app.settle();
+    expect(conversation(app).textContent).toContain('Vamos?');
+  });
+
+  it('oferece o original quando não deu para ler', async () => {
+    const app = await openWith([createMessage(1, { isUnreadable: true })]);
+    const link = conversation(app).querySelector('shy-alert a');
+    expect(link?.getAttribute('href')).toBe(`/api/messages/${createMessage(1).id}/original`);
+  });
+});
