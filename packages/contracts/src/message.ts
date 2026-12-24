@@ -30,6 +30,27 @@ export const messageListQuerySchema = z.strictObject({
 });
 export type MessageListQuery = z.infer<typeof messageListQuerySchema>;
 
+export const MAX_SEARCH_LENGTH = 500;
+
+function isTimeZone(value: string): boolean {
+  try {
+    return Boolean(new Intl.DateTimeFormat('en-US', { timeZone: value }));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * `POST /api/messages/search`. É `POST` para o texto buscado não aparecer em endereço nem em log.
+ * A linha de cada conversa é a mesma da lista, mesmo que o texto esteja em uma mensagem anterior.
+ */
+export const messageSearchRequestSchema = messageListQuerySchema.omit({ unread: true }).extend({
+  text: z.string().max(MAX_SEARCH_LENGTH),
+  /** Fuso de quem busca, para `antes:` e `depois:`. */
+  timeZone: z.string().max(64).refine(isTimeZone),
+});
+export type MessageSearchRequest = z.infer<typeof messageSearchRequestSchema>;
+
 /** Uma linha da lista. Em uma conversa, os dados são os da mensagem mais recente na lista. */
 export const messageRowSchema = z.strictObject({
   id: messageIdSchema,

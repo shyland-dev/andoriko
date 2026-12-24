@@ -2,15 +2,18 @@ import {
   messageChangeRequestSchema,
   messageIdSchema,
   messageListQuerySchema,
+  messageSearchRequestSchema,
   threadIdSchema,
   type MessageBody,
+  type MessagePage,
 } from '@andoriko/contracts';
+import { parseSearch } from '@andoriko/core';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type * as z from 'zod';
 
 import { HttpError } from '../../http/errors';
-import { readJson } from '../../http/json';
+import { readJson, smallBody } from '../../http/json';
 import { requireUser, type UserEnv } from '../auth/require-user';
 import { rawKeyOf } from '../inbound/inbound.service';
 import { changeMessages } from './message-change.repository';
@@ -72,6 +75,15 @@ export const messageRoutes = new Hono<UserEnv>()
     const query = messageListQuerySchema.safeParse(context.req.query());
     if (!query.success) throw new HttpError(400, 'invalid_request', 'Dados inválidos');
     return context.json(await listMessages(context.env.DB, context.get('user').id, query.data));
+  })
+  .post('/search', smallBody, async (context) => {
+    const { text, timeZone, ...query } = await readJson(context, messageSearchRequestSchema);
+    const search = parseSearch(text, timeZone);
+    if (search.terms.length + search.filters.length === 0) {
+      return context.json({ messages: [], nextCursor: null } satisfies MessagePage);
+    }
+    const userId = context.get('user').id;
+    return context.json(await listMessages(context.env.DB, userId, query, search));
   })
   .post('/changes', changeBody, async (context) => {
     const request = await readJson(context, messageChangeRequestSchema);

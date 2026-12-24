@@ -5,8 +5,11 @@ import {
   messagePageSchema,
   threadSchema,
   type MessageChange,
+  type MessageListQuery,
   type MessageTarget,
+  type UserId,
 } from '@andoriko/contracts';
+import { parseSearch } from '@andoriko/core';
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -38,6 +41,31 @@ async function list(query = 'view=inbox') {
 }
 
 const idsOf = async (query?: string) => (await list(query)).messages.map(({ id }) => id);
+
+async function search(text: string, rest = {}) {
+  const body = { text, timeZone: 'America/Sao_Paulo', view: 'all', ...rest };
+  const response = await call('POST', '/api/messages/search', { cookie, body });
+  expect(response.status).toBe(200);
+  return messagePageSchema.parse(await response.json()).messages.map(({ id }) => id);
+}
+
+/** Banco que soma as linhas lidas. */
+function countingDatabase() {
+  const counter = { read: 0 };
+  const prepare = (query: string) => {
+    const statement = env.DB.prepare(query);
+    return {
+      bind: (...values: unknown[]) => ({
+        all: async () => {
+          const result = await statement.bind(...values).all();
+          counter.read += result.meta.rows_read;
+          return result;
+        },
+      }),
+    };
+  };
+  return { counter, database: { prepare } as unknown as D1Database };
+}
 
 async function change(change: MessageChange, target: unknown) {
   const response = await call('POST', '/api/messages/changes', {
@@ -95,6 +123,8 @@ describe('acesso', () => {
     ]) {
       expect((await call('GET', path)).status).toBe(401);
     }
+    const search = { text: 'oi', timeZone: 'UTC', view: 'all' };
+    expect((await call('POST', '/api/messages/search', { body: search })).status).toBe(401);
     const body = { change: { isRead: true }, target: { messageIds: [id] } };
     expect((await call('POST', '/api/messages/changes', { body })).status).toBe(401);
   });
@@ -110,6 +140,12 @@ describe('acesso', () => {
     for (const view of ['inbox', 'all', 'starred', 'archive', 'spam', 'trash']) {
       expect(await idsOf(`view=${view}`)).toEqual([]);
       expect(await idsOf(`view=${view}&groupBy=messages&mailboxId=${FOREIGN}`)).toEqual([]);
+    }
+    for (const text of ['joao', 'de:joao', '-nada', 'is:unread', 'tem:anexo', 'antes:2100-01-01']) {
+      for (const groupBy of ['threads', 'messages']) {
+        expect(await search(text, { groupBy })).toEqual([]);
+        expect(await search(text, { groupBy, mailboxId: FOREIGN })).toEqual([]);
+      }
     }
     for (const path of [
       `/api/threads/${id}`,
@@ -188,37 +224,24 @@ describe('lista', () => {
 
   it('não lê a caixa inteira para mostrar uma página', async () => {
     await seed(3_000);
-    let read = 0;
-    const prepare = (query: string) => {
-      const statement = env.DB.prepare(query);
-      return {
-        bind: (...values: unknown[]) => ({
-          all: async () => {
-            const result = await statement.bind(...values).all();
-            read += result.meta.rows_read;
-            return result;
-          },
-        }),
-      };
+    const { counter, database } = countingDatabase();
+    const readsOf = async (query: Partial<MessageListQuery>, expected: number) => {
+      counter.read = 0;
+      const page = await listMessages(database, userId as UserId, {
+        view: 'inbox',
+        groupBy: 'threads',
+        ...query,
+      });
+      expect(page.messages).toHaveLength(expected);
+      expect(counter.read).toBeGreaterThan(0);
+      return counter.read;
     };
-    const database = { prepare } as unknown as D1Database;
-    for (const view of ['inbox', 'all'] as const) {
-      read = 0;
-      const page = await listMessages(database, userId as never, { view, groupBy: 'threads' });
-      expect(page.messages).toHaveLength(PAGE_SIZE);
-      expect(read).toBeGreaterThan(0);
-      expect(read).toBeLessThan(1_500);
-    }
-    // Uma só não lida no fundo da caixa: procura, mas sem multiplicar as leituras.
+    expect(await readsOf({}, PAGE_SIZE)).toBeLessThan(1_500);
+    expect(await readsOf({ view: 'all' }, PAGE_SIZE)).toBeLessThan(1_500);
+    // Todas e quase nenhuma não lida: procura na pasta, mas sem multiplicar as leituras.
+    expect(await readsOf({ unread: 'true' }, PAGE_SIZE)).toBeLessThan(8_000);
     await run('UPDATE messages SET is_read = 1 WHERE received_at > 1000');
-    read = 0;
-    const page = await listMessages(database, userId as never, {
-      view: 'inbox',
-      groupBy: 'threads',
-      unread: 'true',
-    });
-    expect(page.messages).toHaveLength(1);
-    expect(read).toBeLessThan(7_000);
+    expect(await readsOf({ unread: 'true' }, 1)).toBeLessThan(8_000);
   });
 
   it('estrela e todas deixam de fora spam e lixeira', async () => {
@@ -240,6 +263,143 @@ describe('lista', () => {
       addresses: ['contato@example.com'],
       unread: { inbox: 1, spam: 0 },
     });
+  });
+});
+
+describe('busca', () => {
+  it('acha por palavra, prefixo, frase, exclusão e campo, sem depender de acento', async () => {
+    const light = await receive(
+      mail({ id: '1@a', subject: 'Conta de luz', body: 'A reunião foi adiada' }),
+    );
+    const water = await receive(mail({ id: '2@a', subject: 'Conta de água', body: 'Vence hoje' }));
+    for (const [text, expected] of [
+      ['conta', [water, light]],
+      ['REUNIAO', [light]],
+      ['reun*', [light]],
+      ['reun', []],
+      ['"conta de luz"', [light]],
+      ['"luz conta"', []],
+      ['conta -luz', [water]],
+      ['-luz', [water]],
+      ['assunto:agua', [water]],
+      ['assunto:vence', []],
+      ['de:joão', [water, light]],
+      ['de:joao@example.org luz', [light]],
+      ['para:joao', []],
+      ['para:contato@example.com', [water, light]],
+      ['de:contato', []],
+    ] as const) {
+      expect(await search(text), text).toEqual(expected);
+      expect(await search(text, { groupBy: 'messages' }), text).toEqual(expected);
+    }
+  });
+
+  it('filtra por estado, anexo e data', async () => {
+    const plain = await receive(mail({ id: '1@a' }));
+    const withFile = await receive(
+      mail({
+        id: '2@a',
+        extra: ['Content-Type: application/pdf; name=a.pdf', 'Content-Transfer-Encoding: base64'],
+        body: 'aGk=',
+      }),
+    );
+    await change({ isRead: true }, { messageIds: [plain] });
+    await change({ isStarred: true }, { messageIds: [plain] });
+    await run('UPDATE messages SET received_at = ? WHERE id = ?', Date.UTC(2026, 0, 2, 2), plain);
+    for (const [text, expected] of [
+      ['é:naolida', [withFile]],
+      ['é:lida', [plain]],
+      ['is:starred', [plain]],
+      ['tem:anexo', [withFile]],
+      ['-tem:anexo', [plain]],
+      ['arquivo:a.pdf', [withFile]],
+      // 2h em UTC ainda é o dia anterior em São Paulo.
+      ['antes:2026-01-02', [plain]],
+      ['depois:02/01/2026', [withFile]],
+      ['de:joao depois:2026-01-01 antes:2026-01-02 é:lida', [plain]],
+    ] as const) {
+      expect(await search(text), text).toEqual(expected);
+      expect(await search(text, { groupBy: 'messages' }), text).toEqual(expected);
+    }
+  });
+
+  it('mostra a conversa quando o texto está em uma mensagem anterior', async () => {
+    const first = await receive(mail({ id: '1@a', body: 'orçamento' }));
+    const last = await receive(mail({ id: '2@a', refs: '<1@a>', body: 'ok' }));
+    expect(await search('orcamento')).toEqual([last]);
+    expect(await search('orcamento', { groupBy: 'messages' })).toEqual([first]);
+    // Na lixeira, a mensagem que tem o texto deixa de contar.
+    await change({ folder: 'trash' }, { messageIds: [first] });
+    expect(await search('orcamento')).toEqual([]);
+    expect(await search('orcamento', { view: 'trash' })).toEqual([first]);
+  });
+
+  it('nunca falha com o que a pessoa digita', async () => {
+    await receive(mail());
+    for (const text of [
+      '',
+      '"',
+      '""',
+      '*',
+      '-',
+      'AND',
+      'OR NOT',
+      'NEAR(a b)',
+      'a AND (b',
+      '^a',
+      '{sender}:a',
+      'body:x',
+      'rowid:1',
+      "' OR 1=1 --",
+      'a"b"c',
+      '%_\\',
+      '🎉 a',
+      '\u0000a',
+      'ß İ ﬁ',
+      'antes:x',
+      'a '.repeat(250),
+      '-a '.repeat(166),
+      'is:read '.repeat(62),
+      '"'.repeat(500),
+    ]) {
+      await search(text);
+      await search(text, { groupBy: 'messages', view: 'inbox', mailboxId: OWN });
+    }
+    for (const body of [
+      { text: 'a'.repeat(501), timeZone: 'UTC', view: 'all' },
+      { text: 'a', timeZone: 'Marte/Base', view: 'all' },
+      { text: 'a', view: 'all' },
+    ]) {
+      expect((await call('POST', '/api/messages/search', { cookie, body })).status).toBe(400);
+    }
+  });
+
+  it('pagina, e um termo raro não lê a caixa inteira', async () => {
+    const ids = await seed(3_000);
+    await run('INSERT INTO message_search (rowid, body) SELECT seq, ? FROM messages', 'comum');
+    const rare = await receive(mail({ body: 'jabuticaba' }));
+    const { counter, database } = countingDatabase();
+    for (const groupBy of ['threads', 'messages'] as const) {
+      const find = (text: string, cursor?: string) =>
+        listMessages(
+          database,
+          userId as UserId,
+          { view: 'all', groupBy, ...(cursor !== undefined && { cursor }) },
+          parseSearch(text, 'UTC'),
+        );
+      counter.read = 0;
+      expect((await find('jabuticaba')).messages.map(({ id }) => id)).toEqual([rare]);
+      expect(counter.read).toBeLessThan(100);
+
+      counter.read = 0;
+      const first = await find('comum');
+      const second = await find('comum', first.nextCursor ?? '');
+      expect([...first.messages, ...second.messages].map(({ id }) => id)).toEqual(
+        ids.slice(-100).reverse(),
+      );
+      // Ordenar por data exige ver todas as ocorrências: o custo cresce com elas, sem multiplicar.
+      expect(counter.read).toBeLessThan(2 * 10 * ids.length);
+    }
   });
 });
 

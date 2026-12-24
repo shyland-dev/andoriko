@@ -107,6 +107,24 @@ Leitura com erro nunca descarta: a mensagem aparece com o aviso e o original par
 - Uma ação altera até 5 mil mensagens por pedido e devolve o que precisa para desfazer.
 - Anexo e original sempre baixam, com tipo seguro, e nunca abrem como página no endereço do Andoriko.
 
+### Busca
+
+O texto buscado vai por `POST`, para não aparecer em endereço nem em log. Maiúsculas e acentos não importam. O que não for reconhecido vira texto, e nunca erro.
+
+| Digitar                                | Encontra                                  |
+| -------------------------------------- | ----------------------------------------- |
+| `nota fiscal`                          | As duas palavras, em qualquer ordem       |
+| `reun*`                                | Palavras que começam assim                |
+| `"conta de luz"`                       | A frase exata                             |
+| `-spam`                                | O que não tem a palavra ou o filtro       |
+| `de:` `para:` `assunto:` `arquivo:`    | Só naquele campo                          |
+| `from:` `to:` `subject:` `filename:`   | O mesmo, em inglês                        |
+| `tem:anexo` `has:attachment`           | Com anexo                                 |
+| `é:lida` `é:naolida` `é:estrela`       | Pelo estado                               |
+| `is:read` `is:unread` `is:starred`     | O mesmo, em inglês                        |
+| `antes:24/12/2026` `before:2026-12-24` | Antes do início do dia, no fuso da pessoa |
+| `depois:24/12/2026` `after:2026-12-24` | Do início do dia em diante                |
+
 ## Envio
 
 | Estado      | Significado                                                              |
