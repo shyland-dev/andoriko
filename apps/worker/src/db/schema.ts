@@ -60,6 +60,38 @@ export const recoveryCodes = sqliteTable(
   (table) => [index('recovery_codes_user_id_idx').on(table.userId)],
 );
 
+export const passkeys = sqliteTable(
+  'passkeys',
+  {
+    /** Id da credencial, em base64url. */
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .$type<UserId>()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** Chave pública no formato COSE, em base64url. */
+    publicKey: text('public_key').notNull(),
+    counter: integer('counter').notNull(),
+    createdAt: integer('created_at').notNull(),
+    lastUsedAt: integer('last_used_at'),
+  },
+  (table) => [index('passkeys_user_id_idx').on(table.userId)],
+);
+
+/** Desafios em aberto. Cada um vale uma vez e por poucos minutos. */
+export const passkeyChallenges = sqliteTable(
+  'passkey_challenges',
+  {
+    challenge: text('challenge').primaryKey(),
+    userId: text('user_id')
+      .$type<UserId>()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: integer('expires_at').notNull(),
+  },
+  (table) => [index('passkey_challenges_expires_at_idx').on(table.expiresAt)],
+);
+
 /** Tentativas de acesso por conta e por rede. As linhas vencidas são apagadas a cada tentativa. */
 export const accessAttempts = sqliteTable(
   'access_attempts',

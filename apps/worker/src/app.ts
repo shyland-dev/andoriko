@@ -5,6 +5,7 @@ import type { Env } from './env';
 import { handleError, handleNotFound } from './http/errors';
 import { requireSameOrigin } from './http/same-origin';
 import { recoveryRoutes, sessionRoutes, setupRoutes } from './modules/auth/auth.routes';
+import { passkeyRoutes, passkeySessionRoutes } from './modules/auth/passkey.routes';
 import { securityRoutes } from './modules/auth/security.routes';
 import { healthRoutes } from './modules/health/health.routes';
 
@@ -22,10 +23,12 @@ export function createApp(): Hono<AppEnv> {
     await next();
   });
   app.use('/api/*', requireSameOrigin);
+  app.route('/api/account/passkeys', passkeyRoutes);
   app.route('/api/account', securityRoutes);
   app.route('/api/health', healthRoutes);
   app.route('/api/recovery', recoveryRoutes);
   app.route('/api/session', sessionRoutes);
+  app.route('/api/session/passkey', passkeySessionRoutes);
   app.route('/api/setup', setupRoutes);
 
   app.notFound(handleNotFound);

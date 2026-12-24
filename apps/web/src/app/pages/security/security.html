@@ -77,6 +77,7 @@
           </button>
         </shy-alert>
       } @else if (state.value(); as security) {
+        <app-passkeys />
         <section class="shy-stack">
           <div class="shy-cluster">
             <h2 class="shy-h4">{{ messages().security.totp }}</h2>

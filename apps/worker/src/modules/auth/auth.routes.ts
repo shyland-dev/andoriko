@@ -10,6 +10,7 @@ import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../../app';
 import { HttpError } from '../../http/errors';
 import { readJson, smallBody } from '../../http/json';
+import { clientAddress, rejectTooManyAttempts } from './attempts-response';
 import {
   getSessionState,
   recoverAccount,
@@ -18,24 +19,13 @@ import {
   signIn,
   signOut,
   type AccountOpened as OpenedResult,
-  type TooManyAttempts,
 } from './auth.service';
 import { clearSessionCookie, readSessionCookie, writeSessionCookie } from './session-cookie';
-
-/** Preenchido pelo Cloudflare. Quem chama não consegue escolher o valor. */
-function clientAddress(context: Context<AppEnv>): string {
-  return context.req.header('CF-Connecting-IP') ?? 'unknown';
-}
 
 function respondOpened(context: Context<AppEnv>, result: OpenedResult): Response {
   writeSessionCookie(context, result.token, SESSION_LIFETIME);
   const { user, recoveryKey } = result;
   return context.json({ user, recoveryKey } satisfies AccountOpened);
-}
-
-function rejectTooManyAttempts(context: Context<AppEnv>, result: TooManyAttempts): never {
-  context.header('Retry-After', result.retryAfterSeconds.toString());
-  throw new HttpError(429, 'too_many_attempts', 'Muitas tentativas');
 }
 
 export const setupRoutes = new Hono<AppEnv>().post('/', smallBody, async (context) => {

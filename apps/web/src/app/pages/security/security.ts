@@ -17,6 +17,7 @@ import { injectRequest } from '../../forms/request';
 import { SavedValues } from '../../forms/saved-values';
 import { matchesSchema } from '../../forms/schema-validator';
 import { I18n } from '../../i18n/i18n';
+import { Passkeys } from '../../security/passkeys';
 import { QrCode } from '../../security/qr-code';
 import { SecurityApi } from '../../security/security-api';
 
@@ -35,6 +36,7 @@ type View =
     ButtonComponent,
     FormFieldComponent,
     InputComponent,
+    Passkeys,
     QrCode,
     ReactiveFormsModule,
     SavedValues,

@@ -30,3 +30,13 @@ export {
   type User,
   type UserId,
 } from './auth';
+export {
+  passkeyListSchema,
+  passkeyRegistrationSchema,
+  passkeySchema,
+  passkeySignInSchema,
+  type Passkey,
+  type PasskeyList,
+  type PasskeyRegistration,
+  type PasskeySignIn,
+} from './passkey';

@@ -9,13 +9,29 @@ export interface RequestError {
 }
 
 export function readRequestError(error: unknown): RequestError {
-  if (!(error instanceof HttpErrorResponse)) return { code: 'unknown', retryAfterMinutes: 0 };
+  if (!(error instanceof HttpErrorResponse)) {
+    return { code: readDeviceError(error), retryAfterMinutes: 0 };
+  }
   const body = apiErrorSchema.safeParse(error.error);
   const retryAfter = Number(error.headers.get('Retry-After') ?? 0);
   return {
     code: body.success ? body.data.error.code : 'unknown',
     retryAfterMinutes: Math.max(1, Math.ceil(retryAfter / 60)),
   };
+}
+
+/** Erros que o navegador dá ao criar ou usar uma passkey. */
+function readDeviceError(error: unknown): string {
+  if (!(error instanceof Error)) return 'unknown';
+  switch (error.name) {
+    case 'NotAllowedError':
+    case 'AbortError':
+      return 'passkey_not_confirmed';
+    case 'InvalidStateError':
+      return 'passkey_exists';
+    default:
+      return 'unknown';
+  }
 }
 
 export function describeRequestError(error: RequestError, messages: Messages): string {
@@ -28,6 +44,12 @@ export function describeRequestError(error: RequestError, messages: Messages): s
       return messages.requestErrors.invalidSecondFactor;
     case 'invalid_recovery_key':
       return messages.requestErrors.invalidRecoveryKey;
+    case 'invalid_passkey':
+      return messages.requestErrors.invalidPasskey;
+    case 'passkey_exists':
+      return messages.requestErrors.passkeyExists;
+    case 'passkey_not_confirmed':
+      return messages.requestErrors.passkeyNotConfirmed;
     case 'recent_sign_in_required':
       return messages.requestErrors.recentSignInRequired;
     case 'too_many_attempts':

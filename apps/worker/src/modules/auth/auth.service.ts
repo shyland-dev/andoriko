@@ -34,6 +34,8 @@ export const ATTEMPT_POLICIES = {
   account: { limit: 10, window: 15 * MINUTE },
   network: { limit: 30, window: 15 * MINUTE },
   setup: { limit: 10, window: 15 * MINUTE },
+  /** Pedidos de desafio: a passkey em si não dá para adivinhar. */
+  passkey: { limit: 60, window: 15 * MINUTE },
   recovery: { limit: 10, window: 15 * MINUTE },
   'second-factor': { limit: 20, window: DAY },
 } as const;
@@ -86,7 +88,16 @@ async function registerAttempt(
   return { outcome: 'too_many_attempts', retryAfterSeconds: Math.ceil((resetsAt - now) / 1000) };
 }
 
-async function startSession(database: D1Database, user: User): Promise<SignedIn> {
+/** Limite só por rede. */
+export function registerNetworkAttempt(
+  database: D1Database,
+  scope: AttemptScope,
+  address: string,
+): Promise<TooManyAttempts | undefined> {
+  return registerAttempt(database, scope, clientNetwork(address));
+}
+
+export async function startSession(database: D1Database, user: User): Promise<SignedIn> {
   const token = createSessionToken();
   const now = Date.now();
   await insertSession(database, {
@@ -122,7 +133,7 @@ export async function setUpOwner(
   expectedCode: string | undefined,
   address: string,
 ): Promise<SetupResult> {
-  const blocked = await registerAttempt(database, 'setup', clientNetwork(address));
+  const blocked = await registerNetworkAttempt(database, 'setup', address);
   if (blocked) return blocked;
   if (await hasUsers(database)) return { outcome: 'closed' };
   if (expectedCode === undefined) {
@@ -156,7 +167,7 @@ export async function signIn(
   const { database } = store;
   // A rede vem primeiro: uma rede já bloqueada não consegue gastar as tentativas da conta.
   const blocked =
-    (await registerAttempt(database, 'network', clientNetwork(address))) ??
+    (await registerNetworkAttempt(database, 'network', address)) ??
     (await registerAttempt(database, 'account', request.email));
   if (blocked) return blocked;
 
@@ -186,7 +197,7 @@ export async function recoverAccount(
   address: string,
 ): Promise<RecoveryResult> {
   const blocked =
-    (await registerAttempt(database, 'network', clientNetwork(address))) ??
+    (await registerNetworkAttempt(database, 'network', address)) ??
     (await registerAttempt(database, 'recovery', request.email));
   if (blocked) return blocked;
 

@@ -9,6 +9,8 @@ import { PasswordField } from '../../forms/password-field';
 import { injectRequest } from '../../forms/request';
 import { matchesSchema } from '../../forms/schema-validator';
 import { I18n } from '../../i18n/i18n';
+import { PasskeyApi } from '../../security/passkey-api';
+import { PasskeyDevice } from '../../security/passkey-device';
 import { Session } from '../../session/session';
 
 @Component({
@@ -27,10 +29,12 @@ import { Session } from '../../session/session';
 })
 export class SignIn {
   private readonly session = inject(Session);
+  private readonly passkeyApi = inject(PasskeyApi);
   private readonly router = inject(Router);
   private readonly builder = inject(NonNullableFormBuilder);
 
   protected readonly messages = inject(I18n).messages;
+  protected readonly passkeySupported = inject(PasskeyDevice).supported();
   protected readonly request = injectRequest();
   /** A senha estava certa e a conta usa verificação em duas etapas. */
   protected readonly needsCode = signal(false);
@@ -54,6 +58,13 @@ export class SignIn {
       this.request.clear();
       this.needsCode.set(true);
     }
+  }
+
+  protected async usePasskey(): Promise<void> {
+    const result = await this.request.run(async () => {
+      await this.session.signInWithPasskey(await this.passkeyApi.prepareSignIn());
+    });
+    if (result.ok) await this.router.navigateByUrl('/');
   }
 
   protected restart(): void {

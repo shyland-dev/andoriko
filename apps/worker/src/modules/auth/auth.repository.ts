@@ -2,7 +2,14 @@ import type { User, UserId } from '@andoriko/contracts';
 import { and, eq, gt, inArray, lte, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
-import { accessAttempts, recoveryCodes, sessions, totpSecrets, users } from '../../db/schema';
+import {
+  accessAttempts,
+  passkeys,
+  recoveryCodes,
+  sessions,
+  totpSecrets,
+  users,
+} from '../../db/schema';
 
 const publicUser = { id: users.id, name: users.name, email: users.email };
 
@@ -91,7 +98,7 @@ export async function deleteSession(database: D1Database, tokenHash: string): Pr
 }
 
 /**
- * Troca a senha e a chave usada, e remove o segundo fator e todas as sessões. Devolve `false` se a
+ * Troca a senha e a chave usada, e remove o segundo fator, as passkeys e todas as sessões. Devolve `false` se a
  * chave já foi trocada por outro pedido.
  */
 export async function resetAccess(
@@ -108,6 +115,7 @@ export async function resetAccess(
       .where(and(eq(users.id, userId), eq(users.recoveryKeyHash, usedKeyHash))),
     db.delete(totpSecrets).where(eq(totpSecrets.userId, userId)),
     db.delete(recoveryCodes).where(eq(recoveryCodes.userId, userId)),
+    db.delete(passkeys).where(eq(passkeys.userId, userId)),
     db.delete(sessions).where(eq(sessions.userId, userId)),
   ]);
   return updated.meta.changes === 1;

@@ -4,6 +4,7 @@ import {
   accountOpenedSchema,
   sessionStateSchema,
   type AccountOpened,
+  type PasskeySignIn,
   type RecoveryRequest,
   type SessionState,
   type SetupRequest,
@@ -61,6 +62,10 @@ export class Session {
 
   async signIn(request: SignInRequest): Promise<void> {
     this.update(await firstValueFrom(this.http.post<unknown>('/api/session', request)));
+  }
+
+  async signInWithPasskey(request: PasskeySignIn): Promise<void> {
+    this.update(await firstValueFrom(this.http.post<unknown>('/api/session/passkey', request)));
   }
 
   /** Só encerra no servidor. Quem chama recarrega a página em seguida. */

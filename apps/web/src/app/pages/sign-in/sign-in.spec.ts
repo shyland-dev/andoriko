@@ -1,3 +1,4 @@
+import { PasskeyDevice } from '../../security/passkey-device';
 import { openApp, SIGNED_IN } from '../../../testing/open-app';
 
 const EMAIL = 'input[type="email"]';
@@ -35,6 +36,27 @@ describe('SignIn', () => {
     await settle();
     expect(router.url).toBe('/');
     expect(element.querySelector('.navigation')).not.toBeNull();
+  });
+
+  it('entra com passkey sem preencher nada', async () => {
+    const credential = {
+      id: 'abc',
+      rawId: 'abc',
+      type: 'public-key' as const,
+      clientExtensionResults: {},
+      response: { clientDataJSON: 'e30', authenticatorData: 'AA', signature: 'AA' },
+    };
+    vi.spyOn(PasskeyDevice.prototype, 'supported').mockReturnValue(true);
+    vi.spyOn(PasskeyDevice.prototype, 'use').mockResolvedValue(credential);
+    const { click, http, router, settle } = await open();
+    click('Entrar com passkey');
+    http.expectOne('/api/session/passkey/options').flush({ challenge: 'x' });
+    const request = await vi.waitFor(() => http.expectOne('/api/session/passkey'));
+    expect(request.request.body).toEqual({ credential });
+    request.flush(SIGNED_IN);
+    await settle();
+    expect(router.url).toBe('/');
+    vi.restoreAllMocks();
   });
 
   it.each([
