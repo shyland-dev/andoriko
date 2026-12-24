@@ -57,7 +57,9 @@ export async function openApp(url: string, session: SessionState | 'error'): Pro
   };
   // Avança até nada mais estar pendente: a rota carrega, a página abre e só então pede seus dados.
   const settle = async () => {
-    for (let turn = 0; turn < 50; turn += 1) {
+    // Limite por tempo, não por voltas: a primeira carga de uma rota demora mais no CI.
+    const deadline = Date.now() + 4_000;
+    for (let turn = 0; Date.now() < deadline; turn += 1) {
       await new Promise((resolve) => setTimeout(resolve, 0));
       fixture.detectChanges();
       answerReads();
