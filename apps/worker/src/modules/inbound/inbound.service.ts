@@ -1,10 +1,20 @@
+import type { MessageId, ThreadId } from '@andoriko/contracts';
 import * as z from 'zod';
 
 import { toLoggableError } from '../../db/loggable-error';
 import type { Env } from '../../env';
 import { newId } from '../../ids';
-import { addressExists } from '../mailboxes/mailboxes.repository';
-import { insertDelivery, markDeliveryFailed, type Delivery } from './inbound.repository';
+import { findMailboxByAddress } from '../mailboxes/mailboxes.repository';
+import { storeFiles } from '../messages/message-files';
+import { findRelatedThreads, insertMessage, isDuplicate } from '../messages/messages.repository';
+import { readMessage } from '../messages/read-message';
+import {
+  findDeliveryStatus,
+  insertDelivery,
+  markDeliveryDuplicate,
+  markDeliveryFailed,
+  type Delivery,
+} from './inbound.repository';
 
 /** A fila leva só o id: o limite dela é de 128 KB, e o original já está no R2. */
 const jobSchema = z.strictObject({ deliveryId: z.uuid({ version: 'v7' }) });
@@ -15,7 +25,8 @@ const metadataSchema = z.object({ recipient: z.string(), receivedAt: z.coerce.nu
 
 const FAILED_QUEUE_SUFFIX = '-failed';
 
-export const rawKeyOf = (deliveryId: string) => `inbound/${deliveryId}.eml`;
+export const RAW_PREFIX = 'inbound/';
+export const rawKeyOf = (deliveryId: string) => `${RAW_PREFIX}${deliveryId}.eml`;
 
 /**
  * Guarda o original e avisa a fila. Qualquer erro sobe de propósito: o Cloudflare responde com
@@ -31,7 +42,7 @@ export async function receiveEmail(message: ForwardableEmailMessage, env: Env): 
 }
 
 async function storeEmail(message: ForwardableEmailMessage, env: Env): Promise<void> {
-  if (!(await addressExists(env.DB, message.to))) {
+  if ((await findMailboxByAddress(env.DB, message.to)) === undefined) {
     message.setReject('Address not found');
     return;
   }
@@ -48,8 +59,7 @@ async function storeEmail(message: ForwardableEmailMessage, env: Env): Promise<v
   await env.INBOUND.send({ deliveryId });
 }
 
-async function readDelivery(env: Env, body: unknown): Promise<Delivery> {
-  const { deliveryId } = jobSchema.parse(body);
+async function readDelivery(env: Env, deliveryId: string): Promise<Delivery> {
   const object = await env.RAW.head(rawKeyOf(deliveryId));
   if (object === null) throw new Error('O original não está no R2');
   return {
@@ -59,12 +69,48 @@ async function readDelivery(env: Env, body: unknown): Promise<Delivery> {
   };
 }
 
+/** Transforma o original em mensagem. Pode ser repetido depois de parar em qualquer ponto. */
+async function processDelivery(env: Env, deliveryId: string): Promise<void> {
+  const status = await findDeliveryStatus(env.DB, deliveryId);
+  if (status === 'processed' || status === 'duplicate') return;
+  const delivery = await readDelivery(env, deliveryId);
+  await insertDelivery(env.DB, delivery);
+
+  const mailboxId = await findMailboxByAddress(env.DB, delivery.recipient);
+  if (mailboxId === undefined) throw new Error('O endereço não existe mais');
+  const original = await env.RAW.get(rawKeyOf(deliveryId));
+  if (original === null) throw new Error('O original não está no R2');
+
+  const content = await readMessage(await original.arrayBuffer(), delivery.recipient);
+  if (content && (await isDuplicate(env.DB, deliveryId, content.fingerprint))) {
+    await markDeliveryDuplicate(env.DB, deliveryId);
+    await env.RAW.delete(rawKeyOf(deliveryId));
+    return;
+  }
+  const id = deliveryId as MessageId;
+  if (content) await storeFiles(env.RAW, id, content);
+  const [oldest, ...mergedThreads] = content
+    ? await findRelatedThreads(env.DB, mailboxId, content)
+    : [];
+  const threadId = oldest ?? (deliveryId as ThreadId);
+  const { receivedAt, size } = delivery;
+  await insertMessage(
+    env.DB,
+    { id, mailboxId, threadId, mergedThreads, receivedAt, size },
+    content,
+  );
+}
+
+async function recordFailure(env: Env, deliveryId: string): Promise<void> {
+  await markDeliveryFailed(env.DB, await readDelivery(env, deliveryId));
+}
+
 /** Atende a fila de entrada e a de falhas. Cada aviso é confirmado sozinho. */
 export async function handleInboundBatch(batch: MessageBatch, env: Env): Promise<void> {
-  const save = batch.queue.endsWith(FAILED_QUEUE_SUFFIX) ? markDeliveryFailed : insertDelivery;
+  const handle = batch.queue.endsWith(FAILED_QUEUE_SUFFIX) ? recordFailure : processDelivery;
   for (const job of batch.messages) {
     try {
-      await save(env.DB, await readDelivery(env, job.body));
+      await handle(env, jobSchema.parse(job.body).deliveryId);
       job.ack();
     } catch (error) {
       console.error(`Falha no aviso ${job.id} de ${batch.queue}`, toLoggableError(error));

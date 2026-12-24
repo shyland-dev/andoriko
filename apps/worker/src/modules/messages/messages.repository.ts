@@ -1,0 +1,149 @@
+import type { MailboxId, MessageId, ThreadId } from '@andoriko/contracts';
+import { and, eq, ne, sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/d1';
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+
+import {
+  attachments,
+  inboundDeliveries,
+  messageRecipients,
+  messageReferences,
+  messages,
+} from '../../db/schema';
+import type { ReadMessage } from './read-message';
+
+/** Fora do `schema.ts` porque o Drizzle não gera tabela virtual: ela nasce na migration 0007. */
+const messageSearch = sqliteTable('message_search', {
+  rowid: integer('rowid'),
+  subject: text('subject'),
+  people: text('people'),
+  body: text('body'),
+  files: text('files'),
+});
+
+/** Uma lista inteira em um parâmetro só: o D1 aceita até 100 por consulta. */
+const valuesOf = (list: unknown[]) => sql`json_each(${JSON.stringify(list)})`;
+const field = (name: string) => sql.raw(`value ->> '$.${name}'`);
+
+export async function isDuplicate(
+  database: D1Database,
+  id: string,
+  fingerprint: string,
+): Promise<boolean> {
+  const rows = await drizzle(database)
+    .select({ id: messages.id })
+    .from(messages)
+    .where(and(eq(messages.fingerprint, fingerprint), ne(messages.id, id as MessageId)));
+  return rows.length > 0;
+}
+
+/**
+ * Conversas ligadas a esta mensagem: as que têm uma mensagem citada por ela, as que citam as mesmas
+ * mensagens e as que citam a própria mensagem, quando a resposta chegou primeiro.
+ */
+export async function findRelatedThreads(
+  database: D1Database,
+  mailboxId: MailboxId,
+  { rfcId, references }: Pick<ReadMessage, 'rfcId' | 'references'>,
+): Promise<ThreadId[]> {
+  const related = [...references, ...(rfcId === null ? [] : [rfcId])];
+  if (related.length === 0) return [];
+  const rows = await drizzle(database).all<{ threadId: ThreadId }>(sql`
+    SELECT thread_id AS threadId FROM ${messages}
+    WHERE mailbox_id = ${mailboxId} AND rfc_id IN (SELECT value FROM ${valuesOf(references)})
+    UNION
+    SELECT m.thread_id FROM ${messageReferences} r JOIN ${messages} m ON m.id = r.message_id
+    WHERE r.mailbox_id = ${mailboxId} AND r.rfc_id IN (SELECT value FROM ${valuesOf(related)})
+    ORDER BY threadId
+  `);
+  return rows.map(({ threadId }) => threadId);
+}
+
+export interface NewMessage {
+  id: MessageId;
+  mailboxId: MailboxId;
+  threadId: ThreadId;
+  /** Conversas que esta mensagem une à dela. */
+  mergedThreads: ThreadId[];
+  receivedAt: number;
+  size: number;
+}
+
+const UNREADABLE = {
+  rfcId: null,
+  subject: '',
+  snippet: '',
+  text: '',
+  sentAt: null,
+  isUnreadable: true,
+};
+
+/**
+ * Grava tudo de uma vez e conclui a entrega. Nos `select`, a ordem das colunas é a da tabela.
+ * Sem `content`, a mensagem aparece como ilegível.
+ */
+export async function insertMessage(
+  database: D1Database,
+  { mergedThreads, ...message }: NewMessage,
+  content: ReadMessage | undefined,
+): Promise<void> {
+  const db = drizzle(database);
+  const { id, mailboxId, threadId } = message;
+  const recipients = content?.recipients ?? [];
+  const files = content?.attachments ?? [];
+  const people = [content?.from, ...recipients].flatMap((person) =>
+    person ? [person.name, person.address] : [],
+  );
+  await db.batch([
+    db.insert(messages).values({
+      ...message,
+      folder: 'inbox',
+      fromName: content?.from.name ?? '',
+      fromAddress: content?.from.address ?? '',
+      hasHtml: content?.html != null,
+      ...(content
+        ? {
+            rfcId: content.rfcId,
+            fingerprint: content.fingerprint,
+            subject: content.subject,
+            snippet: content.snippet,
+            text: content.text,
+            sentAt: content.sentAt,
+            isTruncated: content.isTruncated,
+            spf: content.spf,
+            dkim: content.dkim,
+            dmarc: content.dmarc,
+          }
+        : { ...UNREADABLE, fingerprint: `unreadable:${id}` }),
+    }),
+    db
+      .update(messages)
+      .set({ threadId })
+      .where(
+        and(
+          eq(messages.mailboxId, mailboxId),
+          sql`${messages.threadId} IN (SELECT value FROM ${valuesOf(mergedThreads)})`,
+        ),
+      ),
+    db.insert(messageRecipients).select(sql`
+      SELECT ${id}, key, ${field('kind')}, ${field('name')}, ${field('address')}
+      FROM ${valuesOf(recipients)}
+    `),
+    db.insert(messageReferences).select(sql`
+      SELECT ${id}, ${mailboxId}, value FROM ${valuesOf(content?.references ?? [])}
+    `),
+    db.insert(attachments).select(sql`
+      SELECT ${id}, key, ${field('fileName')}, ${field('contentType')}, ${field('contentId')},
+        ${field('isInline')}, ${field('size')}
+      FROM ${valuesOf(files.map(({ content: file, ...rest }) => ({ ...rest, size: sizeOf(file) })))}
+    `),
+    db.insert(messageSearch).select(sql`
+      SELECT seq, subject, ${people.join(' ')}, text, ${files.map(({ fileName }) => fileName).join(' ')}
+      FROM ${messages} WHERE id = ${id}
+    `),
+    db.update(inboundDeliveries).set({ status: 'processed' }).where(eq(inboundDeliveries.id, id)),
+  ]);
+}
+
+const sizeOf = (content: string | ArrayBuffer | Uint8Array) =>
+  typeof content === 'string' ? content.length : content.byteLength;

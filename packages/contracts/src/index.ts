@@ -15,6 +15,7 @@ import './zod-config';
 export { apiErrorSchema, type ApiError } from './api-error';
 export { healthSchema, type Health } from './health';
 export { mailboxIdSchema, type MailboxId } from './mailbox';
+export { messageIdSchema, threadIdSchema, type MessageId, type ThreadId } from './message';
 export {
   accountOpenedSchema,
   recoveryCodesSchema,

@@ -43,6 +43,20 @@
       "when": 1798140836437,
       "tag": "0005_mailboxes",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798141227489,
+      "tag": "0006_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798141227671,
+      "tag": "0007_message_search",
+      "breakpoints": true
     }
   ]
 }
