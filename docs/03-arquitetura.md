@@ -92,7 +92,11 @@ Interfaces só onde existe mais de uma implementação de verdade, como o proved
 3. O consumidor lê o original, extrai cabeçalhos, texto e anexos, encontra a caixa e grava no D1 em um único `batch()`.
 4. O consumidor é **idempotente**: a mesma entrega processada duas vezes gera uma mensagem só. A comparação usa destinatário, `Message-ID` e conteúdo, sem os cabeçalhos de trânsito. Na dúvida, guarda as duas.
 5. Depois das tentativas, a mensagem vai para a fila de falhas e aparece para o admin, com opção de reprocessar.
-6. Um cron procura originais sem mensagem correspondente e os devolve para a fila. Se for sobra de uma tentativa que já deu certo, a checagem de duplicadas identifica e o original extra é apagado.
+6. A cada 15 minutos, um cron procura originais dos últimos 3 dias sem registro e entregas paradas, e os devolve para a fila. Se for sobra de uma tentativa que já deu certo, a checagem de duplicadas identifica e o original extra é apagado.
+
+A conversa vem só dos cabeçalhos `Message-ID`, `In-Reply-To` e `References`, dentro da mesma caixa, em qualquer ordem de chegada. O assunto não junta mensagens, para não misturar pessoas diferentes.
+
+SPF, DKIM e DMARC vêm do primeiro `Authentication-Results`, e só se ele for do servidor do Cloudflare: quem envia pode incluir um falso.
 
 Leitura com erro nunca descarta: a mensagem aparece com o aviso e o original para baixar.
 
@@ -125,7 +129,7 @@ O provedor é uma interface com `send()` e uma classificação de erro em tempor
 | `mailboxes`, `addresses`                                          | Caixas e os endereços que chegam nelas              |
 | `mailbox_members`                                                 | Quem acessa cada caixa e com qual permissão         |
 | `inbound_deliveries`                                              | Cada entrega recebida, seu original e o resultado   |
-| `threads`, `messages`, `message_recipients`                       | Conversas e mensagens                               |
+| `messages`, `message_recipients`, `message_references`            | Mensagens, com a conversa de cada uma               |
 | `attachments`                                                     | Metadados; o arquivo fica no R2                     |
 | `message_search`                                                  | Índice FTS5                                         |
 | `folders`, `labels`, `message_labels`                             | Organização                                         |

@@ -72,7 +72,7 @@ describe('receber', () => {
     await worker.email(emailTo('Contato@Example.com').message, env);
     await vi.waitFor(async () => {
       expect(await deliveries()).toEqual([
-        expect.objectContaining({ recipient: ADDRESS, size: RAW.length + 1, status: 'pending' }),
+        expect.objectContaining({ recipient: ADDRESS, size: RAW.length + 1, status: 'processed' }),
       ]);
     }, 10_000);
   });
@@ -157,12 +157,19 @@ describe('fila', () => {
     expect(await deliveries()).toHaveLength(1);
   });
 
-  it('a fila de falhas marca a entrega, registrada antes ou não', async () => {
-    const [known, unknown] = [await receive(), await receive()];
-    await consume('andoriko-inbound', known);
-    await consume('andoriko-inbound-failed', known);
-    await consume('andoriko-inbound-failed', unknown);
-    expect((await deliveries()).map(({ status }) => status)).toEqual(['failed', 'failed']);
-    expect(await originals()).toHaveLength(2);
+  it('a fila de falhas marca a entrega, registrada antes ou não, e não mexe na concluída', async () => {
+    const [done, stopped, unknown] = [await receive(), await receive(), await receive()];
+    await consume('andoriko-inbound', done);
+    await env.DB.prepare('DELETE FROM addresses').run();
+    await consume('andoriko-inbound', stopped);
+    const jobs = [done, stopped, unknown];
+    for (const job of jobs) await consume('andoriko-inbound-failed', job);
+    const statuses = new Map((await deliveries()).map(({ id, status }) => [id, status]));
+    expect(jobs.map(({ deliveryId }) => statuses.get(deliveryId))).toEqual([
+      'processed',
+      'failed',
+      'failed',
+    ]);
+    expect(await originals()).toHaveLength(3);
   });
 });

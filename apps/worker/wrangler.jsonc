@@ -18,6 +18,8 @@
     { "binding": "DB", "database_name": "andoriko", "migrations_dir": "migrations" },
   ],
   "r2_buckets": [{ "binding": "RAW", "bucket_name": "andoriko-raw" }],
+  // Devolve para a fila o que ficou parado.
+  "triggers": { "crons": ["*/15 * * * *"] },
   "queues": {
     "producers": [{ "binding": "INBOUND", "queue": "andoriko-inbound" }],
     "consumers": [

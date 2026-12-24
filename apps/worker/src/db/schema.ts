@@ -1,4 +1,5 @@
-import type { MailboxId, UserId } from '@andoriko/contracts';
+import type { MailboxId, MessageId, ThreadId, UserId } from '@andoriko/contracts';
+import type { CheckResult } from '@andoriko/core';
 import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /** Configuração da instalação. O valor é JSON, validado por quem lê. */
@@ -155,7 +156,99 @@ export const inboundDeliveries = sqliteTable(
     recipient: text('recipient').notNull(),
     size: integer('size').notNull(),
     receivedAt: integer('received_at').notNull(),
-    status: text('status', { enum: ['pending', 'failed'] }).notNull(),
+    status: text('status', { enum: ['pending', 'processed', 'duplicate', 'failed'] }).notNull(),
   },
   (table) => [index('inbound_deliveries_status_idx').on(table.status, table.receivedAt)],
+);
+
+const flag = (name: string) => integer(name, { mode: 'boolean' }).notNull().default(false);
+const check = (name: string) => text(name).$type<CheckResult>().notNull().default('none');
+
+/** O HTML e os anexos ficam no R2. O índice de busca é a tabela `message_search`, na migration. */
+export const messages = sqliteTable(
+  'messages',
+  {
+    /** Liga a mensagem ao índice de busca, que só aceita número. Não sai da API. */
+    seq: integer('seq').primaryKey({ autoIncrement: true }),
+    /** Na mensagem recebida, é o id da entrega. */
+    id: text('id').$type<MessageId>().notNull().unique(),
+    mailboxId: text('mailbox_id')
+      .$type<MailboxId>()
+      .notNull()
+      .references(() => mailboxes.id, { onDelete: 'cascade' }),
+    /** Id da primeira mensagem conhecida da conversa. */
+    threadId: text('thread_id').$type<ThreadId>().notNull(),
+    folder: text('folder', { enum: ['inbox', 'archive', 'spam', 'trash'] }).notNull(),
+    /** `Message-ID` do cabeçalho. Vem de quem enviou: pode faltar ou se repetir. */
+    rfcId: text('rfc_id'),
+    fingerprint: text('fingerprint').notNull().unique(),
+    fromName: text('from_name').notNull(),
+    fromAddress: text('from_address').notNull(),
+    subject: text('subject').notNull(),
+    snippet: text('snippet').notNull(),
+    text: text('text').notNull(),
+    size: integer('size').notNull(),
+    /** Data que quem enviou informou. A ordem da lista usa a de recebimento. */
+    sentAt: integer('sent_at'),
+    receivedAt: integer('received_at').notNull(),
+    hasHtml: flag('has_html'),
+    isTruncated: flag('is_truncated'),
+    isUnreadable: flag('is_unreadable'),
+    isRead: flag('is_read'),
+    isStarred: flag('is_starred'),
+    spf: check('spf'),
+    dkim: check('dkim'),
+    dmarc: check('dmarc'),
+  },
+  (table) => [
+    index('messages_folder_idx').on(table.mailboxId, table.folder, table.receivedAt),
+    index('messages_thread_idx').on(table.mailboxId, table.threadId, table.receivedAt),
+    index('messages_rfc_id_idx').on(table.mailboxId, table.rfcId),
+  ],
+);
+
+const messageId = () =>
+  text('message_id')
+    .$type<MessageId>()
+    .notNull()
+    .references(() => messages.id, { onDelete: 'cascade' });
+
+export const messageRecipients = sqliteTable(
+  'message_recipients',
+  {
+    messageId: messageId(),
+    position: integer('position').notNull(),
+    kind: text('kind', { enum: ['to', 'cc', 'reply_to'] }).notNull(),
+    name: text('name').notNull(),
+    address: text('address').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.messageId, table.position] })],
+);
+
+/** Mensagens citadas nos cabeçalhos. Ligam a conversa mesmo quando a resposta chega primeiro. */
+export const messageReferences = sqliteTable(
+  'message_references',
+  {
+    messageId: messageId(),
+    mailboxId: text('mailbox_id').$type<MailboxId>().notNull(),
+    rfcId: text('rfc_id').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.messageId, table.rfcId] }),
+    index('message_references_rfc_id_idx').on(table.mailboxId, table.rfcId),
+  ],
+);
+
+export const attachments = sqliteTable(
+  'attachments',
+  {
+    messageId: messageId(),
+    position: integer('position').notNull(),
+    fileName: text('file_name').notNull(),
+    contentType: text('content_type').notNull(),
+    contentId: text('content_id'),
+    isInline: flag('is_inline'),
+    size: integer('size').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.messageId, table.position] })],
 );
