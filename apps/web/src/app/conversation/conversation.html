@@ -28,6 +28,7 @@
         <app-message-view
           [message]="message"
           [startsOpen]="startsOpen().has(message.id)"
+          (opened)="markRead(message)"
           (trustChanged)="setTrusted(message, $event)"
         />
       }

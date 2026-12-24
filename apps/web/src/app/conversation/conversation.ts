@@ -30,9 +30,11 @@ import {
   IconComponent,
   SkeletonComponent,
 } from '@shyland-dev/ui';
+import { firstValueFrom } from 'rxjs';
 
 import { Compact } from '../compact';
 import { I18n } from '../i18n/i18n';
+import { Live } from '../live/live';
 import { ActionBar } from '../mail/action-bar';
 import { listChanges } from '../mail/list-changes';
 import { MailActions } from '../mail/mail-actions';
@@ -119,6 +121,37 @@ export class Conversation {
         reading.unsubscribe();
       });
     });
+    const { changes } = inject(Live);
+    effect(() => {
+      if (changes() > 0) untracked(() => void this.sync());
+    });
+  }
+
+  /** O que chega com a conversa aberta aparece fechado, para não ser dado como lido sem querer. */
+  private async sync(): Promise<void> {
+    const before = this.thread();
+    if (before === undefined) return;
+    try {
+      const thread = await firstValueFrom(this.api.thread(this.threadId()));
+      // Trocou de conversa, ou mudou algo nela, durante a leitura.
+      if (this.thread() === before) this.thread.set(thread);
+    } catch {
+      // Continua como estava. O próximo aviso tenta de novo.
+    }
+  }
+
+  protected markRead({ id, isRead }: Message): void {
+    if (isRead) return;
+    this.thread.update(
+      (thread) =>
+        thread && {
+          ...thread,
+          messages: thread.messages.map((message) =>
+            message.id === id ? { ...message, isRead: true } : message,
+          ),
+        },
+    );
+    void this.actions.markOpened(this.threadId(), [id]);
   }
 
   protected retry(): void {
@@ -149,7 +182,10 @@ export class Conversation {
     const last = thread.messages.at(-1);
     const open = new Set(last ? [...unread, last.id] : unread);
     this.startsOpen.set(open);
-    this.thread.set(thread);
+    this.thread.set({
+      ...thread,
+      messages: thread.messages.map((message) => ({ ...message, isRead: true })),
+    });
     this.state.set('ready');
     void this.actions.markOpened(this.threadId(), unread);
     const first = thread.messages.findIndex(({ id }) => open.has(id));

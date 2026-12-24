@@ -1,6 +1,6 @@
 # Instalação
 
-> Em desenvolvimento: já recebe e guarda e-mail, mas ainda não mostra as mensagens nem envia. Use só para testar.
+> Em desenvolvimento: já recebe, mostra e organiza e-mail, mas ainda não envia. Use só para testar.
 
 ## Antes de começar
 

@@ -135,6 +135,11 @@
       }
     </div>
 
+    <p class="shy-sr-only" role="status">
+      @if (list.arrived() > 0) {
+        {{ messages().mailList.arrived(list.arrived()) }}
+      }
+    </p>
     @if (canSelectWhole()) {
       <p class="whole">
         {{ messages().mailActions.onlyLoaded(selected().length) }}

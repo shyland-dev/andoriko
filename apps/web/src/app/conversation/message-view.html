@@ -3,17 +3,15 @@
   <div class="people">
     <div class="line">
       <h3 class="heading">
-        <button
-          type="button"
-          class="toggle"
-          [attr.aria-expanded]="isOpen()"
-          (click)="isOpen.set(!isOpen())"
-        >
+        <button type="button" class="toggle" [attr.aria-expanded]="isOpen()" (click)="toggle()">
           {{ sender() }}
         </button>
       </h3>
       @if (isOpen() && address()) {
         <span class="address">{{ address() }}</span>
+      }
+      @if (!message().isRead && !isOpen()) {
+        <shy-badge size="sm" intent="primary">{{ messages().message.isNew }}</shy-badge>
       }
       <time class="date" [attr.datetime]="received().iso" [title]="received().full">{{
         received().short

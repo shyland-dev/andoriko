@@ -14,6 +14,20 @@
       <shy-divider />
       <ul class="navigation">
         <li>
+          <button
+            shyButton
+            block
+            class="link"
+            type="button"
+            intent="neutral"
+            variant="ghost"
+            aria-keyshortcuts="Control+K Meta+K"
+            (click)="openCommands()"
+          >
+            <shy-icon slot="start" name="command" />{{ messages().commands.title }}
+          </button>
+        </li>
+        <li>
           <a
             #account="routerLinkActive"
             shyButton

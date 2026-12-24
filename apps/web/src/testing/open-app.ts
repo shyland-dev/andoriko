@@ -15,7 +15,9 @@ import type {
 import { App } from '../app/app';
 import { appConfig } from '../app/app.config';
 import { I18n } from '../app/i18n/i18n';
+import { OPEN_SOCKET } from '../app/live/live';
 import { RELOAD_AT } from '../app/session/session';
+import { FakeSocket } from './fake-socket';
 
 export const USER: User = {
   id: '019b4d5e-0000-7000-8000-000000000001' as UserId,
@@ -40,6 +42,8 @@ export interface OpenedApp {
   element: HTMLElement;
   http: HttpTestingController;
   router: Router;
+  /** Conexão do tempo real. Só abre se o teste pedir. */
+  socket: FakeSocket;
   reloadAt: ReturnType<typeof vi.fn>;
   /** Espera as promessas e atualiza a tela. */
   settle: () => Promise<void>;
@@ -56,10 +60,12 @@ export async function openApp(
   options: Partial<Pick<OpenedApp, 'mailboxes' | 'list' | 'thread' | 'body' | 'image'>> = {},
 ): Promise<OpenedApp> {
   const reloadAt = vi.fn();
+  const socket = new FakeSocket();
   TestBed.configureTestingModule({
     providers: [
       ...appConfig.providers,
       provideHttpClientTesting(),
+      { provide: OPEN_SOCKET, useValue: () => socket },
       { provide: RELOAD_AT, useValue: reloadAt },
     ],
   });
@@ -139,6 +145,7 @@ export async function openApp(
     element,
     http,
     router,
+    socket,
     reloadAt,
     settle,
     type: (selector, value) => {

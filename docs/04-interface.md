@@ -60,15 +60,27 @@ O modo compacto usa os mixins da lib ou `@media (max-aspect-ratio: 3/5)`.
 - A tela muda antes da resposta. Se a API recusar, a lista é lida de novo e um aviso diz o que houve.
 - "Selecionar tudo" na pasta só aparece sem busca e sem filtro, porque a API muda a pasta inteira.
 - Teclado: Tab entra na linha ativa e segue para os botões dela, setas movem, Enter abre, Espaço seleciona e Shift+Espaço seleciona o intervalo.
+- O que chega entra sem mover a rolagem nem mudar a seleção. Os resultados de uma busca não mudam enquanto a pessoa lê.
 
 ## Conversa
 
 - Abre em `?thread=`, ao lado da lista no desktop e no lugar dela no celular. "Voltar" fecha. A largura da lista fica guardada no navegador.
 - Começam abertas a última mensagem e as não lidas. Abrir marca como lida, sem aviso.
+- Resposta que chega com a conversa aberta aparece fechada, com o selo "Nova", e só vira lida ao ser aberta.
 - Mensagem com cores próprias fica sobre fundo claro, nos dois temas. As demais seguem o tema.
 - Boletim mais largo que a tela é reduzido até 55%. Além disso, rola para o lado.
 - DMARC reprovado mostra um alerta. Aprovado mostra "Verificado", e sem resultado, "Não verificado".
 - Todo anexo aparece na lista, inclusive a imagem que já está no texto: alguns programas marcam assim o que a pessoa anexou.
+
+## Comandos e atalhos
+
+- Ctrl+K (ou ⌘K) abre a paleta em qualquer tela, com pastas, caixas, páginas e as ações do momento. O menu tem o botão "Comandos", para quem usa toque.
+- Teclas: `/` busca, `j` e `k` trocam de conversa, `e` arquiva, `#` exclui, `!` marca como spam, `i` move para a entrada, `u` alterna lida e não lida, Escape fecha e `?` mostra os comandos.
+- Atalhos de uma tecla não valem em campo de texto e podem ser desligados em **Aparência e idioma** (WCAG 2.1.4).
+
+## App instalável
+
+O manifesto e os ícones permitem instalar pelo navegador. O service worker chega na F7, com as notificações: sem conexão, o app avisa e não mostra mensagens guardadas.
 
 ## Acessibilidade
 

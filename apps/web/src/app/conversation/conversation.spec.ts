@@ -215,4 +215,24 @@ describe('Conversation', () => {
     const link = conversation(app).querySelector('shy-alert a');
     expect(link?.getAttribute('href')).toBe(`/api/messages/${createMessage(1).id}/original`);
   });
+
+  it('mostra a resposta que chega sem dar como lida, até a pessoa abrir', async () => {
+    const messages = [createMessage(1)];
+    const app = await openWith(messages);
+    messages.push(createMessage(2, { isRead: false, from: { name: 'Caio', address: 'c@x.org' } }));
+    app.socket.open();
+    await vi.waitFor(async () => {
+      await app.settle();
+      expect(conversation(app).querySelectorAll('app-message-view')).toHaveLength(2);
+    });
+    expect(conversation(app).textContent).toContain('Nova');
+    app.http.expectNone(CHANGES);
+
+    app.click('Caio');
+    const request = app.http.expectOne(CHANGES);
+    expect(request.request.body).toMatchObject({ target: { messageIds: [messages[1]?.id] } });
+    request.flush({ undo: [], hasMore: false });
+    await app.settle();
+    expect(conversation(app).textContent).not.toContain('Nova');
+  });
 });

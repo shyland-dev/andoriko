@@ -1,5 +1,5 @@
 import type { Mailbox, MailboxId, UserId } from '@andoriko/contracts';
-import { asc, eq, sql } from 'drizzle-orm';
+import { asc, eq, inArray, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
 import { addresses, mailboxes, mailboxMembers, messages } from '../../db/schema';
@@ -14,6 +14,19 @@ export async function findMailboxByAddress(
     .from(addresses)
     .where(eq(addresses.address, address.toLowerCase()));
   return row?.mailboxId;
+}
+
+/** Quem acessa ao menos uma das caixas. */
+export async function listMembers(
+  database: D1Database,
+  mailboxIds: readonly MailboxId[],
+): Promise<UserId[]> {
+  const ids = sql`(SELECT value FROM json_each(${JSON.stringify(mailboxIds)}))`;
+  const rows = await drizzle(database)
+    .selectDistinct({ userId: mailboxMembers.userId })
+    .from(mailboxMembers)
+    .where(inArray(mailboxMembers.mailboxId, ids));
+  return rows.map(({ userId }) => userId);
 }
 
 export async function listMailboxes(database: D1Database, userId: UserId): Promise<Mailbox[]> {

@@ -18,6 +18,9 @@
     { "binding": "DB", "database_name": "andoriko", "migrations_dir": "migrations" },
   ],
   "r2_buckets": [{ "binding": "RAW", "bucket_name": "andoriko-raw" }],
+  // Avisa as telas abertas, uma instância por pessoa.
+  "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "LiveUpdates" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveUpdates"] }],
   // Devolve para a fila o que ficou parado.
   "triggers": { "crons": ["*/15 * * * *"] },
   "queues": {

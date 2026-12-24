@@ -66,6 +66,8 @@ export const ptBr = {
     offlineDescription: 'Verifique sua internet e tente novamente.',
     refresh: 'Atualizar',
     refreshFailed: 'Não foi possível atualizar. A lista pode estar desatualizada.',
+    arrived: (total: number) =>
+      total === 1 ? 'Chegou 1 conversa' : `Chegaram ${total.toString()} conversas`,
     onlyUnread: 'Só não lidas',
     noUnreadHeading: 'Nenhuma não lida',
     noUnreadDescription: 'Você já leu tudo o que está aqui.',
@@ -126,6 +128,17 @@ export const ptBr = {
     failed: 'Não foi possível concluir. Nada mudou.',
     undoFailed: 'Não foi possível desfazer tudo.',
   },
+  commands: {
+    title: 'Comandos',
+    placeholder: 'O que você quer fazer?',
+    empty: 'Nenhum comando encontrado',
+    goTo: 'Ir para',
+    settings: 'Configurações',
+    mail: 'E-mail',
+    search: 'Buscar e-mails',
+    next: 'Próxima conversa',
+    previous: 'Conversa anterior',
+  },
   conversation: {
     label: 'Conversa',
     loading: 'Abrindo a conversa',
@@ -138,6 +151,7 @@ export const ptBr = {
     truncated: 'Esta conversa é longa: as mensagens mais antigas não aparecem aqui.',
   },
   message: {
+    isNew: 'Nova',
     to: (people: string) => `para ${people}`,
     noRecipients: 'sem destinatário informado',
     loading: 'Carregando a mensagem',
@@ -358,6 +372,10 @@ export const ptBr = {
     system: 'Sistema',
     dark: 'Escuro',
     language: 'Idioma',
+    keyboard: 'Teclado',
+    shortcuts: 'Atalhos de uma tecla',
+    shortcutsHint:
+      'Por exemplo, E arquiva e / busca. Aperte ? para ver todos. Ctrl+K continua valendo com esta opção desligada.',
   },
   notFound: {
     title: 'Página não encontrada',

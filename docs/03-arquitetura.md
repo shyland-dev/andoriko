@@ -62,7 +62,7 @@ core -> (nada)
 
 ### Dentro do Worker
 
-Um módulo por contexto: `auth`, `domains`, `mailboxes`, `messages`, `inbound`, `outbound`, `search`, `realtime`, `backup`, `audit`.
+Um módulo por contexto: `auth`, `domains`, `mailboxes`, `messages`, `inbound`, `outbound`, `search`, `live`, `backup`, `audit`.
 
 ```text
 modules/messages/
@@ -73,6 +73,13 @@ modules/messages/
 ```
 
 Interfaces só onde existe mais de uma implementação de verdade, como o provedor de envio. O restante é função ou classe direta.
+
+### Tempo real
+
+- Cada pessoa tem um Durable Object, que guarda as conexões das abas dela em `GET /api/live`. A rota exige sessão e o mesmo `Origin` da interface, porque WebSocket não passa pelo CORS.
+- O aviso só diz que algo mudou, sem conteúdo. A interface lê de novo pela API, que confere o acesso como sempre.
+- Mensagem recebida e mudança feita em outra aba avisam quem tem acesso à caixa. A aba que fez a mudança não é avisada.
+- Um aviso perdido não perde mensagem: ao reconectar, a interface sempre sincroniza. Por isso, falha no aviso nunca derruba o recebimento.
 
 ## Convenções de TypeScript
 

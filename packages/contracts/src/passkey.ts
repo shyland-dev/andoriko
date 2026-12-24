@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import './zod-config';
+
 const base64Url = z
   .string()
   .regex(/^[\w-]+$/)

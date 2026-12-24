@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import './zod-config';
+
 export const mailboxIdSchema = z.uuid({ version: 'v7' }).brand<'MailboxId'>();
 export type MailboxId = z.infer<typeof mailboxIdSchema>;
 

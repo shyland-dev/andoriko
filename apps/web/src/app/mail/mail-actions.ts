@@ -69,10 +69,12 @@ export class MailActions {
     if (messageIds.length === 0) return;
     this.list.apply({ isRead: true }, this.rowsOf(threadId));
     // Se falhar, a conversa só continua como não lida no servidor.
+    this.list.startChange();
     await this.send({ isRead: true }, [{ messageIds }], []);
     // A lista pode ter chegado durante a mudança, ainda com a conversa não lida.
     const unread = this.rowsOf(threadId).filter((row) => row.unreadCount > 0);
     if (unread.length > 0) this.list.apply({ isRead: true }, unread);
+    this.list.endChange();
     void this.mailboxes.refresh();
   }
 
@@ -101,6 +103,7 @@ export class MailActions {
     targets: readonly MessageTarget[],
     count: number | 'all',
   ): Promise<void> {
+    this.list.startChange();
     const wasRefreshing = this.list.dropRefresh();
     const { load } = this.list;
     this.list.apply(change, rows);
@@ -108,6 +111,7 @@ export class MailActions {
 
     const undo: Undo = [];
     const isDone = await this.send(change, targets, undo);
+    this.list.endChange();
     // A lista lida durante a mudança, ou a de uma pasta inteira, pode não mostrar o resultado.
     if (!isDone || wasRefreshing || count === 'all' || load !== this.list.load) {
       void this.list.refresh();
@@ -155,6 +159,7 @@ export class MailActions {
   ): Promise<void> {
     // Na mesma lista, as linhas voltam sem perder a posição da rolagem.
     const isSameList = load === this.list.load;
+    this.list.startChange();
     if (isSameList) this.list.restore(before);
     try {
       for (const request of undo) await this.api.change(request);
@@ -162,6 +167,8 @@ export class MailActions {
     } catch {
       this.snackbar.show(this.messages().mailDone.undoFailed, { intent: 'danger' });
       void this.list.refresh();
+    } finally {
+      this.list.endChange();
     }
     void this.mailboxes.refresh();
   }

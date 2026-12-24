@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import {
+  CLIENT_HEADER,
   mailboxListSchema,
   messageChangeResultSchema,
   messagePageSchema,
@@ -12,6 +13,8 @@ import {
   type MessagePage,
 } from '@andoriko/contracts';
 import { firstValueFrom, type Observable } from 'rxjs';
+
+import { Live } from '../live/live';
 
 /** O que a lista mostra. */
 export interface MailQuery {
@@ -26,6 +29,7 @@ export interface MailQuery {
 @Injectable({ providedIn: 'root' })
 export class MailApi {
   private readonly http = inject(HttpClient);
+  private readonly live = inject(Live);
 
   async mailboxes(): Promise<Mailbox[]> {
     const body = await firstValueFrom(this.http.get<unknown>('/api/mailboxes'));
@@ -39,7 +43,9 @@ export class MailApi {
   }
 
   async change(request: MessageChangeRequest): Promise<MessageChangeResult> {
-    const response = this.http.post<unknown>('/api/messages/changes', request);
+    const response = this.http.post<unknown>('/api/messages/changes', request, {
+      headers: { [CLIENT_HEADER]: this.live.client },
+    });
     return messageChangeResultSchema.parse(await firstValueFrom(response));
   }
 

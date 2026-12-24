@@ -41,7 +41,7 @@
                 "styles": { "minify": true, "inlineCritical": false },
                 "fonts": false
               },
-              "budgets": [{ "type": "initial", "maximumWarning": "750kB", "maximumError": "1MB" }]
+              "budgets": [{ "type": "initial", "maximumWarning": "800kB", "maximumError": "1MB" }]
             },
             "development": { "optimization": false, "sourceMap": true }
           },
