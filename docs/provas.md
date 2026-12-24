@@ -2,16 +2,16 @@
 
 > Em andamento. As perguntas estão em [F0](fases/F0-provas.md). O código fica em `spikes/` e é descartável.
 
-| #                             | Estado                 | Resumo                               |
-| ----------------------------- | ---------------------- | ------------------------------------ |
-| 1 Senha e passkey             | Respondido             | scrypt; senha não cabe no Free       |
-| 2 Leitura de MIME             | Respondido             | Cabe no Paid; no Free fica no limite |
-| 3 Falha no recebimento        | Documentado e simulado | Falta a resposta SMTP real           |
-| 4 Endereço com regra própria  | Em teste               | Regra criada; faltam mensagens reais |
-| 5 Binding de envio            | Documentado            | Falta enviar de verdade              |
-| 6 Ativar envio por API        | Documentado            | Falta testar com o token mínimo      |
-| 7 Rejeição e reclamação       | Documentado            | Falta provocar uma rejeição          |
-| 8 Busca com 100 mil mensagens | Respondido             | Até 104 ms no D1                     |
+| #                             | Estado      | Resumo                                                |
+| ----------------------------- | ----------- | ----------------------------------------------------- |
+| 1 Senha e passkey             | Respondido  | scrypt; senha não cabe no Free                        |
+| 2 Leitura de MIME             | Respondido  | Cabe no Paid; no Free fica no limite                  |
+| 3 Falha no recebimento        | Respondido  | O Gmail tentou de novo e nada se perdeu               |
+| 4 Endereço com regra própria  | Respondido  | Recebeu no Worker de teste sem mudar as outras regras |
+| 5 Binding de envio            | Documentado | Falta enviar de verdade                               |
+| 6 Ativar envio por API        | Documentado | Falta testar com o token mínimo                       |
+| 7 Rejeição e reclamação       | Documentado | Falta provocar uma rejeição                           |
+| 8 Busca com 100 mil mensagens | Respondido  | Até 104 ms no D1                                      |
 
 ## Medições locais (2026-12-22)
 
@@ -103,7 +103,20 @@ A resposta é boa. O modelo do índice serve, e o termo comum continua sendo o p
 
 ### Regra de endereço
 
-A regra nova foi criada por API em um domínio com e-mail em uso. As regras existentes e o catch-all ficaram idênticos à cópia feita antes. Falta confirmar com mensagens reais.
+A regra nova foi criada por API em um domínio com e-mail em uso. As regras existentes e o catch-all ficaram idênticos à cópia feita antes. As 4 mensagens de teste chegaram ao Worker novo.
+
+### Falha e nova tentativa
+
+Mensagens reais enviadas pelo Gmail. O Worker falhou de propósito nas duas primeiras tentativas.
+
+| Caso                             | 1ª tentativa | 2ª       | 3ª, aceita |
+| -------------------------------- | ------------ | -------- | ---------- |
+| Erro antes de gravar o original  | 22:10:57     | 22:16:49 | 22:39:34   |
+| Erro depois de gravar o original | 22:11:15     | 22:16:36 | 22:38:17   |
+
+- As duas mensagens chegaram, com um registro cada. O intervalo depende do remetente: aqui foi de cerca de 5 e depois 22 minutos.
+- A recusa explícita não gerou nova tentativa em quase meia hora, como a documentação descreve.
+- Quando o erro vem depois de gravar, cada tentativa deixa um original a mais no R2. O cron que recupera originais sem mensagem precisa passar pela mesma checagem de duplicadas.
 
 ## O que a documentação já responde
 
