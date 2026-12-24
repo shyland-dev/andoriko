@@ -20,6 +20,10 @@ const OPTIONS: InstallOptions = {
   newSetupCode: false,
 };
 
+/** Saída real do Wrangler 4.177, com as cores. */
+const WORKER_NOT_FOUND =
+  '\u001B[31m✘ \u001B[41;31m[\u001B[41;97mERROR\u001B[41;31m]\u001B[0m \u001B[1mWorker "andoriko" not found.\u001B[0m\n\n  If this is a new Worker, run `wrangler deploy` first to create it.';
+
 const ok = (stdout = ''): Output => ({ ok: true, stdout, text: stdout });
 const fail = (text: string): Output => ({ ok: false, stdout: '', text });
 
@@ -87,7 +91,7 @@ class FakeCloudflare implements Environment {
       return ok();
     }
     if (command.startsWith('secret list')) {
-      if (this.secrets === undefined) return fail('This Worker does not exist [code: 10007]');
+      if (this.secrets === undefined) return fail(WORKER_NOT_FOUND);
       return ok(JSON.stringify(Object.keys(this.secrets).map((name) => ({ name }))));
     }
     if (command.startsWith('d1 migrations apply')) return ok();

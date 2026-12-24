@@ -3,7 +3,6 @@ import type { Output, Wrangler } from './wrangler.ts';
 /** O Cloudflare recusou ou não respondeu. A mensagem traz a saída do Wrangler. */
 export class CloudflareError extends Error {}
 
-const WORKER_NOT_FOUND = /\b10007\b/;
 const BUCKET_EXISTS = /\b10004\b/;
 
 function requireOk(output: Output): Output {
@@ -54,7 +53,8 @@ export async function listSecrets(
   worker: string,
 ): Promise<string[] | undefined> {
   const output = await wrangler.capture(['secret', 'list', '--name', worker, '--format', 'json']);
-  if (!output.ok && WORKER_NOT_FOUND.test(output.text)) return undefined;
+  // O Wrangler troca o código da API por este texto, e só quando o Worker não existe.
+  if (!output.ok && output.text.includes(`Worker "${worker}" not found`)) return undefined;
   const secrets = JSON.parse(requireOk(output).stdout) as { name: string }[];
   return secrets.map(({ name }) => name);
 }
