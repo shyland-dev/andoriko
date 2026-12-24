@@ -53,6 +53,7 @@ export const ptBr = {
   signIn: {
     title: 'Entrar',
     action: 'Entrar',
+    passkey: 'Entrar com passkey',
   },
   secondFactor: {
     title: 'Verificação em duas etapas',
@@ -66,7 +67,7 @@ export const ptBr = {
   recover: {
     title: 'Recuperar a conta',
     description:
-      'Use a chave guardada na configuração. A verificação em duas etapas é desativada e todas as sessões são encerradas.',
+      'Use a chave guardada na configuração. A verificação em duas etapas é desativada, as passkeys são removidas e todas as sessões são encerradas.',
     link: 'Não consigo entrar',
     action: 'Trocar a senha e entrar',
     back: 'Voltar para a entrada',
@@ -102,12 +103,29 @@ export const ptBr = {
         : `Restam ${total.toString()} códigos de recuperação.`,
     enableTotp: 'Ativar',
     disableTotp: 'Desativar verificação',
-    disableTotpWarning: 'Sua conta passará a ser protegida só pela senha.',
+    disableTotpWarning: 'A senha passará a bastar para entrar.',
     renewCodes: 'Gerar novos códigos',
     renewCodesWarning: 'Os códigos anteriores deixam de valer.',
     keyDescription: 'Recupera a conta sem a senha e sem o aplicativo autenticador.',
     renewKey: 'Gerar nova chave',
     renewKeyWarning: 'A chave anterior deixa de valer.',
+  },
+  passkeys: {
+    title: 'Passkeys',
+    description:
+      'Entre com a biometria ou o PIN do dispositivo, sem senha e sem código. Funciona só no endereço desta instalação.',
+    unsupported: 'Este navegador não oferece passkeys.',
+    add: 'Adicionar passkey',
+    name: 'Nome',
+    nameHint: 'Para reconhecer depois. Ex.: Notebook.',
+    nameInvalid: 'Informe um nome, com até 60 caracteres',
+    create: 'Continuar',
+    createdOn: (date: string) => `Criada em ${date}.`,
+    usedOn: (date: string) => `Último uso em ${date}.`,
+    neverUsed: 'Ainda não usada.',
+    remove: 'Remover',
+    removeTitle: (name: string) => `Remover a passkey ${name}`,
+    removeWarning: 'Ela deixa de entrar nesta conta. Depois, apague-a também do dispositivo.',
   },
   totp: {
     title: 'Ativar a verificação',
@@ -126,6 +144,9 @@ export const ptBr = {
     invalidCredentials: 'E-mail ou senha incorretos.',
     invalidSecondFactor: 'Código incorreto ou já usado.',
     invalidRecoveryKey: 'E-mail ou chave de recuperação incorretos.',
+    invalidPasskey: 'Esta passkey não foi aceita. Ela pode ter sido removida da conta.',
+    passkeyExists: 'Este dispositivo já tem uma passkey desta conta.',
+    passkeyNotConfirmed: 'A passkey não foi confirmada. Tente novamente.',
     recentSignInRequired: 'Por segurança, saia e entre de novo antes de alterar isto.',
     invalidSetupCode: 'Código de configuração incorreto.',
     tooManyAttempts: (minutes: number) =>

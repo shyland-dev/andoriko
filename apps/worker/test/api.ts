@@ -54,8 +54,14 @@ export async function setAttempts(key: string, count: number, resetsAt = Date.no
 export async function resetDatabase(): Promise<void> {
   await applyD1Migrations(env.DB, env.MIGRATIONS);
   await env.DB.batch(
-    ['sessions', 'recovery_codes', 'totp_secrets', 'users', 'access_attempts'].map((table) =>
-      env.DB.prepare(`DELETE FROM ${table}`),
-    ),
+    [
+      'sessions',
+      'passkeys',
+      'passkey_challenges',
+      'recovery_codes',
+      'totp_secrets',
+      'users',
+      'access_attempts',
+    ].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
   );
 }

@@ -58,6 +58,19 @@
       [control]="form.controls.password"
       [error]="messages().password.required"
     />
+    @if (passkeySupported) {
+      <button
+        shyButton
+        block
+        slot="secondary"
+        type="button"
+        variant="outline"
+        [disabled]="request.sending()"
+        (click)="usePasskey()"
+      >
+        {{ messages().signIn.passkey }}
+      </button>
+    }
     <a shyButton slot="secondary" variant="ghost" intent="neutral" routerLink="/recover">
       {{ messages().recover.link }}
     </a>

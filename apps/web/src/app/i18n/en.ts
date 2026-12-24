@@ -53,6 +53,7 @@ export const en: Messages = {
   signIn: {
     title: 'Sign in',
     action: 'Sign in',
+    passkey: 'Sign in with a passkey',
   },
   secondFactor: {
     title: 'Two-step verification',
@@ -66,7 +67,7 @@ export const en: Messages = {
   recover: {
     title: 'Recover your account',
     description:
-      'Use the key you saved during setup. Two-step verification is turned off and all sessions are ended.',
+      'Use the key you saved during setup. Two-step verification is turned off, passkeys are removed and all sessions are ended.',
     link: 'I cannot sign in',
     action: 'Change password and sign in',
     back: 'Back to sign in',
@@ -99,12 +100,29 @@ export const en: Messages = {
       total === 1 ? '1 recovery code left.' : `${total.toString()} recovery codes left.`,
     enableTotp: 'Turn on',
     disableTotp: 'Turn off verification',
-    disableTotpWarning: 'Your account will be protected by the password only.',
+    disableTotpWarning: 'The password alone will be enough to sign in.',
     renewCodes: 'Generate new codes',
     renewCodesWarning: 'The previous codes stop working.',
     keyDescription: 'Recovers the account without the password or the authenticator app.',
     renewKey: 'Generate new key',
     renewKeyWarning: 'The previous key stops working.',
+  },
+  passkeys: {
+    title: 'Passkeys',
+    description:
+      'Sign in with your device biometrics or PIN, without a password or code. Works only at the address of this installation.',
+    unsupported: 'This browser does not support passkeys.',
+    add: 'Add a passkey',
+    name: 'Name',
+    nameHint: 'So you can recognize it later. E.g. Laptop.',
+    nameInvalid: 'Enter a name with up to 60 characters',
+    create: 'Continue',
+    createdOn: (date) => `Created on ${date}.`,
+    usedOn: (date) => `Last used on ${date}.`,
+    neverUsed: 'Not used yet.',
+    remove: 'Remove',
+    removeTitle: (name) => `Remove passkey ${name}`,
+    removeWarning: 'It stops signing in to this account. Then delete it from the device too.',
   },
   totp: {
     title: 'Turn on verification',
@@ -123,6 +141,9 @@ export const en: Messages = {
     invalidCredentials: 'Incorrect email or password.',
     invalidSecondFactor: 'Incorrect or already used code.',
     invalidRecoveryKey: 'Incorrect email or recovery key.',
+    invalidPasskey: 'This passkey was not accepted. It may have been removed from the account.',
+    passkeyExists: 'This device already has a passkey for this account.',
+    passkeyNotConfirmed: 'The passkey was not confirmed. Try again.',
     recentSignInRequired: 'For your security, sign out and sign in again before changing this.',
     invalidSetupCode: 'Incorrect setup code.',
     tooManyAttempts: (minutes) => `Too many attempts. Try again in ${minutes.toString()} min.`,
