@@ -1,4 +1,4 @@
-import { openApp, SIGNED_IN, type OpenedApp } from '../../../testing/open-app';
+import { openApp, SIGNED_IN, USER, type OpenedApp } from '../../../testing/open-app';
 
 const REQUEST = {
   code: 'ABCDE-FGHJK-MNPQR-STUVW',
@@ -17,12 +17,20 @@ async function openFilled(): Promise<OpenedApp> {
 }
 
 describe('Setup', () => {
-  it('cria a conta e abre o início', async () => {
-    const { http, router, settle, submit } = await openFilled();
+  it('cria a conta e só segue depois de mostrar a chave de recuperação', async () => {
+    const app = await openFilled();
+    const { click, element, http, router, settle, submit } = app;
     submit();
     const request = http.expectOne({ method: 'POST', url: '/api/setup' });
     expect(request.request.body).toEqual(REQUEST);
-    request.flush(SIGNED_IN);
+    request.flush({ user: USER, recoveryKey: 'ABCDEFGH'.repeat(4) });
+    app.session = SIGNED_IN;
+    await settle();
+    expect(router.url).toBe('/setup');
+    expect(element.textContent).toContain('ABCD-EFGH-ABCD');
+    expect(element.querySelector('.navigation')).toBeNull();
+
+    click('Já guardei');
     await settle();
     expect(router.url).toBe('/');
   });
@@ -37,16 +45,16 @@ describe('Setup', () => {
   });
 
   it('vai para a entrada se outra pessoa já configurou', async () => {
-    const { http, router, settle, submit } = await openFilled();
+    const app = await openFilled();
+    const { http, router, settle, submit } = app;
     submit();
+    app.session = { status: 'signed_out' };
     http
       .expectOne('/api/setup')
       .flush(
         { error: { code: 'setup_closed', message: 'x' } },
         { status: 409, statusText: 'Conflict' },
       );
-    await settle();
-    http.expectOne({ method: 'GET', url: '/api/session' }).flush({ status: 'signed_out' });
     await settle();
     expect(router.url).toBe('/login');
   });

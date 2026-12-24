@@ -1,25 +1,65 @@
-<app-access-form
-  [form]="form"
-  [heading]="messages().signIn.title"
-  [action]="messages().signIn.action"
-  [sending]="sending()"
-  [error]="error()"
-  (submitted)="submit()"
->
-  <shy-form-field [label]="messages().email.label" [error]="messages().email.invalid">
-    <input
-      shyInput
-      required
-      type="email"
-      autocomplete="username"
-      autocapitalize="none"
-      spellcheck="false"
-      [formControl]="form.controls.email"
+@if (needsCode()) {
+  <app-access-form
+    [form]="codeForm"
+    [heading]="messages().secondFactor.title"
+    [description]="messages().secondFactor.description"
+    [action]="messages().secondFactor.action"
+    [sending]="request.sending()"
+    [error]="request.error()"
+    (submitted)="submit()"
+  >
+    <shy-form-field
+      [label]="messages().secondFactor.code"
+      [hint]="messages().secondFactor.codeHint"
+      [error]="messages().secondFactor.codeInvalid"
+    >
+      <input
+        shyInput
+        required
+        autocomplete="one-time-code"
+        autocapitalize="characters"
+        spellcheck="false"
+        [formControl]="codeForm.controls.code"
+      />
+    </shy-form-field>
+    <button
+      shyButton
+      slot="secondary"
+      type="button"
+      variant="ghost"
+      intent="neutral"
+      (click)="restart()"
+    >
+      {{ messages().secondFactor.back }}
+    </button>
+  </app-access-form>
+} @else {
+  <app-access-form
+    [form]="form"
+    [heading]="messages().signIn.title"
+    [action]="messages().signIn.action"
+    [sending]="request.sending()"
+    [error]="request.error()"
+    (submitted)="submit()"
+  >
+    <shy-form-field [label]="messages().email.label" [error]="messages().email.invalid">
+      <input
+        shyInput
+        required
+        type="email"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+        [formControl]="form.controls.email"
+      />
+    </shy-form-field>
+    <app-password-field
+      purpose="current"
+      [control]="form.controls.password"
+      [error]="messages().password.required"
     />
-  </shy-form-field>
-  <app-password-field
-    purpose="current"
-    [control]="form.controls.password"
-    [error]="messages().password.required"
-  />
-</app-access-form>
+    <a shyButton slot="secondary" variant="ghost" intent="neutral" routerLink="/recover">
+      {{ messages().recover.link }}
+    </a>
+  </app-access-form>
+}

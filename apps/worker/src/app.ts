@@ -4,7 +4,8 @@ import { loadConfig, type Config } from './config';
 import type { Env } from './env';
 import { handleError, handleNotFound } from './http/errors';
 import { requireSameOrigin } from './http/same-origin';
-import { sessionRoutes, setupRoutes } from './modules/auth/auth.routes';
+import { recoveryRoutes, sessionRoutes, setupRoutes } from './modules/auth/auth.routes';
+import { securityRoutes } from './modules/auth/security.routes';
 import { healthRoutes } from './modules/health/health.routes';
 
 export interface AppEnv {
@@ -21,7 +22,9 @@ export function createApp(): Hono<AppEnv> {
     await next();
   });
   app.use('/api/*', requireSameOrigin);
+  app.route('/api/account', securityRoutes);
   app.route('/api/health', healthRoutes);
+  app.route('/api/recovery', recoveryRoutes);
   app.route('/api/session', sessionRoutes);
   app.route('/api/setup', setupRoutes);
 

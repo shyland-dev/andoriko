@@ -1,7 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, DOCUMENT, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import {
+  accountOpenedSchema,
   sessionStateSchema,
+  type AccountOpened,
+  type RecoveryRequest,
   type SessionState,
   type SetupRequest,
   type SignInRequest,
@@ -33,18 +36,27 @@ export class Session {
   load(): Promise<SessionState> {
     const current = this.state();
     if (current !== undefined) return Promise.resolve(current);
-    this.loading ??= this.refresh().finally(() => {
+    this.loading ??= this.read().finally(() => {
       this.loading = undefined;
     });
     return this.loading;
   }
 
-  async refresh(): Promise<SessionState> {
-    return this.update(await firstValueFrom(this.http.get<unknown>('/api/session')));
+  /** Faz a próxima página ler o estado de novo. */
+  forget(): void {
+    this.state.set(undefined);
   }
 
-  async setUp(request: SetupRequest): Promise<void> {
-    this.update(await firstValueFrom(this.http.post<unknown>('/api/setup', request)));
+  /** Cria a conta. O estado não muda aqui, para a tela mostrar a chave antes de seguir. */
+  async setUp(request: SetupRequest): Promise<AccountOpened> {
+    const body = await firstValueFrom(this.http.post<unknown>('/api/setup', request));
+    return accountOpenedSchema.parse(body);
+  }
+
+  /** Recupera a conta. Como em `setUp`, a tela mostra a chave nova antes de seguir. */
+  async recover(request: RecoveryRequest): Promise<AccountOpened> {
+    const body = await firstValueFrom(this.http.post<unknown>('/api/recovery', request));
+    return accountOpenedSchema.parse(body);
   }
 
   async signIn(request: SignInRequest): Promise<void> {
@@ -54,6 +66,10 @@ export class Session {
   /** Só encerra no servidor. Quem chama recarrega a página em seguida. */
   async signOut(): Promise<void> {
     await firstValueFrom(this.http.delete('/api/session'));
+  }
+
+  private async read(): Promise<SessionState> {
+    return this.update(await firstValueFrom(this.http.get<unknown>('/api/session')));
   }
 
   private update(body: unknown): SessionState {

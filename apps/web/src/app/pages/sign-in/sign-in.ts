@@ -1,53 +1,65 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { signInRequestSchema } from '@andoriko/contracts';
-import { FormFieldComponent, InputComponent } from '@shyland-dev/ui';
+import { ButtonComponent, FormFieldComponent, InputComponent } from '@shyland-dev/ui';
 
 import { AccessForm } from '../../forms/access-form';
 import { PasswordField } from '../../forms/password-field';
-import {
-  describeRequestError,
-  readRequestError,
-  type RequestError,
-} from '../../forms/request-error';
+import { injectRequest } from '../../forms/request';
 import { matchesSchema } from '../../forms/schema-validator';
 import { I18n } from '../../i18n/i18n';
 import { Session } from '../../session/session';
 
 @Component({
   selector: 'app-sign-in',
-  imports: [AccessForm, FormFieldComponent, InputComponent, PasswordField, ReactiveFormsModule],
+  imports: [
+    AccessForm,
+    ButtonComponent,
+    FormFieldComponent,
+    InputComponent,
+    PasswordField,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   templateUrl: './sign-in.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SignIn {
   private readonly session = inject(Session);
   private readonly router = inject(Router);
-  private readonly failure = signal<RequestError | undefined>(undefined);
+  private readonly builder = inject(NonNullableFormBuilder);
 
   protected readonly messages = inject(I18n).messages;
-  protected readonly sending = signal(false);
-  protected readonly error = computed(() => {
-    const failure = this.failure();
-    return failure && describeRequestError(failure, this.messages());
-  });
+  protected readonly request = injectRequest();
+  /** A senha estava certa e a conta usa verificação em duas etapas. */
+  protected readonly needsCode = signal(false);
 
-  protected readonly form = inject(NonNullableFormBuilder).group({
+  protected readonly form = this.builder.group({
     email: ['', matchesSchema(signInRequestSchema.shape.email)],
     password: ['', matchesSchema(signInRequestSchema.shape.password)],
   });
+  protected readonly codeForm = this.builder.group({
+    code: ['', matchesSchema(signInRequestSchema.shape.secondFactor.unwrap())],
+  });
 
   protected async submit(): Promise<void> {
-    this.failure.set(undefined);
-    this.sending.set(true);
-    try {
-      await this.session.signIn(this.form.getRawValue());
+    const secondFactor = this.needsCode() ? this.codeForm.getRawValue().code : undefined;
+    const result = await this.request.run(() =>
+      this.session.signIn({ ...this.form.getRawValue(), secondFactor }),
+    );
+    if (result.ok) {
       await this.router.navigateByUrl('/');
-    } catch (error) {
-      this.failure.set(readRequestError(error));
-    } finally {
-      this.sending.set(false);
+    } else if (result.error.code === 'second_factor_required') {
+      this.request.clear();
+      this.needsCode.set(true);
     }
+  }
+
+  protected restart(): void {
+    this.request.clear();
+    this.needsCode.set(false);
+    this.codeForm.reset();
+    this.form.controls.password.reset();
   }
 }

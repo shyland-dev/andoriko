@@ -1,66 +1,23 @@
-import { apiErrorSchema, sessionStateSchema } from '@andoriko/contracts';
-import { applyD1Migrations } from 'cloudflare:test';
-import { env, exports } from 'cloudflare:workers';
+import { accountOpenedSchema } from '@andoriko/contracts';
+import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  call,
+  cookieOf,
+  errorCode,
+  ORIGIN,
+  OWNER,
+  resetDatabase,
+  sessionStatus,
+  setAttempts,
+  SETUP,
+  signIn,
+} from '../../../test/api';
 import { createApp } from '../../app';
-import { ATTEMPT_LIMITS, ATTEMPT_WINDOW, SESSION_LIFETIME } from './auth.service';
+import { ATTEMPT_POLICIES, SESSION_LIFETIME } from './auth.service';
 
-const ORIGIN = 'https://mail.example.com';
-const OWNER = { name: 'Ana', email: 'ana@example.com', password: 'uma frase bem longa' };
-const SETUP = { ...OWNER, code: 'teste codigo de uso unico' };
-
-interface CallOptions {
-  body?: unknown;
-  cookie?: string | undefined;
-  ip?: string;
-  origin?: string | null;
-}
-
-function call(method: string, path: string, options: CallOptions = {}): Promise<Response> {
-  const { body, cookie, ip = '192.0.2.1', origin = ORIGIN } = options;
-  const headers = new Headers({ 'CF-Connecting-IP': ip });
-  if (origin !== null) headers.set('Origin', origin);
-  if (cookie !== undefined) headers.set('Cookie', cookie);
-  return exports.default.fetch(`${ORIGIN}${path}`, {
-    method,
-    headers,
-    body: body === undefined ? null : JSON.stringify(body),
-  });
-}
-
-const signIn = (password: string, options: CallOptions & { email?: string } = {}) =>
-  call('POST', '/api/session', {
-    ...options,
-    body: { email: options.email ?? OWNER.email, password },
-  });
-
-function cookieOf(response: Response): string {
-  return response.headers.get('Set-Cookie')?.split(';')[0] ?? '';
-}
-
-async function errorCode(response: Response): Promise<string> {
-  return apiErrorSchema.parse(await response.json()).error.code;
-}
-
-async function sessionStatus(cookie?: string): Promise<string> {
-  const response = await call('GET', '/api/session', { cookie });
-  return sessionStateSchema.parse(await response.json()).status;
-}
-
-/** Deixa a conta já com o número de tentativas pedido, sem gastar tempo com o hash. */
-async function setAttempts(key: string, count: number, resetsAt = Date.now() + ATTEMPT_WINDOW) {
-  await env.DB.prepare('INSERT INTO access_attempts (key, count, resets_at) VALUES (?, ?, ?)')
-    .bind(key, count, resetsAt)
-    .run();
-}
-
-beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.MIGRATIONS);
-  await env.DB.batch(
-    ['sessions', 'users', 'access_attempts'].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
-  );
-});
+beforeEach(resetDatabase);
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -72,10 +29,9 @@ describe('primeira configuração', () => {
 
     const response = await call('POST', '/api/setup', { body: SETUP });
     expect(response.status).toBe(200);
-    expect(sessionStateSchema.parse(await response.json())).toMatchObject({
-      status: 'signed_in',
-      user: { name: 'Ana', email: 'ana@example.com' },
-    });
+    const opened = accountOpenedSchema.parse(await response.json());
+    expect(opened.user).toMatchObject({ name: 'Ana', email: 'ana@example.com' });
+    expect(opened.recoveryKey).toMatch(/^[A-Z2-7]{32}$/);
     const cookie = response.headers.get('Set-Cookie') ?? '';
     for (const part of ['__Host-', 'HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/']) {
       expect(cookie).toContain(part);
@@ -105,7 +61,7 @@ describe('primeira configuração', () => {
 
   it('recusa código errado e bloqueia a rede depois do limite', async () => {
     const wrong = { body: { ...SETUP, code: 'X'.repeat(24) } };
-    for (let attempt = 0; attempt < ATTEMPT_LIMITS.setup; attempt += 1) {
+    for (let attempt = 0; attempt < ATTEMPT_POLICIES.setup.limit; attempt += 1) {
       const response = await call('POST', '/api/setup', wrong);
       expect(await errorCode(response)).toBe('invalid_setup_code');
     }
@@ -158,7 +114,7 @@ describe('entrada com senha', () => {
   });
 
   it('bloqueia a conta mesmo com as tentativas vindo de redes diferentes', async () => {
-    for (let attempt = 0; attempt < ATTEMPT_LIMITS.account; attempt += 1) {
+    for (let attempt = 0; attempt < ATTEMPT_POLICIES.account.limit; attempt += 1) {
       const response = await signIn('senha errada', { ip: `198.51.100.${attempt.toString()}` });
       expect(response.status).toBe(401);
     }
@@ -167,30 +123,30 @@ describe('entrada com senha', () => {
     expect(await errorCode(blocked)).toBe('too_many_attempts');
     const retryAfter = Number(blocked.headers.get('Retry-After'));
     expect(retryAfter).toBeGreaterThan(0);
-    expect(retryAfter).toBeLessThanOrEqual(ATTEMPT_WINDOW / 1000);
+    expect(retryAfter).toBeLessThanOrEqual(ATTEMPT_POLICIES.account.window / 1000);
   });
 
   it('não deixa tentativas simultâneas passarem do limite', async () => {
-    await setAttempts(`account:${OWNER.email}`, ATTEMPT_LIMITS.account - 1);
+    await setAttempts(`account:${OWNER.email}`, ATTEMPT_POLICIES.account.limit - 1);
     const responses = await Promise.all([1, 2, 3, 4].map(() => signIn('senha errada')));
     expect(responses.map(({ status }) => status).sort()).toEqual([401, 429, 429, 429]);
   });
 
   it('bloqueia a rede que tenta várias contas, sem afetar as outras redes', async () => {
-    await setAttempts('network:192.0.2.1', ATTEMPT_LIMITS.network);
+    await setAttempts('network:192.0.2.1', ATTEMPT_POLICIES.network.limit);
     expect((await signIn('x', { email: 'outra@example.com' })).status).toBe(429);
     expect((await signIn(OWNER.password)).status).toBe(429);
     expect((await signIn(OWNER.password, { ip: '203.0.113.9' })).status).toBe(200);
   });
 
   it('trata um /64 de IPv6 como uma rede só', async () => {
-    await setAttempts('network:2001:db8:1:2::/64', ATTEMPT_LIMITS.network);
+    await setAttempts('network:2001:db8:1:2::/64', ATTEMPT_POLICIES.network.limit);
     expect((await signIn(OWNER.password, { ip: '2001:db8:1:2:aaaa::1' })).status).toBe(429);
     expect((await signIn(OWNER.password, { ip: '2001:db8:1:3::1' })).status).toBe(200);
   });
 
   it('uma rede bloqueada não gasta as tentativas da conta', async () => {
-    await setAttempts('network:192.0.2.1', ATTEMPT_LIMITS.network);
+    await setAttempts('network:192.0.2.1', ATTEMPT_POLICIES.network.limit);
     await signIn('senha errada');
     const row = await env.DB.prepare('SELECT count FROM access_attempts WHERE key = ?')
       .bind(`account:${OWNER.email}`)
@@ -199,7 +155,7 @@ describe('entrada com senha', () => {
   });
 
   it('libera quando o prazo passa e zera a conta ao entrar', async () => {
-    await setAttempts(`account:${OWNER.email}`, ATTEMPT_LIMITS.account, Date.now() - 1);
+    await setAttempts(`account:${OWNER.email}`, ATTEMPT_POLICIES.account.limit, Date.now() - 1);
     expect((await signIn(OWNER.password)).status).toBe(200);
     const { results } = await env.DB.prepare(
       "SELECT key FROM access_attempts WHERE key LIKE 'account:%'",

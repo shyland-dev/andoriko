@@ -19,6 +19,18 @@ export const routes: Routes = [
       import('./pages/appearance/appearance').then((module) => module.Appearance),
   },
   {
+    path: 'settings/security',
+    title: 'security' satisfies PageKey,
+    canActivate: [requireStatus('signed_in')],
+    loadComponent: () => import('./pages/security/security').then((module) => module.Security),
+  },
+  {
+    path: 'recover',
+    title: 'recover' satisfies PageKey,
+    canActivate: [requireStatus('signed_out')],
+    loadComponent: () => import('./pages/recover/recover').then((module) => module.Recover),
+  },
+  {
     path: 'login',
     title: 'signIn' satisfies PageKey,
     canActivate: [requireStatus('signed_out')],

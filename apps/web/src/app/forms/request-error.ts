@@ -24,6 +24,12 @@ export function describeRequestError(error: RequestError, messages: Messages): s
       return messages.requestErrors.invalidCredentials;
     case 'invalid_setup_code':
       return messages.requestErrors.invalidSetupCode;
+    case 'invalid_second_factor':
+      return messages.requestErrors.invalidSecondFactor;
+    case 'invalid_recovery_key':
+      return messages.requestErrors.invalidRecoveryKey;
+    case 'recent_sign_in_required':
+      return messages.requestErrors.recentSignInRequired;
     case 'too_many_attempts':
       return messages.requestErrors.tooManyAttempts(error.retryAfterMinutes);
     default:

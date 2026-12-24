@@ -63,4 +63,28 @@ describe('SignIn', () => {
     expect(input?.type).toBe('text');
     expect(toggle?.getAttribute('aria-label')).toBe('Ocultar senha');
   });
+
+  it('pede o código quando a conta usa duas etapas e reenvia tudo junto', async () => {
+    const { element, http, router, settle, submit, type } = await open();
+    type(EMAIL, 'ana@example.com');
+    type(PASSWORD, 'uma frase bem longa');
+    submit();
+    http
+      .expectOne({ method: 'POST', url: '/api/session' })
+      .flush(apiError('second_factor_required'), { status: 401, statusText: 'Erro' });
+    await settle();
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+
+    type('input[autocomplete="one-time-code"]', '123 456');
+    submit();
+    const request = http.expectOne({ method: 'POST', url: '/api/session' });
+    expect(request.request.body).toEqual({
+      email: 'ana@example.com',
+      password: 'uma frase bem longa',
+      secondFactor: '123 456',
+    });
+    request.flush(SIGNED_IN);
+    await settle();
+    expect(router.url).toBe('/');
+  });
 });

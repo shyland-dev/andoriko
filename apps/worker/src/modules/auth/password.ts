@@ -1,5 +1,7 @@
 import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from 'node:crypto';
 
+import { fromBase64Url } from '../../crypto/encoding';
+
 /** Parâmetros medidos em docs/provas.md. Ficam gravados no hash para poderem aumentar depois. */
 const LOG_N = 15;
 const BLOCK_SIZE = 8;
@@ -8,11 +10,6 @@ const SALT_BYTES = 16;
 const KEY_BYTES = 32;
 
 const HASH_FORMAT = /^scrypt\$(\d{1,2})\$(\d{1,2})\$(\d{1,2})\$([\w-]+)\$([\w-]+)$/;
-
-function fromBase64Url(value: string): Uint8Array {
-  const binary = atob(value.replaceAll('-', '+').replaceAll('_', '/'));
-  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
-}
 
 function derive(
   password: string,

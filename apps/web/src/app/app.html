@@ -42,6 +42,21 @@
         </a>
       </li>
       <li>
+        <a
+          #security="routerLinkActive"
+          shyButton
+          block
+          class="link"
+          intent="neutral"
+          routerLink="/settings/security"
+          routerLinkActive
+          ariaCurrentWhenActive="page"
+          [variant]="security.isActive ? 'soft' : 'ghost'"
+        >
+          <shy-icon slot="start" name="shield-lock" />{{ messages().security.title }}
+        </a>
+      </li>
+      <li>
         <button
           shyButton
           block

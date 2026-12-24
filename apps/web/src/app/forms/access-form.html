@@ -9,5 +9,6 @@
       <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
     }
     <button shyButton block type="submit" [loading]="sending()">{{ action() }}</button>
+    <ng-content select="[slot=secondary]" />
   </form>
 </shy-card>

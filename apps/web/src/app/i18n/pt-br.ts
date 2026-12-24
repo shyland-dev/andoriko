@@ -3,6 +3,7 @@ export const ptBr = {
   common: {
     retry: 'Tentar novamente',
     backHome: 'Voltar ao início',
+    cancel: 'Cancelar',
   },
   shell: {
     navigation: 'Menu',
@@ -53,12 +54,79 @@ export const ptBr = {
     title: 'Entrar',
     action: 'Entrar',
   },
+  secondFactor: {
+    title: 'Verificação em duas etapas',
+    description: 'Abra seu aplicativo autenticador e informe o código do Andoriko.',
+    code: 'Código',
+    codeHint: 'Sem o aplicativo, use um código de recuperação.',
+    codeInvalid: 'Informe os 6 dígitos ou um código de recuperação completo',
+    action: 'Confirmar',
+    back: 'Voltar',
+  },
+  recover: {
+    title: 'Recuperar a conta',
+    description:
+      'Use a chave guardada na configuração. A verificação em duas etapas é desativada e todas as sessões são encerradas.',
+    link: 'Não consigo entrar',
+    action: 'Trocar a senha e entrar',
+    back: 'Voltar para a entrada',
+  },
+  recoveryKey: {
+    title: 'Guarde sua chave de recuperação',
+    description:
+      'Com ela você volta a entrar mesmo sem a senha e sem o aplicativo autenticador. Ela não será mostrada de novo.',
+    label: 'Chave de recuperação',
+    invalid: 'A chave tem 32 letras e números',
+  },
+  recoveryCodes: {
+    title: 'Guarde seus códigos de recuperação',
+    description:
+      'Cada código substitui o aplicativo autenticador uma vez. Eles não serão mostrados de novo.',
+  },
+  savedValues: {
+    copy: 'Copiar',
+    download: 'Baixar arquivo',
+    copied: 'Copiado.',
+    copyFailed: 'Não foi possível copiar. Selecione o texto ou baixe o arquivo.',
+    done: 'Já guardei',
+  },
+  security: {
+    title: 'Segurança',
+    on: 'Ativa',
+    off: 'Desativada',
+    totp: 'Verificação em duas etapas',
+    totpDescription: 'Além da senha, pede um código do aplicativo autenticador.',
+    codesLeft: (total: number) =>
+      total === 1
+        ? 'Resta 1 código de recuperação.'
+        : `Restam ${total.toString()} códigos de recuperação.`,
+    enableTotp: 'Ativar',
+    disableTotp: 'Desativar verificação',
+    disableTotpWarning: 'Sua conta passará a ser protegida só pela senha.',
+    renewCodes: 'Gerar novos códigos',
+    renewCodesWarning: 'Os códigos anteriores deixam de valer.',
+    keyDescription: 'Recupera a conta sem a senha e sem o aplicativo autenticador.',
+    renewKey: 'Gerar nova chave',
+    renewKeyWarning: 'A chave anterior deixa de valer.',
+  },
+  totp: {
+    title: 'Ativar a verificação',
+    description: 'Leia o QR code com um aplicativo autenticador e informe o código gerado.',
+    qrLabel: 'QR code para o aplicativo autenticador',
+    manual: 'Se não puder ler, digite esta chave no aplicativo:',
+    code: 'Código de 6 dígitos',
+    codeInvalid: 'Informe os 6 dígitos',
+    action: 'Ativar',
+  },
   signOut: {
     action: 'Sair',
     failed: 'Não foi possível sair. Tente novamente.',
   },
   requestErrors: {
     invalidCredentials: 'E-mail ou senha incorretos.',
+    invalidSecondFactor: 'Código incorreto ou já usado.',
+    invalidRecoveryKey: 'E-mail ou chave de recuperação incorretos.',
+    recentSignInRequired: 'Por segurança, saia e entre de novo antes de alterar isto.',
     invalidSetupCode: 'Código de configuração incorreto.',
     tooManyAttempts: (minutes: number) =>
       `Muitas tentativas. Tente de novo em ${minutes.toString()} min.`,
