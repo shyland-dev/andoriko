@@ -129,7 +129,7 @@ Domínio novo, ativado por API, com envio para o Gmail e para o endereço de tes
 | Resposta com `In-Reply-To` e `References` | Aceita e entregue                        |
 | `Message-ID` próprio                      | Recusado com `E_VALIDATION_ERROR`        |
 
-- O `messageId` devolvido é o mesmo que chega ao destinatário. DKIM e DMARC passaram.
+- O `messageId` devolvido é o mesmo que chega ao destinatário. DKIM e DMARC passaram. No Gmail, as mensagens caíram na caixa de entrada, e a resposta ficou na mesma conversa.
 - `send()` levou de 0,7 a 2 segundos. O envio precisa ficar na fila, fora da resposta para a tela.
 - O evento traz o assunto codificado em MIME. É preciso decodificar antes de mostrar.
 
@@ -143,7 +143,7 @@ Domínio novo, ativado por API, com envio para o Gmail e para o endereço de tes
 
 - `send()` responde com sucesso mesmo quando o destinatário recusa depois. A rejeição chega só pelo evento `message.bounced`, com o tipo (`hard`), o código e a resposta do servidor.
 - Os eventos chegaram fora da ordem de envio. O estado da mensagem é por destinatário e não depende da ordem.
-- A recusa do nosso Worker chega ao remetente como `555 5.7.1`, com o texto que escolhemos.
+- A recusa do nosso Worker chega ao remetente como `555 5.7.1`, com o texto que escolhemos. O Gmail mostra esse texto na devolução.
 
 ## O que a documentação já responde
 
