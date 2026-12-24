@@ -116,6 +116,8 @@ export const messageSchema = z.strictObject({
     dmarc: checkResultSchema,
   }),
   attachments: z.array(attachmentSchema),
+  /** Mostrar as imagens remotas sem perguntar. Só com DMARC aprovado. */
+  isSenderTrusted: z.boolean(),
 });
 export type Message = z.infer<typeof messageSchema>;
 
@@ -135,6 +137,10 @@ export const messageBodySchema = z.strictObject({
   isTruncated: z.boolean(),
 });
 export type MessageBody = z.infer<typeof messageBodySchema>;
+
+/** `POST /api/messages/:id/remote-image`: o Worker busca a imagem no lugar da pessoa. */
+export const remoteImageRequestSchema = z.strictObject({ url: z.string().max(8_192) });
+export type RemoteImageRequest = z.infer<typeof remoteImageRequestSchema>;
 
 export const MAX_CHANGED_MESSAGES = 5_000;
 

@@ -2,7 +2,15 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import type { HttpRequest } from '@angular/common/http';
-import type { Mailbox, MessagePage, SessionState, User, UserId } from '@andoriko/contracts';
+import type {
+  Mailbox,
+  MessageBody,
+  MessagePage,
+  SessionState,
+  Thread,
+  User,
+  UserId,
+} from '@andoriko/contracts';
 
 import { App } from '../app/app';
 import { appConfig } from '../app/app.config';
@@ -23,6 +31,12 @@ export interface OpenedApp {
   mailboxes: Mailbox[];
   /** Responde a lista e a busca de mensagens. Sem valor, o pedido falha. */
   list: (request: HttpRequest<unknown>) => MessagePage | undefined;
+  /** Responde `GET /api/threads/:id`. Sem valor, a conversa não existe. */
+  thread: (id: string) => Thread | undefined;
+  /** Responde `GET /api/messages/:id/body`. Sem valor, o pedido falha. */
+  body: (id: string) => MessageBody | undefined;
+  /** Responde as imagens, dos anexos e de fora. Sem valor, o pedido falha. */
+  image: (request: HttpRequest<unknown>) => Blob | undefined;
   element: HTMLElement;
   http: HttpTestingController;
   router: Router;
@@ -39,7 +53,7 @@ export interface OpenedApp {
 export async function openApp(
   url: string,
   session: SessionState | 'error',
-  options: Partial<Pick<OpenedApp, 'mailboxes' | 'list'>> = {},
+  options: Partial<Pick<OpenedApp, 'mailboxes' | 'list' | 'thread' | 'body' | 'image'>> = {},
 ): Promise<OpenedApp> {
   const reloadAt = vi.fn();
   TestBed.configureTestingModule({
@@ -82,6 +96,25 @@ export async function openApp(
     });
     return mailboxes.length + lists.length;
   };
+  const answerConversation = () => {
+    const requests = http.match(
+      ({ url }) =>
+        url.startsWith('/api/threads/') || /\/(body|remote-image|attachments\/\d+)$/.test(url),
+    );
+    requests.forEach((pending) => {
+      const { request } = pending;
+      const id = request.url.split('/')[3] ?? '';
+      const answer = request.url.startsWith('/api/threads/')
+        ? app.thread(id)
+        : request.url.endsWith('/body')
+          ? app.body(id)
+          : app.image(request);
+      const failure = { status: 404, statusText: 'Erro' };
+      if (answer !== undefined) pending.flush(answer);
+      else pending.flush(request.responseType === 'blob' ? new Blob() : '', failure);
+    });
+    return requests.length;
+  };
   // Avança até nada mais estar pendente: a rota carrega, a página abre e só então pede seus dados.
   const settle = async () => {
     // Limite por tempo, não por voltas: a primeira carga de uma rota demora mais no CI.
@@ -90,7 +123,7 @@ export async function openApp(
       await new Promise((resolve) => setTimeout(resolve, 0));
       fixture.detectChanges();
       // Uma resposta só chega à tela na volta seguinte.
-      const answered = answerReads() + answerMail();
+      const answered = answerReads() + answerMail() + answerConversation();
       if (turn > 0 && answered === 0 && fixture.isStable()) return;
     }
     throw new Error('A tela não terminou de carregar');
@@ -100,6 +133,9 @@ export async function openApp(
     session,
     mailboxes: options.mailboxes ?? [],
     list: options.list ?? (() => ({ messages: [], nextCursor: null })),
+    thread: options.thread ?? (() => undefined),
+    body: options.body ?? (() => undefined),
+    image: options.image ?? (() => undefined),
     element,
     http,
     router,

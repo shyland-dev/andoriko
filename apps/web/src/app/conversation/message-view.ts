@@ -1,0 +1,244 @@
+import {
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import type { Attachment, Message, MessageBody } from '@andoriko/contracts';
+import {
+  AlertComponent,
+  AvatarComponent,
+  BadgeComponent,
+  ButtonComponent,
+  IconComponent,
+  SkeletonComponent,
+  SnackbarService,
+} from '@shyland-dev/ui';
+import { firstValueFrom } from 'rxjs';
+
+import { I18n } from '../i18n/i18n';
+import { describeDate } from '../mail/describe-date';
+import { cleanMessage, type ImageSource } from '../mail/message-html';
+import { splitLinks, splitQuote } from '../mail/message-text';
+import { ConversationApi } from './conversation-api';
+import { MessageFrame } from './message-frame';
+import { loadImages } from './message-images';
+
+/** As que o Worker entrega como imagem. As demais só dá para baixar. */
+const PREVIEWS = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif'];
+
+type Person = Message['from'];
+type BodyState = 'closed' | 'loading' | 'failed' | MessageBody;
+
+function formatSize(bytes: number, locale: string): string {
+  const [value, unit] =
+    bytes >= 1024 * 1024 ? [bytes / (1024 * 1024), 'megabyte'] : [bytes / 1024, 'kilobyte'];
+  return Math.max(value, 0.1).toLocaleString(locale, {
+    style: 'unit',
+    unit,
+    maximumFractionDigits: value < 10 ? 1 : 0,
+  });
+}
+
+function formatPerson({ name, address }: Person): string {
+  return name === '' || name === address ? address : `${name} <${address}>`;
+}
+
+/** Uma mensagem da conversa. O corpo só é lido quando ela abre. */
+@Component({
+  selector: 'app-message-view',
+  imports: [
+    AlertComponent,
+    AvatarComponent,
+    BadgeComponent,
+    ButtonComponent,
+    IconComponent,
+    MessageFrame,
+    SkeletonComponent,
+  ],
+  templateUrl: './message-view.html',
+  styleUrl: './message-view.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class MessageView {
+  private readonly api = inject(ConversationApi);
+  private readonly i18n = inject(I18n);
+  private readonly snackbar = inject(SnackbarService);
+  private readonly closing = new AbortController();
+
+  readonly message = input.required<Message>();
+  readonly startsOpen = input(false, { transform: booleanAttribute });
+  /** Vale para as outras mensagens da mesma pessoa. */
+  readonly trustChanged = output<boolean>();
+
+  protected readonly messages = this.i18n.messages;
+  protected readonly isOpen = linkedSignal(() => this.startsOpen());
+  protected readonly showsDetails = signal(false);
+  protected readonly showsQuote = signal(false);
+  protected readonly state = signal<BodyState>('closed');
+  protected readonly loadedImages = signal<ReadonlyMap<number, string>>(new Map());
+  protected readonly failedImages = signal(0);
+  protected readonly remoteState = signal<'blocked' | 'loading' | 'done'>('blocked');
+  private readonly brokenPreviews = signal<ReadonlySet<number>>(new Set());
+
+  protected readonly sender = computed(() => {
+    const { name, address } = this.message().from;
+    return name || address || this.messages().mailList.noSender;
+  });
+  protected readonly address = computed(() => {
+    const { name, address } = this.message().from;
+    return name === '' || name === address ? '' : address;
+  });
+  protected readonly received = computed(() =>
+    describeDate(this.message().receivedAt, this.i18n.locale()),
+  );
+  protected readonly recipients = computed(() => {
+    const people = this.message().recipients.filter(({ kind }) => kind !== 'reply_to');
+    const texts = this.messages().message;
+    return people.length === 0
+      ? texts.noRecipients
+      : texts.to(people.map(({ name, address }) => name || address).join(', '));
+  });
+  protected readonly details = computed(() => {
+    const texts = this.messages().message;
+    const { from, recipients, sentAt, receivedAt, size, authentication } = this.message();
+    const locale = this.i18n.locale();
+    const list = (kind: string) =>
+      recipients
+        .filter((person) => person.kind === kind)
+        .map(formatPerson)
+        .join(', ');
+    return [
+      { label: texts.from, value: formatPerson(from) },
+      { label: texts.toLabel, value: list('to') },
+      { label: texts.cc, value: list('cc') },
+      { label: texts.replyTo, value: list('reply_to') },
+      { label: texts.sentAt, value: sentAt === null ? '' : describeDate(sentAt, locale).full },
+      { label: texts.receivedAt, value: describeDate(receivedAt, locale).full },
+      { label: texts.size, value: formatSize(size, locale) },
+      { label: 'SPF', value: texts.checks[authentication.spf] },
+      { label: 'DKIM', value: texts.checks[authentication.dkim] },
+      { label: 'DMARC', value: texts.checks[authentication.dmarc] },
+    ].filter(({ value }) => value !== '');
+  });
+  protected readonly originalUrl = computed(() => this.api.originalUrl(this.message().id));
+
+  protected readonly body = computed(() => {
+    const state = this.state();
+    return typeof state === 'string' ? undefined : state;
+  });
+  protected readonly html = computed(() => {
+    const html = this.body()?.html;
+    const clean = html ? cleanMessage(html) : undefined;
+    return clean?.isEmpty ? undefined : clean;
+  });
+  protected readonly text = computed(() => {
+    const { own, quote } = splitQuote(this.body()?.text ?? '');
+    return { own: splitLinks(own), quote: splitLinks(quote) };
+  });
+  protected readonly hasQuote = computed(
+    () => this.html()?.hasQuote ?? this.text().quote.length > 0,
+  );
+  protected readonly hasRemoteImages = computed(
+    () => this.html()?.images.some(({ kind }) => kind === 'remote') ?? false,
+  );
+  /** Sem DMARC, qualquer um poderia se passar pelo remetente liberado. */
+  protected readonly canTrust = computed(() => this.message().authentication.dmarc === 'pass');
+
+  protected readonly attachments = computed(() => {
+    const { id, attachments } = this.message();
+    return attachments.map((file) => ({
+      ...file,
+      name: file.fileName || this.messages().attachments.unnamed(file.position + 1),
+      sizeText: formatSize(file.size, this.i18n.locale()),
+      url: this.api.attachmentUrl(id, file.position),
+      hasPreview: this.hasPreview(file),
+    }));
+  });
+
+  constructor() {
+    effect(() => {
+      if (this.isOpen() && this.state() === 'closed' && !this.message().isUnreadable) {
+        untracked(() => void this.load());
+      }
+    });
+    effect(() => {
+      const { isSenderTrusted, folder } = this.message();
+      // No spam, a pessoa decide a cada mensagem.
+      if (isSenderTrusted && folder !== 'spam' && this.hasRemoteImages()) {
+        untracked(() => void this.showRemoteImages());
+      }
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.closing.abort();
+    });
+  }
+
+  protected async load(): Promise<void> {
+    this.state.set('loading');
+    try {
+      this.state.set(await firstValueFrom(this.api.body(this.message().id)));
+    } catch {
+      this.state.set('failed');
+      return;
+    }
+    await this.loadImages('attachment');
+  }
+
+  protected async showRemoteImages(): Promise<void> {
+    if (this.remoteState() !== 'blocked') return;
+    this.remoteState.set('loading');
+    await this.loadImages('remote');
+    this.remoteState.set('done');
+  }
+
+  protected async setTrusted(isTrusted: boolean): Promise<void> {
+    try {
+      await this.api.setTrusted(this.message().id, isTrusted);
+      this.trustChanged.emit(isTrusted);
+    } catch {
+      this.snackbar.show(this.messages().images.trustFailed, { intent: 'danger' });
+    }
+  }
+
+  protected hidePreview(position: number): void {
+    this.brokenPreviews.update((positions) => new Set(positions).add(position));
+  }
+
+  private hasPreview({ contentType, position }: Attachment): boolean {
+    return PREVIEWS.includes(contentType) && !this.brokenPreviews().has(position);
+  }
+
+  private async loadImages(kind: ImageSource['kind']): Promise<void> {
+    const failed = await loadImages(
+      this.html()?.images ?? [],
+      kind,
+      (source) => this.readImage(source),
+      (positions, url) => {
+        this.loadedImages.update((images) => {
+          const next = new Map(images);
+          positions.forEach((position) => next.set(position, url));
+          return next;
+        });
+      },
+      this.closing.signal,
+    );
+    this.failedImages.update((total) => total + failed);
+  }
+
+  private async readImage(source: ImageSource): Promise<string> {
+    const { id, attachments } = this.message();
+    if (source.kind === 'remote') return this.api.remoteImage(id, source.url);
+    const file = attachments.find(({ contentId }) => contentId === source.contentId);
+    if (file === undefined) throw new Error('A imagem não veio na mensagem');
+    return this.api.attachmentImage(id, file.position);
+  }
+}

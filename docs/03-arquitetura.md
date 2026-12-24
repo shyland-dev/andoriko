@@ -107,6 +107,12 @@ Leitura com erro nunca descarta: a mensagem aparece com o aviso e o original par
 - Uma ação altera até 5 mil mensagens por pedido e devolve o que precisa para desfazer.
 - Anexo e original sempre baixam, com tipo seguro, e nunca abrem como página no endereço do Andoriko.
 
+### Leitura
+
+- O corpo só é lido quando a mensagem abre. O HTML vem como foi recebido, e a interface limpa.
+- São três barreiras: `dompurify`, iframe sem permissão para scripts e uma política que só aceita estilo embutido e imagem `data:`.
+- Imagem que veio na mensagem aparece sozinha. A de fora espera a pessoa liberar e é buscada pelo Worker ([ADR 0005](adr/0005-imagens-remotas-pelo-worker.md)).
+
 ### Busca
 
 O texto buscado vai por `POST`, para não aparecer em endereço nem em log. Maiúsculas e acentos não importam. O que não for reconhecido vira texto, e nunca erro.
@@ -155,6 +161,7 @@ O provedor é uma interface com `send()` e uma classificação de erro em tempor
 | `mailbox_members`                                                 | Quem acessa cada caixa e com qual permissão         |
 | `inbound_deliveries`                                              | Cada entrega recebida, seu original e o resultado   |
 | `messages`, `message_recipients`, `message_references`            | Mensagens, com a conversa de cada uma               |
+| `trusted_senders`                                                 | Remetentes com imagens liberadas, por pessoa        |
 | `attachments`                                                     | Metadados; o arquivo fica no R2                     |
 | `message_search`                                                  | Índice FTS5                                         |
 | `folders`, `labels`, `message_labels`                             | Organização                                         |
@@ -199,7 +206,7 @@ Fontes: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [
 - **Autorização:** toda leitura ou escrita de mensagem passa por uma única função de acesso, com teste negativo para cada rota.
 - **Links de redefinição:** montados com a URL configurada, nunca com o cabeçalho `Host`.
 - **Requisições de saída:** só HTTPS e host público, com limite de tamanho, tempo e redirecionamentos.
-- **Privacidade:** imagens remotas bloqueadas por padrão, sem rastreio de abertura.
+- **Privacidade:** imagens remotas bloqueadas por padrão. Liberadas, são buscadas pelo Worker, sem revelar o IP nem o navegador da pessoa.
 - **Logs:** nunca corpo, assunto, endereço completo, token ou cookie. O erro do Drizzle traz os valores da consulta: usar `toLoggableError` antes de registrar.
 - **Cadeia de suprimentos:** lockfile, Actions fixadas por SHA, checagem de vulnerabilidades e de licenças no CI.
 

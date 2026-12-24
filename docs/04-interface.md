@@ -29,7 +29,7 @@ Andorinha e correio aéreo, como decidido no [ADR 0004](adr/0004-identidade-visu
 | Navegação         | Menu hambúrguer com drawer                  | Barra lateral fixa                          |
 | Botões            | Só ícone, com nome acessível                | Rótulo longo e descritivo                   |
 | Leitura           | Uma tela por vez: lista, depois conversa    | Duas ou três colunas                        |
-| Ações da mensagem | As principais visíveis, o resto no menu "⋯" | Barra completa                              |
+| Ações da mensagem | As principais visíveis, o resto no menu "⋯" | As principais com rótulo, o resto no "⋯"    |
 | Escrever          | Tela inteira                                | Painel sobre a lista, com opção de expandir |
 
 O modo compacto usa os mixins da lib ou `@media (max-aspect-ratio: 3/5)`.
@@ -59,7 +59,16 @@ O modo compacto usa os mixins da lib ou `@media (max-aspect-ratio: 3/5)`.
 - Cada pasta tem endereço (`/`, `/starred`, `/archive`, `/all`, `/spam`, `/trash`), e `?mailbox=` escolhe a caixa. O texto da busca nunca vai para o endereço nem para o histórico.
 - A tela muda antes da resposta. Se a API recusar, a lista é lida de novo e um aviso diz o que houve.
 - "Selecionar tudo" na pasta só aparece sem busca e sem filtro, porque a API muda a pasta inteira.
-- Teclado: Tab entra na linha ativa e segue para os botões dela, setas movem, Espaço seleciona e Shift+Espaço seleciona o intervalo.
+- Teclado: Tab entra na linha ativa e segue para os botões dela, setas movem, Enter abre, Espaço seleciona e Shift+Espaço seleciona o intervalo.
+
+## Conversa
+
+- Abre em `?thread=`, ao lado da lista no desktop e no lugar dela no celular. "Voltar" fecha. A largura da lista fica guardada no navegador.
+- Começam abertas a última mensagem e as não lidas. Abrir marca como lida, sem aviso.
+- Mensagem com cores próprias fica sobre fundo claro, nos dois temas. As demais seguem o tema.
+- Boletim mais largo que a tela é reduzido até 55%. Além disso, rola para o lado.
+- DMARC reprovado mostra um alerta. Aprovado mostra "Verificado", e sem resultado, "Não verificado".
+- Todo anexo aparece na lista, inclusive a imagem que já está no texto: alguns programas marcam assim o que a pessoa anexou.
 
 ## Acessibilidade
 

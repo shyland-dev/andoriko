@@ -1,0 +1,276 @@
+<header class="head">
+  <span class="avatar" aria-hidden="true"><shy-avatar size="sm" [name]="sender()" /></span>
+  <div class="people">
+    <div class="line">
+      <h3 class="heading">
+        <button
+          type="button"
+          class="toggle"
+          [attr.aria-expanded]="isOpen()"
+          (click)="isOpen.set(!isOpen())"
+        >
+          {{ sender() }}
+        </button>
+      </h3>
+      @if (isOpen() && address()) {
+        <span class="address">{{ address() }}</span>
+      }
+      <time class="date" [attr.datetime]="received().iso" [title]="received().full">{{
+        received().short
+      }}</time>
+    </div>
+    @if (isOpen()) {
+      <div class="line">
+        <span class="recipients">{{ recipients() }}</span>
+        @switch (message().authentication.dmarc) {
+          @case ('pass') {
+            <shy-badge size="sm" intent="success" [title]="messages().message.verifiedHint">{{
+              messages().message.verified
+            }}</shy-badge>
+          }
+          @case ('none') {
+            <shy-badge size="sm" [title]="messages().message.unverifiedHint">{{
+              messages().message.unverified
+            }}</shy-badge>
+          }
+        }
+        <button
+          shyButton
+          type="button"
+          size="sm"
+          variant="ghost"
+          intent="neutral"
+          class="last"
+          [attr.aria-expanded]="showsDetails()"
+          (click)="showsDetails.set(!showsDetails())"
+        >
+          {{ messages().message.showDetails }}
+        </button>
+      </div>
+    } @else {
+      <p class="snippet">
+        {{ message().isUnreadable ? messages().mailList.unreadable : message().snippet }}
+      </p>
+    }
+  </div>
+</header>
+
+@if (isOpen()) {
+  <div class="content">
+    @if (showsDetails()) {
+      <div class="details">
+        <dl class="facts">
+          @for (detail of details(); track detail.label) {
+            <dt>{{ detail.label }}</dt>
+            <dd>{{ detail.value }}</dd>
+          }
+        </dl>
+        <a
+          shyButton
+          size="sm"
+          variant="outline"
+          intent="neutral"
+          download
+          [attr.href]="originalUrl()"
+        >
+          <shy-icon slot="start" name="download" />{{ messages().message.downloadOriginal }}
+        </a>
+      </div>
+    }
+
+    @if (message().authentication.dmarc === 'fail') {
+      <shy-alert intent="danger">{{ messages().message.failedCheck }}</shy-alert>
+    }
+
+    @if (message().isUnreadable) {
+      <shy-alert intent="warning">
+        {{ messages().message.unreadable }}
+        <a
+          shyButton
+          slot="action"
+          size="sm"
+          variant="outline"
+          intent="neutral"
+          download
+          [attr.href]="originalUrl()"
+          >{{ messages().message.downloadOriginal }}</a
+        >
+      </shy-alert>
+    }
+
+    @if (state() === 'loading') {
+      <p class="shy-sr-only" role="status">{{ messages().message.loading }}</p>
+      <shy-skeleton [lines]="4" />
+    } @else if (state() === 'failed') {
+      <shy-alert intent="danger">
+        {{ messages().message.failed }}
+        <button
+          shyButton
+          slot="action"
+          type="button"
+          size="sm"
+          variant="outline"
+          intent="neutral"
+          (click)="load()"
+        >
+          {{ messages().common.retry }}
+        </button>
+      </shy-alert>
+    } @else if (body(); as content) {
+      @if (hasRemoteImages()) {
+        @if (remoteState() === 'blocked') {
+          <div class="images">
+            <p class="images-text"><shy-icon name="image" />{{ messages().images.blocked }}</p>
+            <button
+              shyButton
+              type="button"
+              size="sm"
+              variant="outline"
+              intent="neutral"
+              (click)="showRemoteImages()"
+            >
+              {{ messages().images.show }}
+            </button>
+            @if (canTrust() && !message().isSenderTrusted) {
+              <button
+                shyButton
+                type="button"
+                size="sm"
+                variant="ghost"
+                intent="neutral"
+                (click)="setTrusted(true)"
+              >
+                {{ messages().images.always(message().from.address) }}
+              </button>
+            }
+          </div>
+        } @else if (message().isSenderTrusted) {
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            class="stop"
+            (click)="setTrusted(false)"
+          >
+            {{ messages().images.stop }}
+          </button>
+        }
+      }
+      <p class="note" role="status">
+        @if (remoteState() === 'loading') {
+          {{ messages().images.loading }}
+        } @else if (failedImages() > 0) {
+          {{ messages().images.failed(failedImages()) }}
+        }
+      </p>
+
+      @if (html(); as clean) {
+        <app-message-frame
+          [message]="clean"
+          [label]="messages().message.content(message().subject || messages().mailList.noSubject)"
+          [showsQuote]="showsQuote()"
+          [images]="loadedImages()"
+        />
+      } @else if (text().own.length > 0) {
+        <div class="text">
+          @for (part of text().own; track $index) {
+            @if (part.href) {
+              <a [href]="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>
+            } @else {
+              <span>{{ part.text }}</span>
+            }
+          }
+        </div>
+        @if (showsQuote() && hasQuote()) {
+          <div class="text quote">
+            @for (part of text().quote; track $index) {
+              @if (part.href) {
+                <a [href]="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>
+              } @else {
+                <span>{{ part.text }}</span>
+              }
+            }
+          </div>
+        }
+      } @else {
+        <p class="note">{{ messages().message.empty }}</p>
+      }
+
+      @if (hasQuote()) {
+        <button
+          shyButton
+          type="button"
+          size="sm"
+          variant="ghost"
+          intent="neutral"
+          class="quote-toggle"
+          [attr.aria-expanded]="showsQuote()"
+          (click)="showsQuote.set(!showsQuote())"
+        >
+          {{ showsQuote() ? messages().message.hideQuote : messages().message.showQuote }}
+        </button>
+      }
+      @if (content.isTruncated) {
+        <shy-alert intent="warning">
+          {{ messages().message.truncated }}
+          <a
+            shyButton
+            slot="action"
+            size="sm"
+            variant="outline"
+            intent="neutral"
+            download
+            [attr.href]="originalUrl()"
+            >{{ messages().message.downloadOriginal }}</a
+          >
+        </shy-alert>
+      }
+    }
+
+    @if (attachments().length > 0) {
+      <section class="attachments">
+        <h4 class="attachments-title">
+          {{ messages().attachments.title(attachments().length) }}
+        </h4>
+        <ul class="files">
+          @for (file of attachments(); track file.position) {
+            <li>
+              <a
+                class="file"
+                download
+                [attr.href]="file.url"
+                [attr.aria-label]="messages().attachments.download(file.name)"
+                [attr.aria-describedby]="'file-' + message().id + '-' + file.position"
+              >
+                @if (file.hasPreview) {
+                  <img
+                    class="preview"
+                    alt=""
+                    loading="lazy"
+                    [src]="file.url"
+                    (error)="hidePreview(file.position)"
+                  />
+                } @else {
+                  <span class="preview"
+                    ><shy-icon [name]="file.isRisky ? 'exclamation-triangle' : 'file-earmark'"
+                  /></span>
+                }
+                <span class="file-text">
+                  <span class="file-name">{{ file.name }}</span>
+                  <span [id]="'file-' + message().id + '-' + file.position" class="file-size">
+                    {{ file.sizeText }}
+                    @if (file.isRisky) {
+                      <span class="risky">{{ messages().attachments.risky }}</span>
+                    }
+                  </span>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+}

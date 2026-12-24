@@ -11,13 +11,14 @@ import {
 } from '@andoriko/contracts';
 import { parseSearch } from '@andoriko/core';
 import { env } from 'cloudflare:workers';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { call, cookieOf, resetDatabase, SETUP } from '../../../test/api';
 import { mail, receive } from '../../../test/mail';
 import { newId } from '../../ids';
 import { htmlKeyOf } from './message-files';
 import { listMessages, PAGE_SIZE } from './message-list.repository';
+import { MAX_REMOTE_IMAGE } from './remote-image';
 
 const OWN = newId();
 const SECOND = newId();
@@ -110,6 +111,10 @@ beforeEach(async () => {
   );
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe('acesso', () => {
   it('sem sessão, nenhuma rota responde', async () => {
     const id = await receive(mail());
@@ -127,6 +132,11 @@ describe('acesso', () => {
     expect((await call('POST', '/api/messages/search', { body: search })).status).toBe(401);
     const body = { change: { isRead: true }, target: { messageIds: [id] } };
     expect((await call('POST', '/api/messages/changes', { body })).status).toBe(401);
+    const image = { url: 'https://img.example.com/a.png' };
+    const path = `/api/messages/${id}`;
+    expect((await call('POST', `${path}/remote-image`, { body: image })).status).toBe(401);
+    expect((await call('PUT', `${path}/trusted-sender`)).status).toBe(401);
+    expect((await call('DELETE', `${path}/trusted-sender`)).status).toBe(401);
   });
 
   it('uma caixa alheia não aparece, não abre e não muda', async () => {
@@ -155,6 +165,16 @@ describe('acesso', () => {
     ]) {
       expect((await get(path)).status).toBe(404);
     }
+    const fetching = vi.spyOn(globalThis, 'fetch');
+    const image = { cookie, body: { url: 'https://img.example.com/a.png' } };
+    expect((await call('POST', `/api/messages/${id}/remote-image`, image)).status).toBe(404);
+    expect(fetching).not.toHaveBeenCalled();
+    await run("UPDATE messages SET dmarc = 'pass'");
+    for (const method of ['PUT', 'DELETE']) {
+      const response = await call(method, `/api/messages/${id}/trusted-sender`, { cookie });
+      expect(response.status).toBe(404);
+    }
+    expect(await env.DB.prepare('SELECT * FROM trusted_senders').first()).toBeNull();
     const targets: unknown[] = [
       { messageIds: [id] },
       { threadIds: [id], view: 'inbox' },
@@ -524,5 +544,104 @@ describe('leitura', () => {
     const id = await receive(withFiles);
     const response = await get(`/api/messages/${id}/original`);
     expect(await response.text()).toBe(withFiles);
+  });
+});
+
+describe('imagem remota', () => {
+  const PNG = { 'Content-Type': 'image/png' };
+  let count = 0;
+  const load = async (url: string) => {
+    const id = await receive(mail({ subject: `Imagem ${(count += 1).toString()}` }));
+    return call('POST', `/api/messages/${id}/remote-image`, { cookie, body: { url } });
+  };
+
+  it('busca sem dizer quem pediu', async () => {
+    const fetching = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() => Promise.resolve(new Response('png', { headers: PNG })));
+    const response = await load('http://img.example.com/a.png?id=1');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Type')).toBe('image/png');
+    expect(response.headers.get('Content-Security-Policy')).toContain('sandbox');
+    expect(await response.text()).toBe('png');
+    const [url, options] = fetching.mock.calls[0] ?? [];
+    expect(url).toEqual(new URL('https://img.example.com/a.png?id=1'));
+    expect(Object.keys(options?.headers ?? {})).toEqual(['Accept']);
+  });
+
+  it.each(['https://10.0.0.1/a.png', 'https://mail.example.com/api/session', 'data:image/png,x'])(
+    'não busca %s',
+    async (url) => {
+      const fetching = vi.spyOn(globalThis, 'fetch');
+      expect((await load(url)).status).toBe(502);
+      expect(fetching).not.toHaveBeenCalled();
+    },
+  );
+
+  it('confere cada redirecionamento e para depois de três', async () => {
+    const redirect = (location: string) =>
+      new Response(null, { status: 302, headers: { Location: location } });
+    const fetching = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementationOnce(() => Promise.resolve(redirect('/b.png')))
+      .mockImplementationOnce(() => Promise.resolve(redirect('https://192.168.0.1/c.png')));
+    expect((await load('https://img.example.com/a.png')).status).toBe(502);
+    expect(fetching).toHaveBeenCalledTimes(2);
+
+    fetching.mockReset().mockImplementation(() => Promise.resolve(redirect('/a.png')));
+    expect((await load('https://img.example.com/a.png')).status).toBe(502);
+    expect(fetching).toHaveBeenCalledTimes(4);
+  });
+
+  it.each([
+    ['SVG', () => new Response('<svg/>', { headers: { 'Content-Type': 'image/svg+xml' } })],
+    ['página', () => new Response('<p>', { headers: { 'Content-Type': 'text/html' } })],
+    ['erro', () => new Response('x', { status: 404, headers: PNG })],
+    ['grande demais', () => new Response(new Uint8Array(MAX_REMOTE_IMAGE + 1), { headers: PNG })],
+  ])('recusa %s', async (_name, create) => {
+    // A resposta nasce dentro do pedido: fora dele, o Worker não conseguiria ler.
+    const fetching = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() => Promise.resolve(create()));
+    expect((await load('https://img.example.com/a.png')).status).toBe(502);
+    expect(fetching).toHaveBeenCalledOnce();
+  });
+
+  it('responde quando o site não atende', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('fora do ar'));
+    expect((await load('https://img.example.com/a.png')).status).toBe(502);
+  });
+});
+
+describe('remetente de confiança', () => {
+  const isTrusted = async (id: string) =>
+    threadSchema.parse(await (await get(`/api/threads/${id}`)).json()).messages[0]?.isSenderTrusted;
+  const change = async (method: string, id: string) =>
+    (await call(method, `/api/messages/${id}/trusted-sender`, { cookie })).status;
+
+  it('vale para as outras mensagens dele, só com DMARC aprovado', async () => {
+    const [first, second] = [await receive(mail()), await receive(mail({ subject: 'Outra' }))];
+    expect(await change('PUT', first)).toBe(409);
+    await run("UPDATE messages SET dmarc = 'pass' WHERE id = ?", first);
+    expect(await isTrusted(first)).toBe(false);
+    expect(await change('PUT', first)).toBe(204);
+    expect(await change('PUT', first)).toBe(204);
+    expect(await isTrusted(first)).toBe(true);
+    // Mesmo endereço, sem prova de que é ele.
+    expect(await isTrusted(second)).toBe(false);
+    await run("UPDATE messages SET dmarc = 'pass' WHERE id = ?", second);
+    expect(await isTrusted(second)).toBe(true);
+    expect(await change('DELETE', second)).toBe(204);
+    expect(await isTrusted(first)).toBe(false);
+  });
+
+  it('é de cada pessoa', async () => {
+    const id = await receive(mail());
+    await run("UPDATE messages SET dmarc = 'pass'");
+    await run(
+      "INSERT INTO users (id, name, email, password_hash, created_at) VALUES ('outra', 'B', 'b@example.com', 'x', 0)",
+    );
+    await run("INSERT INTO trusted_senders VALUES ('outra', 'joao@example.org', 0)");
+    expect(await isTrusted(id)).toBe(false);
   });
 });

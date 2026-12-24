@@ -8,6 +8,12 @@
   padding-inline-end: var(--shy-space-3);
 }
 
+// Uma faixa na borda, além do fundo: a cor sozinha não basta.
+:host(.open) {
+  background-color: var(--shy-color-surface);
+  box-shadow: inset calc(var(--shy-responsive-unit) * 1.5) 0 0 0 var(--shy-color-primary-text);
+}
+
 .content {
   display: flex;
   flex-direction: column;

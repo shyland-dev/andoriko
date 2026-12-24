@@ -1,4 +1,11 @@
-import type { Mailbox, MailboxId, MessageId, MessageRow, ThreadId } from '@andoriko/contracts';
+import type {
+  Mailbox,
+  MailboxId,
+  Message,
+  MessageId,
+  MessageRow,
+  ThreadId,
+} from '@andoriko/contracts';
 
 function uuid(kind: number, number: number): string {
   return `019b4d5e-000${kind.toString()}-7000-8000-${number.toString().padStart(12, '0')}`;
@@ -43,4 +50,28 @@ export function createRows(total: number, first = 1): MessageRow[] {
 
 export function cursorOf(row: MessageRow): string {
   return `${row.receivedAt.toString()}_${row.id}`;
+}
+
+/** Mensagem de número `number` da conversa de `createRow(1)`. */
+export function createMessage(number: number, changes: Partial<Message> = {}): Message {
+  return {
+    id: uuid(2, number) as MessageId,
+    threadId: uuid(3, 1) as ThreadId,
+    mailboxId: MAILBOX.id,
+    folder: 'inbox',
+    from: { name: 'Bia', address: 'bia@example.org' },
+    recipients: [{ kind: 'to', name: 'Ana', address: 'ana@example.com' }],
+    subject: 'Assunto 1',
+    snippet: `Começo ${number.toString()}`,
+    size: 2_048,
+    sentAt: null,
+    receivedAt: Date.UTC(2026, 0, 31) + number * 60_000,
+    isRead: true,
+    isStarred: false,
+    isUnreadable: false,
+    authentication: { spf: 'pass', dkim: 'pass', dmarc: 'pass' },
+    attachments: [],
+    isSenderTrusted: false,
+    ...changes,
+  };
 }
