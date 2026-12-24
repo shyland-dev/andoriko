@@ -54,22 +54,26 @@ O modo compacto usa os mixins da lib ou `@media (max-aspect-ratio: 3/5)`.
 - **Texto da interface** curto, com o verbo da ação no botão. Mensagem de erro diz o que houve e o que fazer.
 - **Teclado:** tudo alcançável, com atalhos para as ações frequentes e uma paleta de comandos.
 
+## Lista de mensagens
+
+- Cada pasta tem endereço (`/`, `/starred`, `/archive`, `/all`, `/spam`, `/trash`), e `?mailbox=` escolhe a caixa. O texto da busca nunca vai para o endereço nem para o histórico.
+- A tela muda antes da resposta. Se a API recusar, a lista é lida de novo e um aviso diz o que houve.
+- "Selecionar tudo" na pasta só aparece sem busca e sem filtro, porque a API muda a pasta inteira.
+- Teclado: Tab entra na linha ativa e segue para os botões dela, setas movem, Espaço seleciona e Shift+Espaço seleciona o intervalo.
+
 ## Acessibilidade
 
 Meta: WCAG 2.2 AA. Foco visível, alvo de toque adequado, leitura correta por leitor de tela, `prefers-reduced-motion` e cores forçadas respeitados. A lista de mensagens é navegável por teclado e anuncia seleção e itens novos.
 
 ## O que a lib já cobre
 
-`app-shell`, `drawer`, `list`, `menu`, `dialog`, `tabs`, `segmented`, `table`, `form-field`, `input`, `combobox`, `file-dropzone`, `badge`, `avatar`, `skeleton`, `empty-state`, `snackbar`, `stepper`, `tooltip`, `scrollbar` e `theme-toggle`, entre outros.
+`app-shell`, `drawer`, `list`, `menu`, `dialog`, `tabs`, `segmented`, `table`, `form-field`, `input`, `combobox`, `file-dropzone`, `badge`, `avatar`, `skeleton`, `empty-state`, `snackbar`, `stepper`, `tooltip`, `scrollbar`, `theme-toggle`, `virtual-list`, `splitter` e paleta de comandos, entre outros.
 
 ## O que falta na lib
 
-| Componente             | Usado em           | Fase |
-| ---------------------- | ------------------ | ---- |
-| Lista virtual          | Lista de mensagens | F2   |
-| Painel redimensionável | Colunas de leitura | F2   |
-| Paleta de comandos     | Atalhos            | F2   |
-| Campo com chips        | Destinatários      | F3   |
-| Seletor de data e hora | Agendar envio      | F3   |
+| Componente             | Usado em      | Fase |
+| ---------------------- | ------------- | ---- |
+| Campo com chips        | Destinatários | F3   |
+| Seletor de data e hora | Agendar envio | F3   |
 
 O editor de texto fica neste repositório, por ser específico de e-mail.

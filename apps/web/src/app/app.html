@@ -9,86 +9,89 @@
   </a>
 
   @if (user()) {
-    <ul slot="sidebar" class="navigation">
-      <li>
-        <a
-          #home="routerLinkActive"
-          shyButton
-          block
-          class="link"
-          intent="neutral"
-          routerLink="/"
-          routerLinkActive
-          ariaCurrentWhenActive="page"
-          [routerLinkActiveOptions]="{ exact: true }"
-          [variant]="home.isActive ? 'soft' : 'ghost'"
-        >
-          <shy-icon slot="start" name="house" />{{ messages().home.title }}
-        </a>
-      </li>
-      <li>
-        <a
-          #account="routerLinkActive"
-          shyButton
-          block
-          class="link"
-          intent="neutral"
-          routerLink="/settings/account"
-          routerLinkActive
-          ariaCurrentWhenActive="page"
-          [variant]="account.isActive ? 'soft' : 'ghost'"
-        >
-          <shy-icon slot="start" name="person" />{{ messages().account.title }}
-        </a>
-      </li>
-      <li>
-        <a
-          #appearance="routerLinkActive"
-          shyButton
-          block
-          class="link"
-          intent="neutral"
-          routerLink="/settings/appearance"
-          routerLinkActive
-          ariaCurrentWhenActive="page"
-          [variant]="appearance.isActive ? 'soft' : 'ghost'"
-        >
-          <shy-icon slot="start" name="palette" />{{ messages().appearance.title }}
-        </a>
-      </li>
-      <li>
-        <a
-          #security="routerLinkActive"
-          shyButton
-          block
-          class="link"
-          intent="neutral"
-          routerLink="/settings/security"
-          routerLinkActive
-          ariaCurrentWhenActive="page"
-          [variant]="security.isActive ? 'soft' : 'ghost'"
-        >
-          <shy-icon slot="start" name="shield-lock" />{{ messages().security.title }}
-        </a>
-      </li>
-      <li>
-        <button
-          shyButton
-          block
-          class="link"
-          type="button"
-          intent="neutral"
-          variant="ghost"
-          [loading]="signingOut()"
-          (click)="signOut()"
-        >
-          <shy-icon slot="start" name="box-arrow-right" />{{ messages().signOut.action }}
-        </button>
-        @if (signOutFailed()) {
-          <shy-alert intent="danger" urgent>{{ messages().signOut.failed }}</shy-alert>
-        }
-      </li>
-    </ul>
+    <div slot="sidebar" class="sidebar">
+      <app-mail-navigation />
+      <shy-divider />
+      <ul class="navigation">
+        <li>
+          <a
+            #account="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/account"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="account.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="person" />{{ messages().account.title }}
+          </a>
+        </li>
+        <li>
+          <a
+            #appearance="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/appearance"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="appearance.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="palette" />{{ messages().appearance.title }}
+          </a>
+        </li>
+        <li>
+          <a
+            #security="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/security"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="security.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="shield-lock" />{{ messages().security.title }}
+          </a>
+        </li>
+        <li>
+          <a
+            #installation="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/installation"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="installation.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="activity" />{{ messages().health.title }}
+          </a>
+        </li>
+        <li>
+          <button
+            shyButton
+            block
+            class="link"
+            type="button"
+            intent="neutral"
+            variant="ghost"
+            [loading]="signingOut()"
+            (click)="signOut()"
+          >
+            <shy-icon slot="start" name="box-arrow-right" />{{ messages().signOut.action }}
+          </button>
+          @if (signOutFailed()) {
+            <shy-alert intent="danger" urgent>{{ messages().signOut.failed }}</shy-alert>
+          }
+        </li>
+      </ul>
+    </div>
   }
 
   <router-outlet />

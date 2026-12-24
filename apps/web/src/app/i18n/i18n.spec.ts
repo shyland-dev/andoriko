@@ -26,7 +26,7 @@ describe('I18n', () => {
 
   it('prefere a escolha salva ao idioma do navegador', () => {
     localStorage.setItem('andoriko-locale', 'en');
-    expect(createWith('pt-BR').messages().home.title).toBe('Home');
+    expect(createWith('pt-BR').messages().inbox.title).toBe('Inbox');
   });
 
   it('ignora valor salvo desconhecido', () => {

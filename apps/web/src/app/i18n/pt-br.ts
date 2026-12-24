@@ -1,9 +1,15 @@
+function conversations(count: number | 'all', one: string, many: string): string {
+  if (count === 'all') return `Todas as ${many}`;
+  return count === 1 ? one : `${count.toLocaleString('pt-BR')} ${many}`;
+}
+
 /** Textos em português. É a referência: os outros idiomas precisam ter as mesmas chaves. */
 export const ptBr = {
   common: {
     retry: 'Tentar novamente',
     backHome: 'Voltar ao início',
     cancel: 'Cancelar',
+    close: 'Fechar',
   },
   shell: {
     navigation: 'Menu',
@@ -11,11 +17,114 @@ export const ptBr = {
     closeNavigation: 'Fechar menu',
     skipToContent: 'Ir para o conteúdo',
   },
-  home: {
-    title: 'Início',
-    emptyHeading: 'Nenhuma caixa por aqui ainda',
-    emptyDescription:
-      'O Andoriko está em construção. As caixas de e-mail chegam nas próximas fases.',
+  inbox: {
+    title: 'Caixa de entrada',
+    emptyHeading: 'Tudo em dia',
+    emptyDescription: 'As mensagens novas aparecem aqui.',
+  },
+  starred: {
+    title: 'Com estrela',
+    emptyHeading: 'Nenhuma conversa com estrela',
+    emptyDescription: 'Marque com a estrela o que você quer achar depressa.',
+  },
+  archive: {
+    title: 'Arquivadas',
+    emptyHeading: 'Nada arquivado',
+    emptyDescription: 'O que você arquiva sai da entrada e fica guardado aqui.',
+  },
+  all: {
+    title: 'Todos os e-mails',
+    emptyHeading: 'Nenhuma mensagem ainda',
+    emptyDescription: 'Aqui aparecem as mensagens de todas as pastas, menos spam e lixeira.',
+  },
+  spam: {
+    title: 'Spam',
+    emptyHeading: 'Nenhum spam',
+    emptyDescription: 'O que você marcar como spam vem para cá.',
+  },
+  trash: {
+    title: 'Lixeira',
+    emptyHeading: 'Lixeira vazia',
+    emptyDescription: 'O que você excluir vem para cá e pode ser restaurado.',
+  },
+  mailboxes: {
+    label: 'Caixas',
+    all: 'Todas as caixas',
+    noneHeading: 'Nenhuma caixa por aqui ainda',
+    noneDescription: 'Crie a primeira pela linha de comando, com "pnpm andoriko address add".',
+    unread: (total: number) =>
+      total === 1 ? '1 não lida' : `${total.toLocaleString('pt-BR')} não lidas`,
+  },
+  mailList: {
+    label: (folder: string) => `Conversas em ${folder}`,
+    loading: 'Carregando as conversas',
+    loadingMore: 'Carregando mais conversas',
+    moreFailed: 'Não foi possível carregar o restante.',
+    failedHeading: 'Não foi possível carregar as conversas',
+    failedDescription: 'O servidor não respondeu como esperado. Tente novamente.',
+    offlineHeading: 'Sem conexão',
+    offlineDescription: 'Verifique sua internet e tente novamente.',
+    refresh: 'Atualizar',
+    refreshFailed: 'Não foi possível atualizar. A lista pode estar desatualizada.',
+    onlyUnread: 'Só não lidas',
+    noUnreadHeading: 'Nenhuma não lida',
+    noUnreadDescription: 'Você já leu tudo o que está aqui.',
+    showAll: 'Mostrar todas',
+    unread: 'Não lida',
+    attachments: 'Com anexos',
+    messages: (total: number) => `${total.toString()} mensagens`,
+    noSender: 'Remetente desconhecido',
+    noSubject: 'Sem assunto',
+    unreadable: 'Não foi possível ler esta mensagem.',
+    star: 'Estrela',
+    select: (subject: string) => `Selecionar ${subject}`,
+  },
+  mailSearch: {
+    label: 'Buscar e-mails',
+    placeholder: 'Buscar, ou de:ana assunto:nota',
+    action: 'Buscar',
+    clear: 'Limpar busca',
+    scope: 'Onde buscar',
+    noneHeading: 'Nada encontrado',
+    noneDescription: 'Confira as palavras ou busque em todos os e-mails.',
+  },
+  mailActions: {
+    label: 'Ações',
+    selectAll: 'Selecionar as conversas carregadas',
+    selected: (total: number) =>
+      total === 1 ? '1 selecionada' : `${total.toLocaleString('pt-BR')} selecionadas`,
+    wholeSelected: 'Todas selecionadas',
+    onlyLoaded: (total: number) =>
+      `As ${total.toLocaleString('pt-BR')} conversas carregadas estão selecionadas.`,
+    selectWhole: (folder: string) => `Selecionar tudo em ${folder}`,
+    clear: 'Limpar seleção',
+    more: 'Mais ações',
+    read: 'Marcar como lida',
+    unread: 'Marcar como não lida',
+    archive: 'Arquivar',
+    inbox: 'Mover para a entrada',
+    notSpam: 'Não é spam',
+    restore: 'Restaurar',
+    spam: 'Marcar como spam',
+    trash: 'Excluir',
+  },
+  mailDone: {
+    undo: 'Desfazer',
+    archive: (count: number | 'all') =>
+      conversations(count, 'Conversa arquivada', 'conversas arquivadas'),
+    inbox: (count: number | 'all') =>
+      conversations(count, 'Conversa movida para a entrada', 'conversas movidas para a entrada'),
+    spam: (count: number | 'all') =>
+      conversations(count, 'Conversa marcada como spam', 'conversas marcadas como spam'),
+    trash: (count: number | 'all') =>
+      conversations(count, 'Conversa movida para a lixeira', 'conversas movidas para a lixeira'),
+    read: (count: number | 'all') =>
+      conversations(count, 'Conversa marcada como lida', 'conversas marcadas como lidas'),
+    unread: (count: number | 'all') =>
+      conversations(count, 'Conversa marcada como não lida', 'conversas marcadas como não lidas'),
+    partial: 'Só uma parte das conversas mudou.',
+    failed: 'Não foi possível concluir. Nada mudou.',
+    undoFailed: 'Não foi possível desfazer tudo.',
   },
   health: {
     title: 'Estado da instalação',

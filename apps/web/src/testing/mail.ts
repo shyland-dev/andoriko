@@ -1,0 +1,46 @@
+import type { Mailbox, MailboxId, MessageId, MessageRow, ThreadId } from '@andoriko/contracts';
+
+function uuid(kind: number, number: number): string {
+  return `019b4d5e-000${kind.toString()}-7000-8000-${number.toString().padStart(12, '0')}`;
+}
+
+export const MAILBOX: Mailbox = {
+  id: uuid(1, 1) as MailboxId,
+  name: 'Pessoal',
+  addresses: ['ana@example.com'],
+  unread: { inbox: 2, spam: 0 },
+};
+export const OTHER_MAILBOX: Mailbox = {
+  id: uuid(1, 2) as MailboxId,
+  name: 'Trabalho',
+  addresses: ['ana@example.org'],
+  unread: { inbox: 3, spam: 1 },
+};
+
+/** Conversa de número `number`: quanto maior, mais antiga. */
+export function createRow(number: number, changes: Partial<MessageRow> = {}): MessageRow {
+  return {
+    id: uuid(2, number) as MessageId,
+    threadId: uuid(3, number) as ThreadId,
+    mailboxId: MAILBOX.id,
+    folder: 'inbox',
+    senders: [`Pessoa ${number.toString()}`],
+    subject: `Assunto ${number.toString()}`,
+    snippet: 'Começo do texto',
+    receivedAt: Date.UTC(2026, 0, 31) - number * 60_000,
+    messageCount: 1,
+    unreadCount: 0,
+    isStarred: false,
+    hasAttachments: false,
+    isUnreadable: false,
+    ...changes,
+  };
+}
+
+export function createRows(total: number, first = 1): MessageRow[] {
+  return Array.from({ length: total }, (_, index) => createRow(first + index));
+}
+
+export function cursorOf(row: MessageRow): string {
+  return `${row.receivedAt.toString()}_${row.id}`;
+}

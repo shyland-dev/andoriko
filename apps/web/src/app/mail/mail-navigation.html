@@ -1,0 +1,83 @@
+<ul class="group">
+  @for (folder of folders(); track folder.view) {
+    <li>
+      <a
+        #link="routerLinkActive"
+        shyButton
+        block
+        class="link"
+        intent="neutral"
+        [class.counted]="folder.unread > 0"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [routerLink]="folder.path"
+        [queryParams]="{ mailbox: current() }"
+        [routerLinkActiveOptions]="{
+          paths: 'exact',
+          queryParams: 'ignored',
+          fragment: 'ignored',
+          matrixParams: 'ignored',
+        }"
+        [variant]="link.isActive ? 'soft' : 'ghost'"
+      >
+        <shy-icon slot="start" [name]="folder.icon" />{{ messages()[folder.view].title }}
+        @if (folder.unread > 0) {
+          <shy-badge
+            slot="end"
+            size="sm"
+            intent="primary"
+            [count]="folder.unread"
+            [max]="999"
+            [label]="messages().mailboxes.unread(folder.unread)"
+          />
+        }
+      </a>
+    </li>
+  }
+</ul>
+
+@if (all().length > 1) {
+  <h2 id="mailboxes-heading" class="heading">{{ messages().mailboxes.label }}</h2>
+  <ul class="group" aria-labelledby="mailboxes-heading">
+    <li>
+      <a
+        shyButton
+        block
+        class="link"
+        intent="neutral"
+        routerLink="/"
+        [attr.aria-current]="isUnified() ? 'true' : null"
+        [variant]="isUnified() ? 'soft' : 'ghost'"
+      >
+        <shy-icon slot="start" name="mailbox" />{{ messages().mailboxes.all }}
+      </a>
+    </li>
+    @for (mailbox of all(); track mailbox.id) {
+      <li>
+        <a
+          shyButton
+          block
+          class="link"
+          intent="neutral"
+          [class.counted]="unreadIn(mailbox.id) > 0"
+          routerLink="/"
+          [queryParams]="{ mailbox: mailbox.id }"
+          [title]="mailbox.addresses.join(', ')"
+          [attr.aria-current]="isMailOpen() && current() === mailbox.id ? 'true' : null"
+          [variant]="isMailOpen() && current() === mailbox.id ? 'soft' : 'ghost'"
+        >
+          <shy-icon slot="start" name="mailbox" />{{ mailbox.name }}
+          @if (unreadIn(mailbox.id) > 0) {
+            <shy-badge
+              slot="end"
+              size="sm"
+              [count]="unreadIn(mailbox.id)"
+              [max]="999"
+              [label]="messages().mailboxes.unread(unreadIn(mailbox.id))"
+            />
+          }
+        </a>
+      </li>
+    }
+  </ul>
+}
