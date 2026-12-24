@@ -1,0 +1,8 @@
+<div class="shy-container shy-stack">
+  <h1 class="shy-h2">{{ messages().home.title }}</h1>
+  <shy-empty-state icon="inbox" [heading]="messages().home.emptyHeading">
+    {{ messages().home.emptyDescription }}
+  </shy-empty-state>
+  <h2 class="shy-h4">{{ messages().health.title }}</h2>
+  <app-health-status />
+</div>

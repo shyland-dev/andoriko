@@ -29,9 +29,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm lint
+      - run: pnpm lint:styles
       - run: pnpm typecheck
-      - run: pnpm test
+      # O Worker serve a interface compilada, então o build vem antes dos testes.
       - run: pnpm build
+      - run: pnpm test
+      - run: pnpm test:web
       - name: Conferir se o schema tem migration
         run: |
           pnpm --filter @andoriko/worker db:generate

@@ -10,9 +10,11 @@ Node na versão do `.nvmrc` e pnpm na versão do `package.json`.
 pnpm install
 pnpm format:check
 pnpm lint
+pnpm lint:styles
 pnpm typecheck
-pnpm test
 pnpm build
+pnpm test
+pnpm test:web
 pnpm check:licenses
 pnpm check:audit
 ```
@@ -22,13 +24,14 @@ O CI roda os mesmos comandos.
 Para rodar o Worker localmente, sem conta no Cloudflare:
 
 ```bash
+pnpm build
 cd apps/worker
 cp .dev.vars.example .dev.vars
 pnpm db:migrate:local
 pnpm dev
 ```
 
-`http://localhost:8787/api/health` deve responder `ok`. Quem muda `src/db/schema.ts` roda `pnpm db:generate` e envia a migration junto.
+A interface abre em `http://localhost:8787`. Para mudar as telas com recarga automática, deixe o Worker rodando e use `pnpm dev` em `apps/web`. Quem muda `src/db/schema.ts` roda `pnpm db:generate` e envia a migration junto.
 
 ## Enviar uma mudança
 

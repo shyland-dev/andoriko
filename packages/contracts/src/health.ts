@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 
 const healthStatusSchema = z.enum(['ok', 'unavailable']);
 
