@@ -208,7 +208,7 @@ describe('conversas', () => {
 describe('índice de busca', () => {
   it('acha sem acento, por prefixo, remetente e anexo', async () => {
     const id = await receive(mail({ subject: 'Reuniao', body: 'Revisão do contrato' }));
-    for (const term of ['revisao', 'contr*', 'subject:reunião', 'people:joao']) {
+    for (const term of ['revisao', 'contr*', 'subject:reunião', 'sender:joao']) {
       expect(await search(term)).toEqual([id]);
     }
     expect(await search('ausente')).toEqual([]);

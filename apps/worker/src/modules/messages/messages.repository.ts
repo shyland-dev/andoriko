@@ -12,11 +12,12 @@ import {
 } from '../../db/schema';
 import type { ReadMessage } from './read-message';
 
-/** Fora do `schema.ts` porque o Drizzle não gera tabela virtual: ela nasce na migration 0007. */
+/** Fora do `schema.ts` porque o Drizzle não gera tabela virtual: ela nasce na migration 0009. */
 const messageSearch = sqliteTable('message_search', {
   rowid: integer('rowid'),
   subject: text('subject'),
-  people: text('people'),
+  sender: text('sender'),
+  recipients: text('recipients'),
   body: text('body'),
   files: text('files'),
 });
@@ -91,9 +92,13 @@ export async function insertMessage(
   const { id, mailboxId, threadId } = message;
   const recipients = content?.recipients ?? [];
   const files = content?.attachments ?? [];
-  const people = [content?.from, ...recipients].flatMap((person) =>
-    person ? [person.name, person.address] : [],
-  );
+  const namesOf = (people: { name: string; address: string }[]) =>
+    people.map(({ name, address }) => `${name} ${address}`).join(' ');
+  const senders = [
+    ...(content ? [content.from] : []),
+    ...recipients.filter(({ kind }) => kind === 'reply_to'),
+  ];
+  const receivers = recipients.filter(({ kind }) => kind !== 'reply_to');
   await db.batch([
     db.insert(messages).values({
       ...message,
@@ -138,7 +143,7 @@ export async function insertMessage(
       FROM ${valuesOf(files.map(({ content: file, ...rest }) => ({ ...rest, size: sizeOf(file) })))}
     `),
     db.insert(messageSearch).select(sql`
-      SELECT seq, subject, ${people.join(' ')}, text, ${files.map(({ fileName }) => fileName).join(' ')}
+      SELECT seq, subject, ${namesOf(senders)}, ${namesOf(receivers)}, text, ${files.map(({ fileName }) => fileName).join(' ')}
       FROM ${messages} WHERE id = ${id}
     `),
     db.update(inboundDeliveries).set({ status: 'processed' }).where(eq(inboundDeliveries.id, id)),
