@@ -30,3 +30,6 @@ coverage/
 # Playwright
 test-results/
 playwright-report/
+
+# configuração local das provas, com ids da conta
+wrangler.local.jsonc

@@ -1,0 +1,22 @@
+{
+  // Prova descartável da F0. O database_id real entra só na hora de publicar e não é commitado.
+  "name": "andoriko-f0-recebimento",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Só é aceito no Workers Paid: serve também para confirmar o plano.
+  "limits": { "cpu_ms": 30000 },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "andoriko-f0",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+    },
+  ],
+  "r2_buckets": [{ "binding": "RAW", "bucket_name": "andoriko-f0-raw" }],
+  "queues": {
+    "producers": [{ "binding": "INBOUND", "queue": "andoriko-f0-inbound" }],
+    "consumers": [{ "queue": "andoriko-f0-inbound", "max_batch_size": 1, "max_retries": 2 }],
+  },
+}
