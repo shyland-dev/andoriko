@@ -100,6 +100,13 @@ SPF, DKIM e DMARC vêm do primeiro `Authentication-Results`, e só se ele for do
 
 Leitura com erro nunca descarta: a mensagem aparece com o aviso e o original para baixar.
 
+### Lista e ações
+
+- A lista pagina por hora de recebimento e id, nunca por número de página: mensagem nova não repete nem pula linhas.
+- Cada caixa entrega só as suas mais recentes, e a caixa unificada junta esses resultados. Abrir a lista não lê a caixa inteira.
+- Uma ação altera até 5 mil mensagens por pedido e devolve o que precisa para desfazer.
+- Anexo e original sempre baixam, com tipo seguro, e nunca abrem como página no endereço do Andoriko.
+
 ## Envio
 
 | Estado      | Significado                                                              |

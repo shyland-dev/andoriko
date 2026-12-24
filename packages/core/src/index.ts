@@ -4,4 +4,5 @@ export { clientNetwork } from './client-network';
 export { describeDevice, type Device } from './describe-device';
 export { parseMessageIds } from './message-ids';
 export { cleanFileName, clip, createSnippet, htmlToText } from './message-text';
+export { isRiskyFile } from './risky-file';
 export { createUuidV7 } from './uuid-v7';

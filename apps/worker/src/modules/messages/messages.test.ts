@@ -1,60 +1,15 @@
-import type { MessageId } from '@andoriko/contracts';
-import { createMessageBatch, createScheduledController } from 'cloudflare:test';
+import { createScheduledController } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { resetDatabase } from '../../../test/api';
+import { mail, process, receive, store } from '../../../test/mail';
 import worker from '../../index';
 import { newId } from '../../ids';
 import { rawKeyOf, type InboundJob } from '../inbound/inbound.service';
 import { attachmentKeyOf, htmlKeyOf } from './message-files';
 
 const HOUR = 3_600_000;
-
-interface Fields {
-  id?: string;
-  refs?: string;
-  subject?: string;
-  body?: string;
-  extra?: string[];
-}
-
-const mail = ({ id, refs, subject = 'Teste', body = 'Olá', extra = [] }: Fields = {}) =>
-  [
-    'From: =?utf-8?q?Jo=C3=A3o?= <Joao@example.org>',
-    'To: contato@example.com, B <b@example.com>',
-    `Subject: ${subject}`,
-    'Date: Thu, 24 Dec 2026 12:00:00 -0300',
-    ...(id ? [`Message-ID: <${id}>`] : []),
-    ...(refs ? [`References: ${refs}`] : []),
-    ...extra,
-    ...(extra.some((line) => line.startsWith('Content-Type'))
-      ? []
-      : ['Content-Type: text/plain; charset=utf-8']),
-    '',
-    body,
-  ].join('\r\n');
-
-/** Guarda o original como o `email()` faz, sem avisar a fila. */
-async function store(raw: string | Uint8Array, recipient = 'contato@example.com', id = newId()) {
-  await env.RAW.put(rawKeyOf(id), raw, {
-    customMetadata: { recipient, receivedAt: Date.now().toString() },
-  });
-  return id;
-}
-
-async function process(deliveryId: string) {
-  const batch = createMessageBatch('andoriko-inbound', [
-    { id: 'aviso', timestamp: new Date(), attempts: 1, body: { deliveryId } },
-  ]);
-  await worker.queue(batch, env);
-}
-
-async function receive(raw: string | Uint8Array, recipient?: string) {
-  const id = await store(raw, recipient);
-  await process(id);
-  return id as MessageId;
-}
 
 const rows = async (query: string, ...values: unknown[]) =>
   (

@@ -14,8 +14,48 @@ import './zod-config';
 
 export { apiErrorSchema, type ApiError } from './api-error';
 export { healthSchema, type Health } from './health';
-export { mailboxIdSchema, type MailboxId } from './mailbox';
-export { messageIdSchema, threadIdSchema, type MessageId, type ThreadId } from './message';
+export {
+  mailboxIdSchema,
+  mailboxListSchema,
+  mailboxSchema,
+  type Mailbox,
+  type MailboxId,
+  type MailboxList,
+} from './mailbox';
+export {
+  MAX_CHANGED_MESSAGES,
+  attachmentSchema,
+  folderSchema,
+  mailViewSchema,
+  messageBodySchema,
+  messageChangeRequestSchema,
+  messageChangeResultSchema,
+  messageChangeSchema,
+  messageCursorSchema,
+  messageIdSchema,
+  messageListQuerySchema,
+  messagePageSchema,
+  messageRowSchema,
+  messageSchema,
+  messageTargetSchema,
+  threadIdSchema,
+  threadSchema,
+  type Attachment,
+  type Folder,
+  type MailView,
+  type Message,
+  type MessageBody,
+  type MessageChange,
+  type MessageChangeRequest,
+  type MessageChangeResult,
+  type MessageId,
+  type MessageListQuery,
+  type MessagePage,
+  type MessageRow,
+  type MessageTarget,
+  type Thread,
+  type ThreadId,
+} from './message';
 export {
   accountOpenedSchema,
   recoveryCodesSchema,

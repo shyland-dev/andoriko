@@ -5,6 +5,7 @@ import {
   clip,
   createSnippet,
   htmlToText,
+  isRiskyFile,
   parseAuthentication,
   parseMessageIds,
 } from './index';
@@ -91,4 +92,16 @@ describe('parseAuthentication', () => {
       });
     },
   );
+});
+
+it.each([
+  ['nota.pdf', false],
+  ['foto.JPG', false],
+  ['sem-extensao', false],
+  ['nota.pdf.exe', true],
+  ['MACRO.XLSM', true],
+  ['pagina.html', true],
+  ['script.js. .', true],
+])('isRiskyFile("%s") é %s', (name, expected) => {
+  expect(isRiskyFile(name)).toBe(expected);
 });

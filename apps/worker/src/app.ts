@@ -9,6 +9,8 @@ import { recoveryRoutes, sessionRoutes, setupRoutes } from './modules/auth/auth.
 import { passkeyRoutes, passkeySessionRoutes } from './modules/auth/passkey.routes';
 import { securityRoutes } from './modules/auth/security.routes';
 import { healthRoutes } from './modules/health/health.routes';
+import { mailboxRoutes } from './modules/mailboxes/mailboxes.routes';
+import { messageRoutes, threadRoutes } from './modules/messages/messages.routes';
 
 export interface AppEnv {
   Bindings: Env;
@@ -29,10 +31,13 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/account/passkeys', passkeyRoutes);
   app.route('/api/account', securityRoutes);
   app.route('/api/health', healthRoutes);
+  app.route('/api/mailboxes', mailboxRoutes);
+  app.route('/api/messages', messageRoutes);
   app.route('/api/recovery', recoveryRoutes);
   app.route('/api/session', sessionRoutes);
   app.route('/api/session/passkey', passkeySessionRoutes);
   app.route('/api/setup', setupRoutes);
+  app.route('/api/threads', threadRoutes);
 
   app.notFound(handleNotFound);
   app.onError(handleError);

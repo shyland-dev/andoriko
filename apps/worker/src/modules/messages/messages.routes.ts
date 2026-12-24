@@ -1,0 +1,116 @@
+import {
+  messageChangeRequestSchema,
+  messageIdSchema,
+  messageListQuerySchema,
+  threadIdSchema,
+  type MessageBody,
+} from '@andoriko/contracts';
+import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import type * as z from 'zod';
+
+import { HttpError } from '../../http/errors';
+import { readJson } from '../../http/json';
+import { requireUser, type UserEnv } from '../auth/require-user';
+import { rawKeyOf } from '../inbound/inbound.service';
+import { changeMessages } from './message-change.repository';
+import {
+  canReadMessage,
+  findAttachment,
+  findMessageText,
+  findThread,
+} from './message-detail.repository';
+import { attachmentKeyOf, htmlKeyOf } from './message-files';
+import { listMessages } from './message-list.repository';
+
+/** Acima disso, a interface travaria ao montar a mensagem. O original continua disponível. */
+const MAX_HTML = 2 * 1024 * 1024;
+/** Imagens que o navegador mostra sem executar nada. SVG fica de fora: pode ter script. */
+const SAFE_IMAGES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif'];
+
+/** Até 5 mil ids por pedido. */
+const changeBody = bodyLimit({
+  maxSize: 256 * 1024,
+  onError: () => {
+    throw new HttpError(413, 'request_too_large', 'Dados grandes demais');
+  },
+});
+
+/** Igual para o que não existe e para o que é de outra pessoa, para não revelar a diferença. */
+const notFound = () => new HttpError(404, 'not_found', 'Mensagem não encontrada');
+
+function parseId<T extends z.ZodType>(schema: T, value: string): z.output<T> {
+  const result = schema.safeParse(value);
+  if (!result.success) throw notFound();
+  return result.data;
+}
+
+/** O arquivo vem de fora: sempre baixa, e nunca abre como página no endereço do Andoriko. */
+async function download(
+  context: Context<UserEnv>,
+  key: string,
+  { fileName, contentType }: { fileName: string; contentType: string },
+): Promise<Response> {
+  const object = await context.env.RAW.get(key);
+  if (object === null) throw notFound();
+  const name = encodeURIComponent(fileName).replace(
+    /['()*]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return context.body(object.body, 200, {
+    'Content-Type': contentType,
+    'Content-Length': object.size.toString(),
+    'Content-Disposition': `attachment; filename*=UTF-8''${name}`,
+    'Content-Security-Policy': "default-src 'none'; sandbox",
+    'X-Content-Type-Options': 'nosniff',
+  });
+}
+
+export const messageRoutes = new Hono<UserEnv>()
+  .use(requireUser)
+  .get('/', async (context) => {
+    const query = messageListQuerySchema.safeParse(context.req.query());
+    if (!query.success) throw new HttpError(400, 'invalid_request', 'Dados inválidos');
+    return context.json(await listMessages(context.env.DB, context.get('user').id, query.data));
+  })
+  .post('/changes', changeBody, async (context) => {
+    const request = await readJson(context, messageChangeRequestSchema);
+    return context.json(await changeMessages(context.env.DB, context.get('user').id, request));
+  })
+  .get('/:id/body', async (context) => {
+    const id = parseId(messageIdSchema, context.req.param('id'));
+    const message = await findMessageText(context.env.DB, context.get('user').id, id);
+    if (message === undefined) throw notFound();
+    const stored = message.hasHtml ? await context.env.RAW.get(htmlKeyOf(id)) : null;
+    const fits = stored !== null && stored.size <= MAX_HTML;
+    if (stored !== null && !fits) await stored.body.cancel();
+    return context.json({
+      text: message.text,
+      html: fits ? await stored.text() : null,
+      isTruncated: message.isTruncated || (message.hasHtml && !fits),
+    } satisfies MessageBody);
+  })
+  .get('/:id/attachments/:position{\\d{1,4}}', async (context) => {
+    const id = parseId(messageIdSchema, context.req.param('id'));
+    const position = Number(context.req.param('position'));
+    const file = await findAttachment(context.env.DB, context.get('user').id, id, position);
+    if (file === undefined) throw notFound();
+    const contentType = SAFE_IMAGES.includes(file.contentType)
+      ? file.contentType
+      : 'application/octet-stream';
+    const fileName = file.fileName || `attachment-${(position + 1).toString()}`;
+    return download(context, attachmentKeyOf(id, position), { fileName, contentType });
+  })
+  .get('/:id/original', async (context) => {
+    const id = parseId(messageIdSchema, context.req.param('id'));
+    if (!(await canReadMessage(context.env.DB, context.get('user').id, id))) throw notFound();
+    const file = { fileName: `${id}.eml`, contentType: 'message/rfc822' };
+    return download(context, rawKeyOf(id), file);
+  });
+
+export const threadRoutes = new Hono<UserEnv>().use(requireUser).get('/:id', async (context) => {
+  const id = parseId(threadIdSchema, context.req.param('id'));
+  const thread = await findThread(context.env.DB, context.get('user').id, id);
+  if (thread === undefined) throw notFound();
+  return context.json(thread);
+});
