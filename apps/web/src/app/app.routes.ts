@@ -12,6 +12,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/home/home').then((module) => module.Home),
   },
   {
+    path: 'settings/account',
+    title: 'account' satisfies PageKey,
+    canActivate: [requireStatus('signed_in')],
+    loadComponent: () => import('./pages/account/account').then((module) => module.Account),
+  },
+  {
     path: 'settings/appearance',
     title: 'appearance' satisfies PageKey,
     canActivate: [requireStatus('signed_in')],

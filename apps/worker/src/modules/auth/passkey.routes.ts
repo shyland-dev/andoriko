@@ -7,25 +7,20 @@ import {
 import { Hono } from 'hono';
 
 import type { AppEnv } from '../../app';
-import type { Config } from '../../config';
 import { HttpError } from '../../http/errors';
 import { readJson, smallBody } from '../../http/json';
-import { clientAddress, rejectTooManyAttempts } from './attempts-response';
 import { SESSION_LIFETIME } from './auth.service';
 import { deletePasskey, listPasskeys } from './passkey.repository';
 import {
   beginPasskeyRegistration,
   beginPasskeySignIn,
   registerPasskey,
+  relyingParty,
   signInWithPasskey,
-  type RelyingParty,
 } from './passkey.service';
-import { requireRecentSignIn, requireUser, type UserEnv } from './require-user';
+import { requireConfirmedIdentity, requireUser, type UserEnv } from './require-user';
+import { clientOf, rejectTooManyAttempts } from './responses';
 import { writeSessionCookie } from './session-cookie';
-
-function relyingParty(database: D1Database, { appUrl }: Config): RelyingParty {
-  return { database, appUrl };
-}
 
 /** Passkeys da própria conta. */
 export const passkeyRoutes = new Hono<UserEnv>()
@@ -34,7 +29,7 @@ export const passkeyRoutes = new Hono<UserEnv>()
     const passkeys = await listPasskeys(context.env.DB, context.get('user').id);
     return context.json({ passkeys } satisfies PasskeyList);
   })
-  .post('/options', requireRecentSignIn, async (context) =>
+  .post('/options', requireConfirmedIdentity, async (context) =>
     context.json(
       await beginPasskeyRegistration(
         relyingParty(context.env.DB, context.get('config')),
@@ -42,7 +37,7 @@ export const passkeyRoutes = new Hono<UserEnv>()
       ),
     ),
   )
-  .post('/', requireRecentSignIn, smallBody, async (context) => {
+  .post('/', requireConfirmedIdentity, smallBody, async (context) => {
     const request = await readJson(context, passkeyRegistrationSchema);
     const outcome = await registerPasskey(
       relyingParty(context.env.DB, context.get('config')),
@@ -58,7 +53,7 @@ export const passkeyRoutes = new Hono<UserEnv>()
         throw new HttpError(409, 'passkey_exists', 'Passkey já cadastrada');
     }
   })
-  .delete('/:id', requireRecentSignIn, async (context) => {
+  .delete('/:id', requireConfirmedIdentity, async (context) => {
     const { id } = context.req.param();
     if (!(await deletePasskey(context.env.DB, context.get('user').id, id))) {
       throw new HttpError(404, 'not_found', 'Passkey não encontrada');
@@ -71,7 +66,7 @@ export const passkeySessionRoutes = new Hono<AppEnv>()
   .post('/options', async (context) => {
     const result = await beginPasskeySignIn(
       relyingParty(context.env.DB, context.get('config')),
-      clientAddress(context),
+      clientOf(context).address,
     );
     if (result.outcome === 'too_many_attempts') return rejectTooManyAttempts(context, result);
     return context.json(result.options);
@@ -81,6 +76,7 @@ export const passkeySessionRoutes = new Hono<AppEnv>()
     const result = await signInWithPasskey(
       relyingParty(context.env.DB, context.get('config')),
       request,
+      clientOf(context),
     );
     if (result.outcome === 'invalid_passkey') {
       throw new HttpError(401, 'invalid_passkey', 'Passkey inválida ou expirada');

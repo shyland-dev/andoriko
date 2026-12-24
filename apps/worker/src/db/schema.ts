@@ -31,6 +31,11 @@ export const sessions = sqliteTable(
     tokenHash: text('token_hash').notNull().unique(),
     createdAt: integer('created_at').notNull(),
     expiresAt: integer('expires_at').notNull(),
+    /** Última vez que a pessoa provou quem é: ao entrar ou ao confirmar a identidade. */
+    verifiedAt: integer('verified_at').notNull().default(0),
+    lastSeenAt: integer('last_seen_at').notNull().default(0),
+    browser: text('browser'),
+    system: text('system'),
   },
   (table) => [index('sessions_user_id_idx').on(table.userId)],
 );

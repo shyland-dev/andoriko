@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { passkeyRegistrationSchema, type Passkey } from '@andoriko/contracts';
@@ -8,11 +15,15 @@ import {
   DialogService,
   FormFieldComponent,
   InputComponent,
+  ListComponent,
+  ListItemComponent,
   SkeletonComponent,
 } from '@shyland-dev/ui';
 
+import { readyToSend } from '../forms/ready-to-send';
 import { injectRequest } from '../forms/request';
 import { matchesSchema } from '../forms/schema-validator';
+import { SettingsSection } from '../forms/settings-section';
 import { I18n } from '../i18n/i18n';
 import { PasskeyApi } from './passkey-api';
 import { PasskeyDevice } from './passkey-device';
@@ -25,16 +36,19 @@ import { PasskeyDevice } from './passkey-device';
     ButtonComponent,
     FormFieldComponent,
     InputComponent,
+    ListComponent,
+    ListItemComponent,
     ReactiveFormsModule,
+    SettingsSection,
     SkeletonComponent,
   ],
   templateUrl: './passkeys.html',
-  styleUrl: './passkeys.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Passkeys {
   private readonly api = inject(PasskeyApi);
   private readonly dialog = inject(DialogService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly i18n = inject(I18n);
   private readonly dateFormat = computed(
     () => new Intl.DateTimeFormat(this.i18n.locale(), { dateStyle: 'medium' }),
@@ -64,9 +78,7 @@ export class Passkeys {
   }
 
   protected async add(): Promise<void> {
-    if (this.request.sending()) return;
-    this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    if (this.request.sending() || !readyToSend(this.form, this.host)) return;
     const { name } = this.form.getRawValue();
     const result = await this.request.run(() => this.api.add(name));
     if (!result.ok) return;

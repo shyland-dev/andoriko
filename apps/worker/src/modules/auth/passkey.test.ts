@@ -14,7 +14,7 @@ import {
 } from '../../../test/api';
 import { TestAuthenticator, type DeviceOptions } from '../../../test/authenticator';
 import { ATTEMPT_POLICIES } from './auth.service';
-import { RECENT_SIGN_IN } from './require-user';
+import { CONFIRMATION_LIFETIME } from './require-user';
 
 const ACCOUNT = '/api/account/passkeys';
 const SESSION = '/api/session/passkey';
@@ -187,10 +187,10 @@ describe('remoção e acesso', () => {
     expect(await errorCode(await call(method, path))).toBe('not_signed_in');
   });
 
-  it.each(routes.slice(1))('%s %s exige ter entrado há pouco', async (method, path) => {
-    await env.DB.prepare('UPDATE sessions SET created_at = created_at - ?')
-      .bind(RECENT_SIGN_IN + 1000)
+  it.each(routes.slice(1))('%s %s exige identidade confirmada há pouco', async (method, path) => {
+    await env.DB.prepare('UPDATE sessions SET verified_at = verified_at - ?')
+      .bind(CONFIRMATION_LIFETIME + 1000)
       .run();
-    expect(await errorCode(await call(method, path, { cookie }))).toBe('recent_sign_in_required');
+    expect(await errorCode(await call(method, path, { cookie }))).toBe('confirmation_required');
   });
 });

@@ -6,7 +6,7 @@ import {
   type SignInRequest,
   type User,
 } from '@andoriko/contracts';
-import { clientNetwork } from '@andoriko/core';
+import { clientNetwork, describeDevice } from '@andoriko/core';
 
 import { newId } from '../../ids';
 import {
@@ -19,7 +19,8 @@ import {
   insertFirstUser,
   insertSession,
   resetAccess,
-  type ActiveSession,
+  touchSession,
+  type StoredSession,
 } from './auth.repository';
 import { hashPassword, verifyAgainstNobody, verifyPassword } from './password';
 import { checkSecondFactor, type SecretStore } from './second-factor.service';
@@ -28,6 +29,8 @@ import { createRecoveryKey, createSessionToken, hashSecret } from './secrets';
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 export const SESSION_LIFETIME = 30 * DAY;
+/** O último uso é gravado no máximo uma vez neste intervalo, para não escrever a cada pedido. */
+export const LAST_SEEN_INTERVAL = 60 * MINUTE;
 
 /** O segundo fator tem prazo maior: são só 6 dígitos, e quem chega nele já sabe a senha. */
 export const ATTEMPT_POLICIES = {
@@ -41,6 +44,12 @@ export const ATTEMPT_POLICIES = {
 } as const;
 
 type AttemptScope = keyof typeof ATTEMPT_POLICIES;
+
+/** De onde veio o pedido. */
+export interface Client {
+  address: string;
+  userAgent: string;
+}
 
 export interface TooManyAttempts {
   outcome: 'too_many_attempts';
@@ -61,12 +70,13 @@ export interface AccountOpened extends SignedIn {
 export type SetupResult =
   AccountOpened | TooManyAttempts | { outcome: 'invalid_code' } | { outcome: 'closed' };
 
-export type SignInResult =
-  | SignedIn
+export type IdentityFailure =
   | TooManyAttempts
   | { outcome: 'invalid_credentials' }
   | { outcome: 'second_factor_required' }
   | { outcome: 'invalid_second_factor' };
+
+export type SignInResult = SignedIn | IdentityFailure;
 
 export type RecoveryResult = AccountOpened | TooManyAttempts | { outcome: 'invalid_recovery_key' };
 
@@ -97,7 +107,11 @@ export function registerNetworkAttempt(
   return registerAttempt(database, scope, clientNetwork(address));
 }
 
-export async function startSession(database: D1Database, user: User): Promise<SignedIn> {
+export async function startSession(
+  database: D1Database,
+  user: User,
+  client: Client,
+): Promise<SignedIn> {
   const token = createSessionToken();
   const now = Date.now();
   await insertSession(database, {
@@ -106,6 +120,9 @@ export async function startSession(database: D1Database, user: User): Promise<Si
     tokenHash: hashSecret(token),
     createdAt: now,
     expiresAt: now + SESSION_LIFETIME,
+    verifiedAt: now,
+    lastSeenAt: now,
+    ...describeDevice(client.userAgent),
   });
   return { outcome: 'signed_in', user, token };
 }
@@ -113,9 +130,14 @@ export async function startSession(database: D1Database, user: User): Promise<Si
 export async function findActiveSession(
   database: D1Database,
   token: string | undefined,
-): Promise<ActiveSession | undefined> {
+): Promise<StoredSession | undefined> {
   if (token === undefined) return undefined;
-  return findSession(database, hashSecret(token), Date.now());
+  const now = Date.now();
+  const session = await findSession(database, hashSecret(token), now);
+  if (session !== undefined && now - session.lastSeenAt > LAST_SEEN_INTERVAL) {
+    await touchSession(database, session.id, now);
+  }
+  return session;
 }
 
 export async function getSessionState(
@@ -131,9 +153,9 @@ export async function setUpOwner(
   database: D1Database,
   request: SetupRequest,
   expectedCode: string | undefined,
-  address: string,
+  client: Client,
 ): Promise<SetupResult> {
-  const blocked = await registerNetworkAttempt(database, 'setup', address);
+  const blocked = await registerNetworkAttempt(database, 'setup', client.address);
   if (blocked) return blocked;
   if (await hasUsers(database)) return { outcome: 'closed' };
   if (expectedCode === undefined) {
@@ -156,14 +178,15 @@ export async function setUpOwner(
     createdAt: Date.now(),
   });
   if (!created) return { outcome: 'closed' };
-  return { ...(await startSession(database, user)), recoveryKey };
+  return { ...(await startSession(database, user, client)), recoveryKey };
 }
 
-export async function signIn(
+/** Confere senha e segundo fator, com limite de tentativas. */
+export async function verifyIdentity(
   store: SecretStore,
   request: SignInRequest,
   address: string,
-): Promise<SignInResult> {
+): Promise<IdentityFailure | { outcome: 'verified'; user: User }> {
   const { database } = store;
   // A rede vem primeiro: uma rede já bloqueada não consegue gastar as tentativas da conta.
   const blocked =
@@ -187,17 +210,27 @@ export async function signIn(
   if (check === 'invalid') return { outcome: 'invalid_second_factor' };
 
   await clearAttempts(database, [`account:${request.email}`, `second-factor:${user.id}`]);
-  return startSession(database, user);
+  return { outcome: 'verified', user };
+}
+
+export async function signIn(
+  store: SecretStore,
+  request: SignInRequest,
+  client: Client,
+): Promise<SignInResult> {
+  const result = await verifyIdentity(store, request, client.address);
+  if (result.outcome !== 'verified') return result;
+  return startSession(store.database, result.user, client);
 }
 
 /** Entra só com a chave de recuperação. A chave usada deixa de valer e uma nova é criada. */
 export async function recoverAccount(
   database: D1Database,
   request: RecoveryRequest,
-  address: string,
+  client: Client,
 ): Promise<RecoveryResult> {
   const blocked =
-    (await registerNetworkAttempt(database, 'network', address)) ??
+    (await registerNetworkAttempt(database, 'network', client.address)) ??
     (await registerAttempt(database, 'recovery', request.email));
   if (blocked) return blocked;
 
@@ -216,7 +249,7 @@ export async function recoverAccount(
     `recovery:${request.email}`,
     `second-factor:${found.user.id}`,
   ]);
-  return { ...(await startSession(database, found.user)), recoveryKey };
+  return { ...(await startSession(database, found.user, client)), recoveryKey };
 }
 
 export async function signOut(database: D1Database, token: string): Promise<void> {

@@ -1,9 +1,8 @@
-<section class="shy-stack section">
-  <h2 class="shy-h4">{{ messages().passkeys.title }}</h2>
-  <p class="text">{{ messages().passkeys.description }}</p>
-  @if (request.error(); as text) {
-    <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
-  }
+<app-settings-section
+  [heading]="messages().passkeys.title"
+  [description]="messages().passkeys.description"
+  [error]="request.error()"
+>
   @if (passkeys.error()) {
     <shy-alert intent="danger">
       {{ messages().requestErrors.unknown }}
@@ -21,15 +20,14 @@
     </shy-alert>
   } @else if (passkeys.value(); as items) {
     @if (items.length > 0) {
-      <ul class="list">
+      <shy-list [attr.aria-label]="messages().passkeys.title">
         @for (passkey of items; track passkey.id) {
-          <li class="item">
-            <div class="details">
-              <p class="name">{{ passkey.name }}</p>
-              <p class="text">{{ describe(passkey) }}</p>
-            </div>
+          <shy-list-item>
+            {{ passkey.name }}
+            <span slot="secondary">{{ describe(passkey) }}</span>
             <button
               shyButton
+              slot="end"
               type="button"
               size="sm"
               variant="outline"
@@ -40,17 +38,17 @@
             >
               {{ messages().passkeys.remove }}
             </button>
-          </li>
+          </shy-list-item>
         }
-      </ul>
+      </shy-list>
     }
   } @else {
     <shy-skeleton [lines]="2" />
   }
   @if (!supported) {
-    <p class="text">{{ messages().passkeys.unsupported }}</p>
+    <shy-alert intent="info">{{ messages().passkeys.unsupported }}</shy-alert>
   } @else if (adding()) {
-    <form class="shy-stack form" [formGroup]="form" (ngSubmit)="add()">
+    <form class="shy-stack" [formGroup]="form" (ngSubmit)="add()">
       <shy-form-field
         [label]="messages().passkeys.name"
         [hint]="messages().passkeys.nameHint"
@@ -81,4 +79,4 @@
       </button>
     </div>
   }
-</section>
+</app-settings-section>

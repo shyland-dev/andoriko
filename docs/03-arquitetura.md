@@ -165,7 +165,8 @@ Fontes: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [
 - **Segundo fator:** TOTP opcional, com o segredo cifrado (AES-GCM) pela `ENCRYPTION_KEY` e 10 códigos de recuperação. Código do aplicativo e de recuperação valem uma vez. São 20 tentativas por dia, porque são só 6 dígitos.
 - **Chave de recuperação:** mostrada uma vez ao criar a conta. Com ela e o e-mail, a pessoa define outra senha; o segundo fator é removido, todas as sessões terminam e a chave é trocada.
 - **Ações sensíveis:** mudar a segurança da conta exige ter entrado há menos de 15 minutos.
-- **Sessão:** cookie `HttpOnly`, `Secure` e `SameSite`, com checagem de origem em toda escrita. Dura 30 dias. No banco, só o hash.
+- **Sessão:** cookie `HttpOnly`, `Secure` e `SameSite`, com checagem de origem em toda escrita. Dura 30 dias. No banco, só o hash. A sessão é lida a cada requisição, então encerrar vale na hora. Guarda navegador, sistema e último uso (gravado no máximo uma vez por hora), sem endereço IP.
+- **Confirmação de identidade:** mudar o acesso à conta (e-mail, senha, passkey, TOTP, códigos e chave) exige ter provado quem é nos últimos 15 minutos. Passado o prazo, a interface pede senha, com TOTP se ativo, ou passkey, e repete a ação. Vale só para a sessão que confirmou.
 - **Autorização:** toda leitura ou escrita de mensagem passa por uma única função de acesso, com teste negativo para cada rota.
 - **Links de redefinição:** montados com a URL configurada, nunca com o cabeçalho `Host`.
 - **Requisições de saída:** só HTTPS e host público, com limite de tamanho, tempo e redirecionamentos.

@@ -3,12 +3,15 @@ import { computed, DOCUMENT, inject, Injectable, InjectionToken, signal } from '
 import {
   accountOpenedSchema,
   sessionStateSchema,
+  userSchema,
   type AccountOpened,
   type PasskeySignIn,
+  type Profile,
   type RecoveryRequest,
   type SessionState,
   type SetupRequest,
   type SignInRequest,
+  type User,
 } from '@andoriko/contracts';
 import { firstValueFrom } from 'rxjs';
 
@@ -66,6 +69,13 @@ export class Session {
 
   async signInWithPasskey(request: PasskeySignIn): Promise<void> {
     this.update(await firstValueFrom(this.http.post<unknown>('/api/session/passkey', request)));
+  }
+
+  async saveProfile(profile: Profile): Promise<User> {
+    const body = await firstValueFrom(this.http.put<unknown>('/api/account/profile', profile));
+    const user = userSchema.parse(body);
+    this.state.set({ status: 'signed_in', user });
+    return user;
   }
 
   /** Só encerra no servidor. Quem chama recarrega a página em seguida. */

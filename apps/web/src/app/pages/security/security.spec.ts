@@ -2,12 +2,17 @@ import { TestBed } from '@angular/core/testing';
 import type { Passkey, SecurityState } from '@andoriko/contracts';
 import { DialogService } from '@shyland-dev/ui';
 
+import { Identity } from '../../account/identity';
 import { PasskeyDevice } from '../../security/passkey-device';
 import { openApp, SIGNED_IN, type OpenedApp } from '../../../testing/open-app';
 
 const OFF: SecurityState = { totpEnabled: false, recoveryCodesLeft: 0, hasRecoveryKey: true };
 const ON: SecurityState = { totpEnabled: true, recoveryCodesLeft: 10, hasRecoveryKey: true };
 
+const CONFIRMATION_REQUIRED = [
+  { error: { code: 'confirmation_required', message: 'x' } },
+  { status: 403, statusText: 'Forbidden' },
+] as const;
 const NOTEBOOK: Passkey = { id: 'abc', name: 'Notebook', createdAt: 0, lastUsedAt: null };
 
 async function answerPasskeys({ http, settle }: OpenedApp, passkeys: Passkey[]): Promise<void> {
@@ -101,7 +106,9 @@ describe('Security', () => {
     expect(saved.request.body).toEqual({ name: 'Notebook', credential });
     saved.flush(null, { status: 204, statusText: 'No Content' });
     await answerPasskeys(app, [NOTEBOOK]);
-    expect(element.querySelector('app-passkeys li')?.textContent).toContain('Ainda não usada.');
+    expect(element.querySelector('app-passkeys shy-list-item')?.textContent).toContain(
+      'Ainda não usada.',
+    );
   });
 
   it('avisa quando a pessoa cancela no dispositivo', async () => {
@@ -126,19 +133,41 @@ describe('Security', () => {
     expect(removed.request.method).toBe('DELETE');
     removed.flush(null, { status: 204, statusText: 'No Content' });
     await answerPasskeys(app, []);
-    expect(app.element.querySelector('app-passkeys li')).toBeNull();
+    expect(app.element.querySelector('app-passkeys shy-list-item')).toBeNull();
   });
 
-  it('explica quando é preciso entrar de novo', async () => {
+  it('confirma a identidade e repete a ação sozinha', async () => {
+    const { click, http, settle } = await open(OFF);
+    const confirm = vi.spyOn(TestBed.inject(Identity), 'confirm').mockResolvedValue(true);
+    click('Ativar');
+    http.expectOne('/api/account/totp').flush(...CONFIRMATION_REQUIRED);
+    const repeated = await vi.waitFor(() => http.expectOne('/api/account/totp'));
+    expect(confirm).toHaveBeenCalledOnce();
+    repeated.flush({ secret: 'SEGREDO', uri: 'otpauth://totp/x' });
+    await settle();
+    expect(document.body.textContent).not.toContain('Não foi possível concluir');
+  });
+
+  it('não repete nem mostra erro quando a pessoa desiste de confirmar', async () => {
     const { click, element, http, settle } = await open(OFF);
+    vi.spyOn(TestBed.inject(Identity), 'confirm').mockResolvedValue(false);
+    click('Ativar');
+    http.expectOne('/api/account/totp').flush(...CONFIRMATION_REQUIRED);
+    await settle();
+    http.expectNone('/api/account/totp');
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('volta para a entrada se a sessão foi encerrada em outro lugar', async () => {
+    const { click, http, reloadAt, settle } = await open(OFF);
     click('Ativar');
     http
       .expectOne('/api/account/totp')
       .flush(
-        { error: { code: 'recent_sign_in_required', message: 'x' } },
-        { status: 403, statusText: 'Forbidden' },
+        { error: { code: 'not_signed_in', message: 'x' } },
+        { status: 401, statusText: 'Unauthorized' },
       );
     await settle();
-    expect(element.querySelector('[role="alert"]')?.textContent).toContain('entre de novo');
+    expect(reloadAt).toHaveBeenCalledWith('/login');
   });
 });

@@ -28,6 +28,21 @@
       </li>
       <li>
         <a
+          #account="routerLinkActive"
+          shyButton
+          block
+          class="link"
+          intent="neutral"
+          routerLink="/settings/account"
+          routerLinkActive
+          ariaCurrentWhenActive="page"
+          [variant]="account.isActive ? 'soft' : 'ghost'"
+        >
+          <shy-icon slot="start" name="person" />{{ messages().account.title }}
+        </a>
+      </li>
+      <li>
+        <a
           #appearance="routerLinkActive"
           shyButton
           block

@@ -39,9 +39,18 @@ export class PasskeyApi {
   }
 
   /** Pede ao dispositivo uma resposta para entrar. Quem chama envia para a sessão. */
-  async prepareSignIn(): Promise<PasskeySignIn> {
+  prepareSignIn(): Promise<PasskeySignIn> {
+    return this.prepare('/api/session/passkey/options');
+  }
+
+  /** O mesmo, para confirmar a identidade de quem já entrou. */
+  prepareConfirmation(): Promise<PasskeySignIn> {
+    return this.prepare('/api/account/confirmation/passkey/options');
+  }
+
+  private async prepare(path: string): Promise<PasskeySignIn> {
     const options = await firstValueFrom(
-      this.http.post<PublicKeyCredentialRequestOptionsJSON>('/api/session/passkey/options', null),
+      this.http.post<PublicKeyCredentialRequestOptionsJSON>(path, null),
     );
     return { credential: await this.device.use(options) };
   }
