@@ -1,0 +1,86 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import type { SessionState } from '@andoriko/contracts';
+
+import { App } from '../app/app';
+import { appConfig } from '../app/app.config';
+import { I18n } from '../app/i18n/i18n';
+import { RELOAD_AT } from '../app/session/session';
+
+export const SIGNED_IN: SessionState = {
+  status: 'signed_in',
+  user: {
+    id: '019b4d5e-0000-7000-8000-000000000001' as never,
+    name: 'Ana',
+    email: 'ana@example.com',
+  },
+};
+
+export interface OpenedApp {
+  element: HTMLElement;
+  http: HttpTestingController;
+  router: Router;
+  reloadAt: ReturnType<typeof vi.fn>;
+  /** Espera as promessas e atualiza a tela. */
+  settle: () => Promise<void>;
+  type: (selector: string, value: string) => void;
+  submit: () => void;
+}
+
+/** Abre o app inteiro em um endereço, com a resposta de `GET /api/session` escolhida. */
+export async function openApp(url: string, session: SessionState | 'error'): Promise<OpenedApp> {
+  const reloadAt = vi.fn();
+  TestBed.configureTestingModule({
+    providers: [
+      ...appConfig.providers,
+      provideHttpClientTesting(),
+      { provide: RELOAD_AT, useValue: reloadAt },
+    ],
+  });
+  TestBed.inject(I18n).setLocale('pt-BR');
+  const http = TestBed.inject(HttpTestingController);
+  const router = TestBed.inject(Router);
+  const fixture = TestBed.createComponent(App);
+  const element = fixture.nativeElement as HTMLElement;
+
+  const nextTurn = () => new Promise((resolve) => setTimeout(resolve, 0));
+  // Avança até nada mais estar pendente: a rota carrega, a página abre e só então pede seus dados.
+  const settle = async () => {
+    for (let turn = 0; turn < 50; turn += 1) {
+      await nextTurn();
+      fixture.detectChanges();
+      http.match('/api/health').forEach((request) => {
+        request.flush({ status: 'ok', checks: { database: 'ok', storage: 'ok' } });
+      });
+      if (turn > 0 && fixture.isStable()) return;
+    }
+    throw new Error('A tela não terminou de carregar');
+  };
+
+  const navigation = router.navigateByUrl(url);
+  await nextTurn();
+  for (const request of http.match('/api/session')) {
+    if (session === 'error') request.flush('', { status: 500, statusText: 'Erro' });
+    else request.flush(session);
+  }
+  await navigation;
+  await settle();
+
+  return {
+    element,
+    http,
+    router,
+    reloadAt,
+    settle,
+    type: (selector, value) => {
+      const input = element.querySelector<HTMLInputElement>(selector);
+      if (input === null) throw new Error(`Campo não encontrado: ${selector}`);
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    },
+    submit: () => {
+      element.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+    },
+  };
+}

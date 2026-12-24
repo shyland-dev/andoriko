@@ -3,4 +3,5 @@ export interface Env {
   DB: D1Database;
   RAW: R2Bucket;
   APP_URL?: string;
+  SETUP_CODE?: string;
 }

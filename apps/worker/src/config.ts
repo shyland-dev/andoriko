@@ -1,3 +1,4 @@
+import { setupCodeSchema } from '@andoriko/contracts';
 import * as z from 'zod';
 
 import type { Env } from './env';
@@ -18,10 +19,13 @@ const configSchema = z.object({
     .string()
     .refine(isSecureOrLocal)
     .transform((value) => new URL(value).origin),
+  /** Só é usado enquanto não existe nenhuma conta. Pode ser removido depois. */
+  SETUP_CODE: setupCodeSchema.optional(),
 });
 
 export interface Config {
   appUrl: string;
+  setupCode: string | undefined;
 }
 
 /** Falha com o nome das variáveis inválidas, sem os valores, que podem ser segredos. */
@@ -31,5 +35,5 @@ export function loadConfig(env: Env): Config {
     const names = [...new Set(result.error.issues.map((issue) => issue.path.join('.')))];
     throw new Error(`Configuração inválida: ${names.join(', ')}`);
   }
-  return { appUrl: result.data.APP_URL };
+  return { appUrl: result.data.APP_URL, setupCode: result.data.SETUP_CODE };
 }

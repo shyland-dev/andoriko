@@ -1,27 +1,8 @@
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
 
-import { App } from './app';
-import { appConfig } from './app.config';
-import { I18n } from './i18n/i18n';
+import { openApp, SIGNED_IN } from '../testing/open-app';
 
-async function open(url: string): Promise<HTMLElement> {
-  TestBed.configureTestingModule({
-    providers: [...appConfig.providers, provideHttpClientTesting()],
-  });
-  TestBed.inject(I18n).setLocale('pt-BR');
-  const fixture = TestBed.createComponent(App);
-  await TestBed.inject(Router).navigateByUrl(url);
-  fixture.detectChanges();
-  TestBed.inject(HttpTestingController)
-    .match('/api/health')
-    .forEach((request) => {
-      request.flush({ status: 'ok', checks: { database: 'ok', storage: 'ok' } });
-    });
-  await fixture.whenStable();
-  return fixture.nativeElement as HTMLElement;
-}
+const open = async (url: string) => (await openApp(url, SIGNED_IN)).element;
 
 describe('App', () => {
   beforeEach(() => {
@@ -63,5 +44,25 @@ describe('App', () => {
     TestBed.tick();
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(localStorage.getItem('andoriko-theme')).toBe('light');
+  });
+
+  it('sai no servidor e recarrega na tela de entrada', async () => {
+    const { element, http, reloadAt, settle } = await openApp('/', SIGNED_IN);
+    const button = [...element.querySelectorAll('button')].find((item) =>
+      item.textContent.includes('Sair'),
+    );
+    button?.click();
+    http.expectOne({ method: 'DELETE', url: '/api/session' }).flush(null, {
+      status: 500,
+      statusText: 'Erro',
+    });
+    await settle();
+    expect(element.textContent).toContain('Não foi possível sair');
+    expect(reloadAt).not.toHaveBeenCalled();
+
+    button?.click();
+    http.expectOne({ method: 'DELETE', url: '/api/session' }).flush(null);
+    await settle();
+    expect(reloadAt).toHaveBeenCalledWith('/login');
   });
 });

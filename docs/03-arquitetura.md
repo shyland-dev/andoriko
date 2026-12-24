@@ -117,21 +117,22 @@ O provedor é uma interface com `send()` e uma classificação de erro em tempor
 
 ## Modelo de dados
 
-| Tabela                                                            | Guarda                                            |
-| ----------------------------------------------------------------- | ------------------------------------------------- |
-| `users`, `passkeys`, `totp_secrets`, `recovery_codes`, `sessions` | Conta e acesso                                    |
-| `domains`                                                         | Zona, estado do DNS e do envio                    |
-| `mailboxes`, `addresses`                                          | Caixas e os endereços que chegam nelas            |
-| `mailbox_members`                                                 | Quem acessa cada caixa e com qual permissão       |
-| `inbound_deliveries`                                              | Cada entrega recebida, seu original e o resultado |
-| `threads`, `messages`, `message_recipients`                       | Conversas e mensagens                             |
-| `attachments`                                                     | Metadados; o arquivo fica no R2                   |
-| `message_search`                                                  | Índice FTS5                                       |
-| `folders`, `labels`, `message_labels`                             | Organização                                       |
-| `drafts`, `outbox`                                                | Escrita e envio                                   |
-| `send_providers`                                                  | Configuração, com credenciais cifradas            |
-| `audit_log`                                                       | Ações sensíveis                                   |
-| `settings`                                                        | Configuração da instalação                        |
+| Tabela                                                            | Guarda                                              |
+| ----------------------------------------------------------------- | --------------------------------------------------- |
+| `users`, `passkeys`, `totp_secrets`, `recovery_codes`, `sessions` | Conta e acesso                                      |
+| `access_attempts`                                                 | Tentativas de acesso recentes, por conta e por rede |
+| `domains`                                                         | Zona, estado do DNS e do envio                      |
+| `mailboxes`, `addresses`                                          | Caixas e os endereços que chegam nelas              |
+| `mailbox_members`                                                 | Quem acessa cada caixa e com qual permissão         |
+| `inbound_deliveries`                                              | Cada entrega recebida, seu original e o resultado   |
+| `threads`, `messages`, `message_recipients`                       | Conversas e mensagens                               |
+| `attachments`                                                     | Metadados; o arquivo fica no R2                     |
+| `message_search`                                                  | Índice FTS5                                         |
+| `folders`, `labels`, `message_labels`                             | Organização                                         |
+| `drafts`, `outbox`                                                | Escrita e envio                                     |
+| `send_providers`                                                  | Configuração, com credenciais cifradas              |
+| `audit_log`                                                       | Ações sensíveis                                     |
+| `settings`                                                        | Configuração da instalação                          |
 
 - Cada cópia entregue pertence a **uma** caixa. Isso deixa a autorização simples: quem acessa a caixa acessa a mensagem.
 - IDs são UUIDv7: ordenam por tempo sem expor contagem.
@@ -159,8 +160,9 @@ Fontes: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [
 
 - **Token do Cloudflare:** só nas zonas escolhidas, com Zone Read, Zone Settings Edit, Email Routing Rules Edit e Email Sending Edit. DNS Edit não é necessária para ativar o envio e só entra se o reparo de DNS da F4 precisar. Banco, arquivos, filas e envio usam bindings.
 - **Segredos:** chave de criptografia gerada pela CLI e gravada como secret do Worker. Credenciais de provedores em AES-GCM.
-- **Login:** passkey como caminho principal, senha com TOTP como alternativa. Hash em scrypt (N=2^15, r=8, p=3), com os parâmetros gravados junto para poder aumentar depois. Limite de tentativas por conta **e** por IP, inclusive no segundo fator.
-- **Sessão:** cookie `HttpOnly`, `Secure` e `SameSite`, com checagem de origem em toda escrita. No banco, só o hash.
+- **Primeira configuração:** só abre enquanto não existe nenhuma conta e exige o `SETUP_CODE`, gerado na instalação. A criação do dono é um comando único no banco, então dois pedidos simultâneos não criam duas contas.
+- **Login:** passkey como caminho principal, senha com TOTP como alternativa. Hash em scrypt (N=2^15, r=8, p=3), com os parâmetros gravados junto para poder aumentar depois. Limite de tentativas por conta **e** por IP, inclusive no segundo fator: em 15 minutos, 10 por conta e 30 por rede (no IPv6, por /64). A tentativa é contada antes da conferência. Quem errar de propósito consegue bloquear a senha de uma conta por até 15 minutos; a passkey não entra nesse limite.
+- **Sessão:** cookie `HttpOnly`, `Secure` e `SameSite`, com checagem de origem em toda escrita. Dura 30 dias. No banco, só o hash.
 - **Autorização:** toda leitura ou escrita de mensagem passa por uma única função de acesso, com teste negativo para cada rota.
 - **Links de redefinição:** montados com a URL configurada, nunca com o cabeçalho `Host`.
 - **Requisições de saída:** só HTTPS e host público, com limite de tamanho, tempo e redirecionamentos.

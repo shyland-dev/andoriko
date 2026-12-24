@@ -9,6 +9,7 @@ export default defineConfig({
         d1Databases: { EMPTY_DB: 'empty', PREVIOUS_DB: 'previous' },
         bindings: {
           APP_URL: 'https://mail.example.com',
+          SETUP_CODE: 'TESTE-CODIGO-DE-USO-UNICO',
           MIGRATIONS: await readD1Migrations(`${import.meta.dirname}/migrations`),
         },
       },
