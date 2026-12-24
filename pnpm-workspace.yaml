@@ -6,6 +6,10 @@ packages:
 allowBuilds:
   esbuild: true
   workerd: true
+  # Módulos nativos opcionais do build do Angular: já trazem binário pronto.
+  '@parcel/watcher': false
+  lmdb: false
+  msgpackr-extract: false
 
 overrides:
   # O drizzle-kit ainda puxa um esbuild com vulnerabilidade conhecida.

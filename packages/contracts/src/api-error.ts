@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 
 /** Formato único de erro da API. A interface traduz pelo `code`; `message` é só para diagnóstico. */
 export const apiErrorSchema = z.strictObject({

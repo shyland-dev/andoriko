@@ -1,0 +1,30 @@
+@if (health.isLoading()) {
+  <p class="shy-sr-only" role="status">{{ messages().health.loading }}</p>
+  <shy-skeleton [lines]="2" />
+} @else if (health.error()) {
+  <shy-alert intent="danger" [heading]="messages().health.errorHeading">
+    {{ messages().health.errorDescription }}
+    <button
+      shyButton
+      slot="action"
+      type="button"
+      size="sm"
+      variant="outline"
+      intent="neutral"
+      (click)="health.reload()"
+    >
+      {{ messages().common.retry }}
+    </button>
+  </shy-alert>
+} @else {
+  <shy-list [attr.aria-label]="messages().health.title">
+    @for (check of checks(); track check.name) {
+      <shy-list-item>
+        {{ check.name }}
+        <shy-badge slot="end" [intent]="check.status === 'ok' ? 'success' : 'danger'">
+          {{ messages().health[check.status] }}
+        </shy-badge>
+      </shy-list-item>
+    }
+  </shy-list>
+}

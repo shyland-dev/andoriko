@@ -9,7 +9,9 @@
 - Cores, fontes e motion só pelos tokens `--shy-*`. Variáveis próprias em kebab-case.
 - `:hover` só dentro de `@media (hover: hover)`.
 - Tema escuro por padrão, com opção de claro.
-- O CI confere unidades, shorthands e cores literais.
+- O Stylelint confere no CI unidades, shorthands, cores literais, nomes depreciados e `:hover` (que só entra pelo mixin `shy-state(hover)` da lib).
+- Só os ícones registrados em `app.config.ts` entram no bundle. Um ícone não registrado baixa o catálogo inteiro.
+- Todo texto da tela fica em `apps/web/src/app/i18n/`. Falta de tradução é erro de compilação.
 
 ## Celular e desktop
 
@@ -60,5 +62,7 @@ Meta: WCAG 2.2 AA. Foco visível, alvo de toque adequado, leitura correta por le
 | Paleta de comandos     | Atalhos            | F2   |
 | Campo com chips        | Destinatários      | F3   |
 | Seletor de data e hora | Agendar envio      | F3   |
+
+Também falta no `app-shell` um input para traduzir o "Close" do menu no celular: hoje o leitor de tela o anuncia em inglês.
 
 O editor de texto fica neste repositório, por ser específico de e-mail.

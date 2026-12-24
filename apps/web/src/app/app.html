@@ -1,0 +1,44 @@
+<shy-app-shell
+  [sidebarLabel]="messages().shell.navigation"
+  [menuLabel]="messages().shell.openNavigation"
+  [skipLabel]="messages().shell.skipToContent"
+>
+  <a slot="header" class="brand" routerLink="/">Andoriko</a>
+
+  <ul slot="sidebar" class="navigation">
+    <li>
+      <a
+        #home="routerLinkActive"
+        shyButton
+        block
+        class="link"
+        intent="neutral"
+        routerLink="/"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }"
+        [variant]="home.isActive ? 'soft' : 'ghost'"
+      >
+        <shy-icon slot="start" name="house" />{{ messages().home.title }}
+      </a>
+    </li>
+    <li>
+      <a
+        #appearance="routerLinkActive"
+        shyButton
+        block
+        class="link"
+        intent="neutral"
+        routerLink="/settings/appearance"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [variant]="appearance.isActive ? 'soft' : 'ghost'"
+      >
+        <shy-icon slot="start" name="palette" />{{ messages().appearance.title }}
+      </a>
+    </li>
+  </ul>
+
+  <router-outlet />
+</shy-app-shell>
+<shy-scrollbar />
