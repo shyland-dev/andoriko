@@ -17,7 +17,8 @@ function summarize(results: string[]): CheckResult {
  * escolhido por quem enviou, como o endereço de origem. Devolve `[]` se algo ficar sem fechar.
  */
 function splitResults(header: string): string[] {
-  const parts = [''];
+  const parts: string[] = [];
+  let part = '';
   let depth = 0;
   let quoted = false;
   for (let index = 0; index < header.length; index += 1) {
@@ -27,11 +28,13 @@ function splitResults(header: string): string[] {
     else if (quoted) continue;
     else if (char === '(') depth += 1;
     else if (char === ')') depth -= 1;
-    else if (depth === 0 && char === ';') parts.push('');
-    else if (depth === 0) parts[parts.length - 1] += char;
+    else if (depth === 0 && char === ';') {
+      parts.push(part);
+      part = '';
+    } else if (depth === 0) part += char;
     if (depth < 0) return [];
   }
-  return quoted || depth > 0 ? [] : parts;
+  return quoted || depth > 0 ? [] : [...parts, part];
 }
 
 /**
