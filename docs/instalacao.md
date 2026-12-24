@@ -25,7 +25,7 @@ O `wrangler login` abre o navegador para autorizar o acesso. Para dar menos perm
 A instalação mostra o que vai fazer e só continua depois da sua confirmação. Ela:
 
 1. monta a interface;
-2. cria o banco `andoriko` (D1) e o bucket `andoriko-raw` (R2);
+2. cria o banco `andoriko` (D1), o bucket `andoriko-raw` (R2) e duas filas;
 3. cria as tabelas;
 4. gera a chave de criptografia e o código de configuração, e publica o Worker no endereço.
 
@@ -67,11 +67,11 @@ Corrija a causa e rode o comando de novo: ele continua de onde parou.
 
 Crie um token no painel do Cloudflare, limitado à conta e ao domínio da instalação, com:
 
-- Conta: **Workers Scripts** (editar), **D1** (editar) e **Workers R2 Storage** (editar).
+- Conta: **Workers Scripts** (editar), **D1** (editar), **Workers R2 Storage** (editar) e **Queues** (editar).
 - Zona: **Workers Routes** (editar).
 
 Defina `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` antes de instalar, em vez de usar o `wrangler login`.
 
 ## Remover
 
-A CLI não apaga nada. Para remover, apague no painel do Cloudflare o Worker, o banco D1 e o bucket R2. Isso apaga todos os dados e não tem volta.
+A CLI não apaga nada. Para remover, apague no painel do Cloudflare o Worker, o banco D1, o bucket R2 e as duas filas. Isso apaga todos os dados e não tem volta.

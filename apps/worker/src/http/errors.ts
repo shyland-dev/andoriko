@@ -2,6 +2,8 @@ import type { ApiError } from '@andoriko/contracts';
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
+import { toLoggableError } from '../db/loggable-error';
+
 /** Erro esperado, que pode ser mostrado a quem chamou a API. */
 export class HttpError extends Error {
   readonly status: ContentfulStatusCode;
@@ -28,6 +30,6 @@ export function handleError(error: Error, context: Context): Response {
   if (error instanceof HttpError) {
     return context.json(toBody(error.code, error.message), error.status);
   }
-  console.error('Erro inesperado', error);
+  console.error('Erro inesperado', toLoggableError(error));
   return context.json(toBody('internal_error', 'Erro interno'), 500);
 }
