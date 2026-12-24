@@ -1,17 +1,17 @@
 # Resultado das provas (F0)
 
-> Em andamento. As perguntas estão em [F0](fases/F0-provas.md). O código fica em `spikes/` e é descartável.
+> Concluído em 2026-12-23. As perguntas estão em [F0](fases/F0-provas.md). O código fica em `spikes/` e é descartável.
 
-| #                             | Estado      | Resumo                                                |
-| ----------------------------- | ----------- | ----------------------------------------------------- |
-| 1 Senha e passkey             | Respondido  | scrypt; senha não cabe no Free                        |
-| 2 Leitura de MIME             | Respondido  | Cabe no Paid; no Free fica no limite                  |
-| 3 Falha no recebimento        | Respondido  | O Gmail tentou de novo e nada se perdeu               |
-| 4 Endereço com regra própria  | Respondido  | Recebeu no Worker de teste sem mudar as outras regras |
-| 5 Binding de envio            | Documentado | Falta enviar de verdade                               |
-| 6 Ativar envio por API        | Documentado | Falta testar com o token mínimo                       |
-| 7 Rejeição e reclamação       | Documentado | Falta provocar uma rejeição                           |
-| 8 Busca com 100 mil mensagens | Respondido  | Até 104 ms no D1                                      |
+| #                             | Estado              | Resumo                                                                   |
+| ----------------------------- | ------------------- | ------------------------------------------------------------------------ |
+| 1 Senha e passkey             | Respondido          | scrypt; senha não cabe no Free                                           |
+| 2 Leitura de MIME             | Respondido          | Cabe no Paid; no Free fica no limite                                     |
+| 3 Falha no recebimento        | Respondido          | O Gmail tentou de novo e nada se perdeu                                  |
+| 4 Endereço com regra própria  | Respondido          | Recebeu no Worker de teste sem mudar as outras regras                    |
+| 5 Binding de envio            | Respondido          | Texto, HTML, anexo e resposta funcionam; `Message-ID` próprio é recusado |
+| 6 Ativar envio por API        | Respondido          | Funciona sem permissão de editar DNS                                     |
+| 7 Rejeição e reclamação       | Rejeição respondida | A reclamação só foi vista na documentação                                |
+| 8 Busca com 100 mil mensagens | Respondido          | Até 104 ms no D1                                                         |
 
 ## Medições locais (2026-12-22)
 
@@ -118,6 +118,33 @@ Mensagens reais enviadas pelo Gmail. O Worker falhou de propósito nas duas prim
 - A recusa explícita não gerou nova tentativa em quase meia hora, como a documentação descreve.
 - Quando o erro vem depois de gravar, cada tentativa deixa um original a mais no R2. O cron que recupera originais sem mensagem precisa passar pela mesma checagem de duplicadas.
 
+### Envio
+
+Domínio novo, ativado por API, com envio para o Gmail e para o endereço de teste.
+
+| Caso                                      | Resultado                                |
+| ----------------------------------------- | ---------------------------------------- |
+| Texto e HTML para dois destinatários      | Entregue aos dois, com um só `messageId` |
+| Anexo com acento no assunto e no nome     | Entregue, com o nome intacto             |
+| Resposta com `In-Reply-To` e `References` | Aceita e entregue                        |
+| `Message-ID` próprio                      | Recusado com `E_VALIDATION_ERROR`        |
+
+- O `messageId` devolvido é o mesmo que chega ao destinatário. DKIM e DMARC passaram.
+- `send()` levou de 0,7 a 2 segundos. O envio precisa ficar na fila, fora da resposta para a tela.
+- O evento traz o assunto codificado em MIME. É preciso decodificar antes de mostrar.
+
+### Ativação do domínio e token
+
+- A rota de prévia listou exatamente os registros criados: 3 MX, SPF, DKIM e DMARC.
+- A permissão **Email Sending Edit** bastou para prever, ativar e enviar. **DNS Edit não foi necessária**, e o token nem conseguia ler os registros DNS.
+- A ativação cria DMARC com `p=reject` se o domínio não tiver um. Quem envia por outros serviços pode ter mensagens recusadas: a tela precisa avisar antes.
+
+### Rejeição
+
+- `send()` responde com sucesso mesmo quando o destinatário recusa depois. A rejeição chega só pelo evento `message.bounced`, com o tipo (`hard`), o código e a resposta do servidor.
+- Os eventos chegaram fora da ordem de envio. O estado da mensagem é por destinatário e não depende da ordem.
+- A recusa do nosso Worker chega ao remetente como `555 5.7.1`, com o texto que escolhemos.
+
 ## O que a documentação já responde
 
 - **Falha no recebimento:** erro não tratado em `email()` vira resposta temporária `4xx`, e o servidor do remetente pode tentar de novo. `setReject()` vira `5xx`, definitivo. ([Email handler](https://developers.cloudflare.com/email-service/api/route-emails/email-handler/))
@@ -126,6 +153,7 @@ Mensagens reais enviadas pelo Gmail. O Worker falhou de propósito nas duas prim
 - **Envio:** até 50 destinatários somados e 32 anexos. `In-Reply-To` e `References` são aceitos. ([Workers API](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/))
 - **`Message-ID` no envio:** o serviço atribui um próprio e não mantém o nosso. ([REST API](https://developers.cloudflare.com/email-service/api/send-emails/rest-api/))
 - **Ativar envio por API:** há rotas para criar o domínio de envio e para **prever os registros DNS antes de criar**, com a permissão Email Sending Write. (especificação OpenAPI)
+- **Reclamações:** o evento `message.complained` avisa quando alguém marca como spam. Não foi provocado na prova.
 - **Rejeições:** chegam por eventos em uma fila, separando falha temporária de definitiva. ([Eventos](https://developers.cloudflare.com/email-service/reference/event-subscriptions/))
 
 ## O que mudou no plano
