@@ -33,3 +33,6 @@ playwright-report/
 
 # configuração local das provas, com ids da conta
 wrangler.local.jsonc
+
+# configuração gerada pela CLI, com ids da conta
+wrangler.install.json

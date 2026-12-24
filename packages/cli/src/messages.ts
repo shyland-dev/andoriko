@@ -1,0 +1,115 @@
+const ptBr = {
+  help: `Uso: pnpm andoriko install --domain mail.example.com
+
+Cria ou atualiza o Andoriko na sua conta do Cloudflare. Pode ser repetido: o que já existe é
+reaproveitado, e nada é apagado.
+
+  --domain          Endereço da instalação, em um domínio que já esteja no Cloudflare.
+                    Opcional nas próximas vezes, neste computador.
+  --name            Nome do Worker e do banco. Padrão: andoriko.
+  --new-setup-code  Troca o código de configuração, se você perdeu o anterior.`,
+  usage: (detail: string) => `Opção inválida: ${detail}`,
+  needsTerminal: 'Rode em um terminal: a instalação faz perguntas antes de alterar sua conta.',
+  needsLogin:
+    'Você não está conectado ao Cloudflare. Rode "pnpm --filter @andoriko/worker exec wrangler login" ou defina CLOUDFLARE_API_TOKEN.',
+  needsAccount: 'O token não lista nenhuma conta. Defina CLOUDFLARE_ACCOUNT_ID.',
+  needsDomain: 'Informe o endereço com --domain mail.example.com',
+  chooseAccount: 'Mais de uma conta disponível:',
+  accountNumber: 'Número da conta: ',
+  invalidChoice: 'Escolha inválida.',
+  plan: 'O que será feito na sua conta do Cloudflare:',
+  account: 'Conta',
+  address: 'Endereço',
+  worker: 'Worker',
+  database: 'Banco (D1)',
+  bucket: 'Arquivos (R2)',
+  create: 'criar',
+  update: 'atualizar',
+  reuse: 'reaproveitar',
+  createIfMissing: 'criar, se não existir',
+  domainChanged: (previous: string) =>
+    `Atenção: o endereço anterior era ${previous}. As passkeys cadastradas nele deixam de funcionar.`,
+  newKeyForOldData:
+    'Atenção: o banco já existe, mas o Worker não tem a chave de criptografia. Uma nova será criada, e a verificação em duas etapas ativada antes deixa de funcionar. Para entrar, use uma passkey ou a chave de recuperação.',
+  confirm: 'Continuar? (s/N) ',
+  yes: /^s(im)?$/i,
+  cancelled: 'Nada foi alterado.',
+  building: 'Montando a interface',
+  preparing: 'Preparando banco e arquivos',
+  migrating: 'Atualizando o banco',
+  deploying: 'Publicando',
+  buildFailed: 'A interface não foi montada. Nada foi alterado na sua conta.',
+  migrationFailed: 'O banco não foi atualizado. Corrija o erro acima e rode de novo.',
+  deployFailed:
+    'A publicação falhou. Corrija o erro acima e rode de novo. O Andoriko precisa do plano Workers Paid.',
+  setupCode: (code: string) => `Código de configuração (guarde agora, não será mostrado de novo):
+
+  ${code}
+`,
+  waiting: 'Esperando o endereço responder. O certificado pode levar alguns minutos',
+  ready: (url: string) => `Pronto: ${url}`,
+  notReady: (url: string) =>
+    `Publicado, mas ${url} ainda não respondeu. Tente abrir em alguns minutos.`,
+  failed: (detail: string) => `O Cloudflare recusou a operação:\n${detail}`,
+};
+
+export type Messages = typeof ptBr;
+
+const en: Messages = {
+  help: `Usage: pnpm andoriko install --domain mail.example.com
+
+Creates or updates Andoriko on your Cloudflare account. Safe to repeat: whatever already exists is
+reused, and nothing is deleted.
+
+  --domain          Address of the installation, on a domain that is already on Cloudflare.
+                    Optional from the second run on this computer.
+  --name            Name of the Worker and the database. Default: andoriko.
+  --new-setup-code  Replaces the setup code, if you lost the previous one.`,
+  usage: (detail) => `Invalid option: ${detail}`,
+  needsTerminal: 'Run this in a terminal: it asks questions before changing your account.',
+  needsLogin:
+    'You are not signed in to Cloudflare. Run "pnpm --filter @andoriko/worker exec wrangler login" or set CLOUDFLARE_API_TOKEN.',
+  needsAccount: 'The token lists no account. Set CLOUDFLARE_ACCOUNT_ID.',
+  needsDomain: 'Set the address with --domain mail.example.com',
+  chooseAccount: 'More than one account available:',
+  accountNumber: 'Account number: ',
+  invalidChoice: 'Invalid choice.',
+  plan: 'What will be done on your Cloudflare account:',
+  account: 'Account',
+  address: 'Address',
+  worker: 'Worker',
+  database: 'Database (D1)',
+  bucket: 'Files (R2)',
+  create: 'create',
+  update: 'update',
+  reuse: 'reuse',
+  createIfMissing: 'create if missing',
+  domainChanged: (previous) =>
+    `Warning: the previous address was ${previous}. Passkeys registered there will stop working.`,
+  newKeyForOldData:
+    'Warning: the database already exists, but the Worker has no encryption key. A new one will be created, and two-step verification turned on before will stop working. To sign in, use a passkey or the recovery key.',
+  confirm: 'Continue? (y/N) ',
+  yes: /^y(es)?$/i,
+  cancelled: 'Nothing was changed.',
+  building: 'Building the interface',
+  preparing: 'Preparing database and files',
+  migrating: 'Updating the database',
+  deploying: 'Publishing',
+  buildFailed: 'The interface was not built. Nothing was changed on your account.',
+  migrationFailed: 'The database was not updated. Fix the error above and run again.',
+  deployFailed:
+    'Publishing failed. Fix the error above and run again. Andoriko needs the Workers Paid plan.',
+  setupCode: (code) => `Setup code (save it now, it will not be shown again):
+
+  ${code}
+`,
+  waiting: 'Waiting for the address to respond. The certificate can take a few minutes',
+  ready: (url) => `Ready: ${url}`,
+  notReady: (url) =>
+    `Published, but ${url} has not responded yet. Try opening it in a few minutes.`,
+  failed: (detail) => `Cloudflare refused the operation:\n${detail}`,
+};
+
+export function messagesFor(locale: string): Messages {
+  return locale.toLowerCase().startsWith('pt') ? ptBr : en;
+}

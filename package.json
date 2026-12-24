@@ -9,6 +9,7 @@
     "node": ">=26"
   },
   "scripts": {
+    "andoriko": "node packages/cli/src/main.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",

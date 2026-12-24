@@ -17,6 +17,10 @@ Self-hosted email for your own domains, running on your own Cloudflare account. 
 
 A Cloudflare account on the Workers Paid plan and at least one domain on Cloudflare.
 
+## Installation
+
+Follow the [installation guide](docs/instalacao.md) (in Portuguese for now).
+
 ## Documentation
 
 In Portuguese for now: [plan](docs/01-planejamento.md), [features](docs/02-funcionalidades.md), [architecture](docs/03-arquitetura.md) and [interface](docs/04-interface.md).
