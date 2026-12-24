@@ -1,5 +1,6 @@
 import type { MailboxId, MessageId, ThreadId, UserId } from '@andoriko/contracts';
 import type { CheckResult } from '@andoriko/core';
+import { sql } from 'drizzle-orm';
 import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /** Configuração da instalação. O valor é JSON, validado por quem lê. */
@@ -201,6 +202,13 @@ export const messages = sqliteTable(
     dmarc: check('dmarc'),
   },
   (table) => [
+    index('messages_received_idx').on(table.mailboxId, table.receivedAt),
+    index('messages_starred_idx')
+      .on(table.mailboxId, table.receivedAt)
+      .where(sql`is_starred = 1`),
+    index('messages_unread_idx')
+      .on(table.mailboxId, table.folder)
+      .where(sql`is_read = 0`),
     index('messages_folder_idx').on(table.mailboxId, table.folder, table.receivedAt),
     index('messages_thread_idx').on(table.mailboxId, table.threadId, table.receivedAt),
     index('messages_rfc_id_idx').on(table.mailboxId, table.rfcId),

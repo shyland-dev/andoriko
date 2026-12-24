@@ -1,0 +1,112 @@
+import type { Message, MessageId, Thread, ThreadId, UserId } from '@andoriko/contracts';
+import { isRiskyFile } from '@andoriko/core';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/d1';
+
+import { attachments, messageRecipients, messages } from '../../db/schema';
+import { isAccessibleTo } from './access';
+
+export const MAX_THREAD_MESSAGES = 200;
+
+const summary = {
+  id: messages.id,
+  threadId: messages.threadId,
+  mailboxId: messages.mailboxId,
+  folder: messages.folder,
+  from: { name: messages.fromName, address: messages.fromAddress },
+  subject: messages.subject,
+  snippet: messages.snippet,
+  size: messages.size,
+  sentAt: messages.sentAt,
+  receivedAt: messages.receivedAt,
+  isRead: messages.isRead,
+  isStarred: messages.isStarred,
+  isUnreadable: messages.isUnreadable,
+  authentication: { spf: messages.spf, dkim: messages.dkim, dmarc: messages.dmarc },
+};
+
+export async function findThread(
+  database: D1Database,
+  userId: UserId,
+  threadId: ThreadId,
+): Promise<Thread | undefined> {
+  const db = drizzle(database);
+  const rows = await db
+    .select(summary)
+    .from(messages)
+    .where(and(eq(messages.threadId, threadId), isAccessibleTo(userId, 'messages')))
+    .orderBy(desc(messages.receivedAt), desc(messages.id))
+    .limit(MAX_THREAD_MESSAGES + 1);
+  if (rows.length === 0) return undefined;
+
+  const shown = rows.slice(0, MAX_THREAD_MESSAGES).reverse();
+  // Estes ids já passaram pela regra de acesso.
+  const ids = sql`(SELECT value FROM json_each(${JSON.stringify(shown.map(({ id }) => id))}))`;
+  const [people, files] = await db.batch([
+    db
+      .select()
+      .from(messageRecipients)
+      .where(sql`${messageRecipients.messageId} IN ${ids}`)
+      .orderBy(asc(messageRecipients.position)),
+    db
+      .select()
+      .from(attachments)
+      .where(sql`${attachments.messageId} IN ${ids}`)
+      .orderBy(asc(attachments.position)),
+  ]);
+  const peopleOf = Map.groupBy(people, ({ messageId }) => messageId);
+  const filesOf = Map.groupBy(files, ({ messageId }) => messageId);
+  return {
+    isTruncated: rows.length > MAX_THREAD_MESSAGES,
+    messages: shown.map((message): Message => ({
+      ...message,
+      recipients: (peopleOf.get(message.id) ?? []).map(({ kind, name, address }) => ({
+        kind,
+        name,
+        address,
+      })),
+      attachments: (filesOf.get(message.id) ?? []).map((file) => ({
+        position: file.position,
+        fileName: file.fileName,
+        contentType: file.contentType,
+        contentId: file.contentId,
+        isInline: file.isInline,
+        isRisky: isRiskyFile(file.fileName),
+        size: file.size,
+      })),
+    })),
+  };
+}
+
+const ownMessage = (userId: UserId, id: MessageId) =>
+  and(eq(messages.id, id), isAccessibleTo(userId, 'messages'));
+
+export async function findMessageText(database: D1Database, userId: UserId, id: MessageId) {
+  const [message] = await drizzle(database)
+    .select({ text: messages.text, hasHtml: messages.hasHtml, isTruncated: messages.isTruncated })
+    .from(messages)
+    .where(ownMessage(userId, id));
+  return message;
+}
+
+export async function canReadMessage(
+  database: D1Database,
+  userId: UserId,
+  id: MessageId,
+): Promise<boolean> {
+  return (await findMessageText(database, userId, id)) !== undefined;
+}
+
+export async function findAttachment(
+  database: D1Database,
+  userId: UserId,
+  id: MessageId,
+  position: number,
+) {
+  const [file] = await drizzle(database)
+    .select({ fileName: attachments.fileName, contentType: attachments.contentType })
+    .from(attachments)
+    .innerJoin(messages, eq(messages.id, attachments.messageId))
+    .where(and(ownMessage(userId, id), eq(attachments.position, position)));
+  return file;
+}

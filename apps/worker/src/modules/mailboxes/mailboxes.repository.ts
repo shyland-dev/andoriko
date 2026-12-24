@@ -1,8 +1,8 @@
-import type { MailboxId } from '@andoriko/contracts';
-import { eq } from 'drizzle-orm';
+import type { Mailbox, MailboxId, UserId } from '@andoriko/contracts';
+import { asc, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
-import { addresses } from '../../db/schema';
+import { addresses, mailboxes, mailboxMembers, messages } from '../../db/schema';
 
 /** Os endereços são gravados em minúsculas, e quem envia pode usar qualquer caixa. */
 export async function findMailboxByAddress(
@@ -14,4 +14,28 @@ export async function findMailboxByAddress(
     .from(addresses)
     .where(eq(addresses.address, address.toLowerCase()));
   return row?.mailboxId;
+}
+
+export async function listMailboxes(database: D1Database, userId: UserId): Promise<Mailbox[]> {
+  const unreadIn = (folder: 'inbox' | 'spam') =>
+    sql<number>`(SELECT count(*) FROM ${messages} m
+      WHERE m.mailbox_id = ${mailboxes}.id AND m.folder = ${folder} AND m.is_read = 0)`;
+  const rows = await drizzle(database)
+    .select({
+      id: mailboxes.id,
+      name: mailboxes.name,
+      addresses: sql<string>`(SELECT json_group_array(address) FROM
+        (SELECT address FROM ${addresses} a WHERE a.mailbox_id = ${mailboxes}.id ORDER BY address))`,
+      inbox: unreadIn('inbox'),
+      spam: unreadIn('spam'),
+    })
+    .from(mailboxMembers)
+    .innerJoin(mailboxes, eq(mailboxes.id, mailboxMembers.mailboxId))
+    .where(eq(mailboxMembers.userId, userId))
+    .orderBy(asc(mailboxes.name), asc(mailboxes.id));
+  return rows.map(({ inbox, spam, ...mailbox }) => ({
+    ...mailbox,
+    addresses: JSON.parse(mailbox.addresses) as string[],
+    unread: { inbox, spam },
+  }));
 }

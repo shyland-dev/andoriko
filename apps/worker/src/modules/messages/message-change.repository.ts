@@ -1,0 +1,71 @@
+import {
+  MAX_CHANGED_MESSAGES,
+  type MessageChange,
+  type MessageChangeRequest,
+  type MessageChangeResult,
+  type MessageId,
+  type MessageTarget,
+  type UserId,
+} from '@andoriko/contracts';
+import { sql, type SQL } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/d1';
+
+import { messages } from '../../db/schema';
+import { isAccessibleTo } from './access';
+import { isInView } from './view';
+
+const listOf = (ids: string[]) => sql`(SELECT value FROM json_each(${JSON.stringify(ids)}))`;
+
+function isTarget(target: MessageTarget): SQL {
+  if ('messageIds' in target) return sql`m.id IN ${listOf(target.messageIds)}`;
+  if ('threadIds' in target) {
+    return sql`m.thread_id IN ${listOf(target.threadIds)} AND ${isInView(target.view, 'm')}`;
+  }
+  const { view, mailboxId, until } = target;
+  const inMailbox = mailboxId === undefined ? sql`` : sql`AND m.mailbox_id = ${mailboxId}`;
+  return sql`${isInView(view, 'm')} AND m.received_at <= ${until} ${inMailbox}`;
+}
+
+/** Coluna e valor de cada mudança, e como descrever o valor anterior. */
+function columnOf(change: MessageChange) {
+  if ('folder' in change) {
+    const undo = (old: unknown) => ({ folder: old }) as MessageChange;
+    return { column: sql.raw('folder'), value: change.folder, undo };
+  }
+  if ('isRead' in change) {
+    const undo = (old: unknown): MessageChange => ({ isRead: old === 1 });
+    return { column: sql.raw('is_read'), value: Number(change.isRead), undo };
+  }
+  const undo = (old: unknown): MessageChange => ({ isStarred: old === 1 });
+  return { column: sql.raw('is_starred'), value: Number(change.isStarred), undo };
+}
+
+/** Altera só o que está diferente, para o desfazer não mexer no que já estava assim. */
+export async function changeMessages(
+  database: D1Database,
+  userId: UserId,
+  { change, target }: MessageChangeRequest,
+): Promise<MessageChangeResult> {
+  const db = drizzle(database);
+  const { column, value, undo } = columnOf(change);
+  const found = await db.all<{ id: MessageId; old: unknown }>(sql`
+    SELECT m.id, m.${column} AS old FROM ${messages} m
+    WHERE ${isAccessibleTo(userId, 'm')} AND ${isTarget(target)} AND m.${column} <> ${value}
+    LIMIT ${MAX_CHANGED_MESSAGES + 1}
+  `);
+  const changed = found.slice(0, MAX_CHANGED_MESSAGES);
+  if (changed.length > 0) {
+    await db.run(sql`
+      UPDATE ${messages} AS m SET ${column} = ${value}
+      WHERE m.id IN ${listOf(changed.map(({ id }) => id))} AND ${isAccessibleTo(userId, 'm')}
+    `);
+  }
+  const previous = Map.groupBy(changed, ({ old }) => old);
+  return {
+    undo: [...previous].map(([old, rows]) => ({
+      change: undo(old),
+      target: { messageIds: rows.map(({ id }) => id) },
+    })),
+    hasMore: found.length > MAX_CHANGED_MESSAGES,
+  };
+}

@@ -1,0 +1,368 @@
+import {
+  mailboxListSchema,
+  messageBodySchema,
+  messageChangeResultSchema,
+  messagePageSchema,
+  threadSchema,
+  type MessageChange,
+  type MessageTarget,
+} from '@andoriko/contracts';
+import { env } from 'cloudflare:workers';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { call, cookieOf, resetDatabase, SETUP } from '../../../test/api';
+import { mail, receive } from '../../../test/mail';
+import { newId } from '../../ids';
+import { htmlKeyOf } from './message-files';
+import { listMessages, PAGE_SIZE } from './message-list.repository';
+
+const OWN = newId();
+const SECOND = newId();
+const FOREIGN = newId();
+const FOREIGN_ADDRESS = 'alheia@example.com';
+
+let cookie: string;
+let userId: string;
+
+const run = (sql: string, ...values: unknown[]) =>
+  env.DB.prepare(sql)
+    .bind(...values)
+    .run();
+
+const get = (path: string, as: string | undefined = cookie) => call('GET', path, { cookie: as });
+
+async function list(query = 'view=inbox') {
+  const response = await get(`/api/messages?${query}`);
+  expect(response.status).toBe(200);
+  return messagePageSchema.parse(await response.json());
+}
+
+const idsOf = async (query?: string) => (await list(query)).messages.map(({ id }) => id);
+
+async function change(change: MessageChange, target: unknown) {
+  const response = await call('POST', '/api/messages/changes', {
+    cookie,
+    body: { change, target },
+  });
+  expect(response.status).toBe(200);
+  return messageChangeResultSchema.parse(await response.json());
+}
+
+/** Insere direto no banco, para testar volume. A mais nova é a última. */
+async function seed(count: number, mailboxId = OWN) {
+  const ids = Array.from({ length: count }, () => newId());
+  await run(
+    `INSERT INTO messages (id, mailbox_id, thread_id, folder, fingerprint, from_name, from_address,
+       subject, snippet, text, size, received_at)
+     SELECT value, ?, value, 'inbox', value, '', 'a@example.org', 's', '', '', 1, key + 1000
+     FROM json_each(?)`,
+    mailboxId,
+    JSON.stringify(ids),
+  );
+  return ids;
+}
+
+beforeEach(async () => {
+  await resetDatabase();
+  cookie = cookieOf(await call('POST', '/api/setup', { body: SETUP }));
+  userId = (await env.DB.prepare('SELECT id FROM users').first<string>('id')) ?? '';
+  await run(
+    "INSERT INTO mailboxes (id, name, created_at) VALUES (?, 'Contato', 0), (?, 'Vendas', 0), (?, 'Alheia', 0)",
+    OWN,
+    SECOND,
+    FOREIGN,
+  );
+  await run('INSERT INTO mailbox_members VALUES (?, ?), (?, ?)', OWN, userId, SECOND, userId);
+  await run(
+    "INSERT INTO addresses VALUES ('contato@example.com', ?), ('vendas@example.com', ?), (?, ?)",
+    OWN,
+    SECOND,
+    FOREIGN_ADDRESS,
+    FOREIGN,
+  );
+});
+
+describe('acesso', () => {
+  it('sem sessão, nenhuma rota responde', async () => {
+    const id = await receive(mail());
+    for (const path of [
+      '/api/mailboxes',
+      '/api/messages?view=inbox',
+      `/api/threads/${id}`,
+      `/api/messages/${id}/body`,
+      `/api/messages/${id}/original`,
+      `/api/messages/${id}/attachments/0`,
+    ]) {
+      expect((await call('GET', path)).status).toBe(401);
+    }
+    const body = { change: { isRead: true }, target: { messageIds: [id] } };
+    expect((await call('POST', '/api/messages/changes', { body })).status).toBe(401);
+  });
+
+  it('uma caixa alheia não aparece, não abre e não muda', async () => {
+    const id = await receive(
+      mail({
+        extra: ['Content-Type: application/pdf; name=a.pdf', 'Content-Transfer-Encoding: base64'],
+        body: 'aGk=',
+      }),
+      FOREIGN_ADDRESS,
+    );
+    for (const view of ['inbox', 'all', 'starred', 'archive', 'spam', 'trash']) {
+      expect(await idsOf(`view=${view}`)).toEqual([]);
+      expect(await idsOf(`view=${view}&groupBy=messages&mailboxId=${FOREIGN}`)).toEqual([]);
+    }
+    for (const path of [
+      `/api/threads/${id}`,
+      `/api/messages/${id}/body`,
+      `/api/messages/${id}/original`,
+      `/api/messages/${id}/attachments/0`,
+    ]) {
+      expect((await get(path)).status).toBe(404);
+    }
+    const targets: unknown[] = [
+      { messageIds: [id] },
+      { threadIds: [id], view: 'inbox' },
+      { view: 'inbox', until: Date.now() + 1000 },
+      { view: 'inbox', mailboxId: FOREIGN, until: Date.now() + 1000 },
+    ];
+    for (const target of targets) {
+      for (const item of [{ isRead: true }, { isStarred: true }, { folder: 'trash' as const }]) {
+        expect(await change(item, target)).toEqual({ undo: [], hasMore: false });
+      }
+    }
+    const stored = await env.DB.prepare('SELECT is_read, is_starred, folder FROM messages').first();
+    expect(stored).toEqual({ is_read: 0, is_starred: 0, folder: 'inbox' });
+    const response = await get('/api/mailboxes');
+    const { mailboxes } = mailboxListSchema.parse(await response.json());
+    expect(mailboxes.map(({ name }) => name)).toEqual(['Contato', 'Vendas']);
+  });
+
+  it('recusa id e consulta inválidos', async () => {
+    expect((await get('/api/threads/1')).status).toBe(404);
+    expect((await get('/api/messages/x/body')).status).toBe(404);
+    for (const query of ['', 'view=x', 'view=inbox&cursor=1', 'view=inbox&extra=1']) {
+      expect((await get(`/api/messages?${query}`)).status).toBe(400);
+    }
+  });
+});
+
+describe('lista', () => {
+  it('mostra uma linha por conversa, com os totais', async () => {
+    const first = await receive(mail({ id: '1@a', subject: 'Oi' }));
+    const last = await receive(mail({ id: '2@a', refs: '<1@a>', subject: 'Re: Oi' }));
+    await change({ isRead: true }, { messageIds: [first] });
+    expect((await list()).messages).toEqual([
+      expect.objectContaining({
+        id: last,
+        threadId: first,
+        subject: 'Re: Oi',
+        senders: ['João'],
+        messageCount: 2,
+        unreadCount: 1,
+      }),
+    ]);
+    expect(await idsOf('view=inbox&groupBy=messages')).toEqual([last, first]);
+    expect(await idsOf('view=inbox&groupBy=messages&unread=true')).toEqual([last]);
+  });
+
+  it('acha a conversa não lida mesmo quando a mais recente já foi lida', async () => {
+    await receive(mail({ id: '1@a' }));
+    const last = await receive(mail({ id: '2@a', refs: '<1@a>' }));
+    await change({ isRead: true }, { messageIds: [last] });
+    expect(await idsOf('view=inbox&unread=true')).toEqual([last]);
+  });
+
+  it('percorre todas as páginas, juntando as caixas, sem repetir nem pular', async () => {
+    const seeded = [...(await seed(70)), ...(await seed(70, SECOND))];
+    const seen: string[] = [];
+    let cursor: string | null = '';
+    while (cursor !== null) {
+      const page = await list(`view=all${cursor ? `&cursor=${cursor}` : ''}`);
+      expect(page.messages.length).toBeLessThanOrEqual(PAGE_SIZE);
+      seen.push(...page.messages.map(({ id }) => id));
+      cursor = page.nextCursor;
+    }
+    expect(seen).toHaveLength(140);
+    expect(new Set(seen)).toEqual(new Set(seeded));
+  });
+
+  it('não lê a caixa inteira para mostrar uma página', async () => {
+    await seed(3_000);
+    let read = 0;
+    const prepare = (query: string) => {
+      const statement = env.DB.prepare(query);
+      return {
+        bind: (...values: unknown[]) => ({
+          all: async () => {
+            const result = await statement.bind(...values).all();
+            read += result.meta.rows_read;
+            return result;
+          },
+        }),
+      };
+    };
+    const database = { prepare } as unknown as D1Database;
+    for (const view of ['inbox', 'all'] as const) {
+      read = 0;
+      const page = await listMessages(database, userId as never, { view, groupBy: 'threads' });
+      expect(page.messages).toHaveLength(PAGE_SIZE);
+      expect(read).toBeGreaterThan(0);
+      expect(read).toBeLessThan(1_500);
+    }
+    // Uma só não lida no fundo da caixa: procura, mas sem multiplicar as leituras.
+    await run('UPDATE messages SET is_read = 1 WHERE received_at > 1000');
+    read = 0;
+    const page = await listMessages(database, userId as never, {
+      view: 'inbox',
+      groupBy: 'threads',
+      unread: 'true',
+    });
+    expect(page.messages).toHaveLength(1);
+    expect(read).toBeLessThan(7_000);
+  });
+
+  it('estrela e todas deixam de fora spam e lixeira', async () => {
+    const [a, b] = [await receive(mail({ id: '1@a' })), await receive(mail({ id: '2@a' }))];
+    await change({ isStarred: true }, { messageIds: [a, b] });
+    await change({ folder: 'trash' }, { messageIds: [a] });
+    expect(await idsOf('view=starred')).toEqual([b]);
+    expect(await idsOf('view=all')).toEqual([b]);
+    expect(await idsOf('view=trash')).toEqual([a]);
+  });
+
+  it('conta as não lidas por caixa', async () => {
+    await receive(mail());
+    const response = await get('/api/mailboxes');
+    const { mailboxes } = mailboxListSchema.parse(await response.json());
+    expect(mailboxes[0]).toEqual({
+      id: OWN,
+      name: 'Contato',
+      addresses: ['contato@example.com'],
+      unread: { inbox: 1, spam: 0 },
+    });
+  });
+});
+
+describe('mudanças', () => {
+  it('desfazer devolve cada mensagem para onde estava', async () => {
+    const [a, b, c] = [
+      await receive(mail({ id: '1@a' })),
+      await receive(mail({ id: '2@a' })),
+      await receive(mail({ id: '3@a' })),
+    ];
+    await change({ folder: 'archive' }, { messageIds: [b] });
+    await change({ folder: 'trash' }, { messageIds: [c] });
+    const { undo } = await change({ folder: 'trash' }, { messageIds: [a, b, c] });
+    expect(undo).toHaveLength(2);
+    for (const item of undo) await change(item.change, item.target);
+    expect(await idsOf('view=inbox')).toEqual([a]);
+    expect(await idsOf('view=archive')).toEqual([b]);
+    expect(await idsOf('view=trash')).toEqual([c]);
+  });
+
+  it('mover a conversa leva só o que está na lista aberta', async () => {
+    const first = await receive(mail({ id: '1@a' }));
+    const last = await receive(mail({ id: '2@a', refs: '<1@a>' }));
+    await change({ folder: 'trash' }, { messageIds: [first] });
+    await change({ folder: 'archive' }, { threadIds: [first], view: 'inbox' });
+    expect(await idsOf('view=archive')).toEqual([last]);
+    expect(await idsOf('view=trash')).toEqual([first]);
+  });
+
+  it('muda a pasta inteira em partes e poupa o que chegou depois', async () => {
+    await seed(5_100);
+    const later = await receive(mail());
+    const target: MessageTarget = { view: 'inbox', until: 1_000_000 };
+    const first = await change({ folder: 'archive' }, target);
+    expect(first.hasMore).toBe(true);
+    // O desfazer da maior parte possível cabe em um pedido.
+    const [undo] = first.undo;
+    expect(undo?.target.messageIds).toHaveLength(5_000);
+    expect((await change({ isRead: true }, undo?.target)).undo[0]?.target.messageIds).toHaveLength(
+      5_000,
+    );
+    expect((await change({ folder: 'archive' }, target)).hasMore).toBe(false);
+    expect(await idsOf()).toEqual([later]);
+  });
+
+  it('recusa um pedido que mistura mudanças ou não diz o alvo', async () => {
+    const id = newId();
+    for (const body of [
+      { change: { isRead: true, folder: 'trash' }, target: { messageIds: [id] } },
+      { change: { isRead: true }, target: { messageIds: [] } },
+      { change: { folder: 'all' }, target: { messageIds: [id] } },
+      { change: { isRead: true }, target: { view: 'inbox' } },
+    ]) {
+      expect((await call('POST', '/api/messages/changes', { cookie, body })).status).toBe(400);
+    }
+  });
+});
+
+describe('leitura', () => {
+  const withFiles = mail({
+    extra: ['Content-Type: multipart/mixed; boundary=b'],
+    body: [
+      '--b',
+      'Content-Type: text/html; charset=utf-8',
+      '',
+      '<p>Olá</p><script>x</script>',
+      '--b',
+      'Content-Type: text/html; name="página (1).html"',
+      'Content-Disposition: attachment',
+      '',
+      '<script>alert(1)</script>',
+      '--b',
+      'Content-Type: image/png; name="foto.png"',
+      'Content-Disposition: inline',
+      '',
+      'x',
+      '--b--',
+    ].join('\r\n'),
+  });
+
+  it('abre a conversa em ordem, com pessoas e anexos', async () => {
+    const id = await receive(withFiles);
+    const thread = threadSchema.parse(await (await get(`/api/threads/${id}`)).json());
+    expect(thread.isTruncated).toBe(false);
+    expect(thread.messages[0]).toMatchObject({
+      from: { name: 'João', address: 'joao@example.org' },
+      recipients: [{ kind: 'to', address: 'contato@example.com' }, { address: 'b@example.com' }],
+      attachments: [
+        { position: 0, fileName: 'página (1).html', isRisky: true, isInline: false },
+        { position: 1, fileName: 'foto.png', isRisky: false, isInline: true },
+      ],
+    });
+  });
+
+  it('entrega o corpo, e só o texto quando o HTML é grande demais', async () => {
+    const id = await receive(withFiles);
+    const body = async () =>
+      messageBodySchema.parse(await (await get(`/api/messages/${id}/body`)).json());
+    expect(await body()).toMatchObject({ isTruncated: false });
+    expect((await body()).html).toContain('<p>Olá</p>');
+    await env.RAW.put(htmlKeyOf(id), 'x'.repeat(2 * 1024 * 1024 + 1));
+    expect(await body()).toMatchObject({ html: null, isTruncated: true });
+  });
+
+  it('um anexo HTML só baixa, sem poder abrir como página', async () => {
+    const id = await receive(withFiles);
+    const response = await get(`/api/messages/${id}/attachments/0`);
+    expect(response.headers.get('Content-Type')).toBe('application/octet-stream');
+    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(response.headers.get('Content-Security-Policy')).toContain('sandbox');
+    expect(response.headers.get('Content-Disposition')).toBe(
+      "attachment; filename*=UTF-8''p%C3%A1gina%20%281%29.html",
+    );
+    expect(await response.text()).toContain('alert(1)');
+    const image = await get(`/api/messages/${id}/attachments/1`);
+    expect(image.headers.get('Content-Type')).toBe('image/png');
+    await image.body?.cancel();
+    expect((await get(`/api/messages/${id}/attachments/9`)).status).toBe(404);
+  });
+
+  it('baixa o original sem mudar nada', async () => {
+    const id = await receive(withFiles);
+    const response = await get(`/api/messages/${id}/original`);
+    expect(await response.text()).toBe(withFiles);
+  });
+});
