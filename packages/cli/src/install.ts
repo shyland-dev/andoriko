@@ -35,7 +35,7 @@ export interface Environment {
 /** Interrompe com uma mensagem já pronta para a pessoa. */
 export class InstallError extends Error {}
 
-async function chooseAccount(environment: Environment): Promise<Account> {
+export async function chooseAccount(environment: Environment): Promise<Account> {
   const { accountId, ask, messages, print } = environment;
   const accounts = await listAccounts(environment.wranglerFor(accountId));
   if (accounts === undefined) throw new InstallError(messages.needsLogin);

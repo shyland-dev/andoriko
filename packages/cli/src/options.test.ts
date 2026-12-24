@@ -10,6 +10,17 @@ describe('readCommand', () => {
     });
   });
 
+  it('lê o endereço, com o nome da caixa opcional', () => {
+    const options = { address: 'contato@example.com', name: 'andoriko' };
+    expect(readCommand(['address', 'add', 'Contato@Example.com'])).toEqual({
+      name: 'add-address',
+      options: { ...options, mailbox: 'contato@example.com' },
+    });
+    expect(
+      readCommand(['address', 'add', 'contato@example.com', '--mailbox', ' Vendas ']),
+    ).toMatchObject({ options: { ...options, mailbox: 'Vendas' } });
+  });
+
   it.each([[[]], [['help']], [['--help']], [['install', '-h']]])('%j mostra a ajuda', (args) => {
     expect(readCommand(args)).toEqual({ name: 'help' });
   });
@@ -23,6 +34,14 @@ describe('readCommand', () => {
     [['install', '--name', 'Com Espaço']],
     [['install', '--name', '-x']],
     [['install', '--force']],
+    [['address', 'add']],
+    [['address', 'remove', 'a@example.com']],
+    [['address', 'add', 'example.com']],
+    [['address', 'add', 'a@b@example.com']],
+    [['address', 'add', 'a+x@example.com']],
+    [['address', 'add', "a'b@example.com"]],
+    [['address', 'add', 'a@localhost']],
+    [['address', 'add', 'a@example.com', '--mailbox', ' ']],
   ])('recusa %j', (args) => {
     expect(() => readCommand(args)).toThrow(UsageError);
   });
