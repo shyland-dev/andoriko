@@ -1,0 +1,76 @@
+# Instalação
+
+> Em desenvolvimento: ainda não recebe nem envia e-mail. Use só para testar.
+
+## Antes de começar
+
+- Uma conta no Cloudflare com o plano **Workers Paid** e o **R2 ativado** (os dois pedem um cartão).
+- Um domínio que já esteja nessa conta. O Andoriko usa um subdomínio livre, como `mail.example.com`.
+- Git, Node 26 ou mais novo e pnpm 12.
+
+O endereço escolhido fica ligado às passkeys. Trocá-lo depois exige cadastrar todas de novo.
+
+## Instalar
+
+```bash
+git clone https://github.com/shyland-dev/andoriko.git
+cd andoriko
+pnpm install
+pnpm --filter @andoriko/worker exec wrangler login
+pnpm andoriko install --domain mail.example.com
+```
+
+O `wrangler login` abre o navegador para autorizar o acesso. Para dar menos permissões, use um [token](#usar-um-token).
+
+A instalação mostra o que vai fazer e só continua depois da sua confirmação. Ela:
+
+1. monta a interface;
+2. cria o banco `andoriko` (D1) e o bucket `andoriko-raw` (R2);
+3. cria as tabelas;
+4. gera a chave de criptografia e o código de configuração, e publica o Worker no endereço.
+
+Se o endereço já tiver um registro DNS ou outro Worker, o Wrangler pergunta antes de trocar. Na dúvida, recuse e escolha outro.
+
+**Guarde o código de configuração** mostrado no fim. Ele é pedido para criar a primeira conta.
+
+## Criar a conta
+
+1. Abra o endereço. O certificado pode levar alguns minutos na primeira vez.
+2. Informe o código, seu nome, um e-mail e uma senha.
+3. Guarde a chave de recuperação. É ela que devolve o acesso se você perder a senha e o autenticador.
+4. Em **Segurança**, cadastre uma passkey ou ative a verificação em duas etapas.
+
+## Atualizar
+
+```bash
+git pull
+pnpm install
+pnpm andoriko install
+```
+
+É o mesmo comando. O que já existe é reaproveitado, e os segredos não mudam. Em outro computador, informe o `--domain` de novo.
+
+## Se algo falhar
+
+Corrija a causa e rode o comando de novo: ele continua de onde parou.
+
+| Problema                                  | O que fazer                                                             |
+| ----------------------------------------- | ----------------------------------------------------------------------- |
+| A publicação fala em limite de CPU        | Ative o plano Workers Paid                                              |
+| O bucket não é criado                     | Ative o R2 no painel do Cloudflare                                      |
+| O domínio não é encontrado                | Confira se ele está na conta escolhida                                  |
+| Perdi o código de configuração            | Rode com `--new-setup-code`. Só serve enquanto não existe nenhuma conta |
+| Perdi a senha, a passkey e o autenticador | Na entrada, use **Não consigo entrar** e informe a chave de recuperação |
+
+## Usar um token
+
+Crie um token no painel do Cloudflare, limitado à conta e ao domínio da instalação, com:
+
+- Conta: **Workers Scripts** (editar), **D1** (editar) e **Workers R2 Storage** (editar).
+- Zona: **Workers Routes** (editar).
+
+Defina `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` antes de instalar, em vez de usar o `wrangler login`.
+
+## Remover
+
+A CLI não apaga nada. Para remover, apague no painel do Cloudflare o Worker, o banco D1 e o bucket R2. Isso apaga todos os dados e não tem volta.
