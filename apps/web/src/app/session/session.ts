@@ -1,0 +1,64 @@
+import { HttpClient } from '@angular/common/http';
+import { computed, DOCUMENT, inject, Injectable, InjectionToken, signal } from '@angular/core';
+import {
+  sessionStateSchema,
+  type SessionState,
+  type SetupRequest,
+  type SignInRequest,
+} from '@andoriko/contracts';
+import { firstValueFrom } from 'rxjs';
+
+/** Abre um caminho recarregando a página, o que descarta tudo o que estava na memória. */
+export const RELOAD_AT = new InjectionToken<(path: string) => void>('RELOAD_AT', {
+  factory: () => {
+    const { location } = inject(DOCUMENT);
+    return (path) => {
+      location.assign(path);
+    };
+  },
+});
+
+@Injectable({ providedIn: 'root' })
+export class Session {
+  private readonly http = inject(HttpClient);
+  private readonly state = signal<SessionState | undefined>(undefined);
+  private loading: Promise<SessionState> | undefined;
+
+  readonly user = computed(() => {
+    const state = this.state();
+    return state?.status === 'signed_in' ? state.user : undefined;
+  });
+
+  /** Lê o estado uma vez. Depois de uma falha, a próxima chamada tenta de novo. */
+  load(): Promise<SessionState> {
+    const current = this.state();
+    if (current !== undefined) return Promise.resolve(current);
+    this.loading ??= this.refresh().finally(() => {
+      this.loading = undefined;
+    });
+    return this.loading;
+  }
+
+  async refresh(): Promise<SessionState> {
+    return this.update(await firstValueFrom(this.http.get<unknown>('/api/session')));
+  }
+
+  async setUp(request: SetupRequest): Promise<void> {
+    this.update(await firstValueFrom(this.http.post<unknown>('/api/setup', request)));
+  }
+
+  async signIn(request: SignInRequest): Promise<void> {
+    this.update(await firstValueFrom(this.http.post<unknown>('/api/session', request)));
+  }
+
+  /** Só encerra no servidor. Quem chama recarrega a página em seguida. */
+  async signOut(): Promise<void> {
+    await firstValueFrom(this.http.delete('/api/session'));
+  }
+
+  private update(body: unknown): SessionState {
+    const state = sessionStateSchema.parse(body);
+    this.state.set(state);
+    return state;
+  }
+}

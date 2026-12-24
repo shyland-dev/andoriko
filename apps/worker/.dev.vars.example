@@ -1,1 +1,4 @@
+# Precisa ser o endereço aberto no navegador. Com o "ng serve", use http://localhost:4200.
 APP_URL=http://localhost:8787
+# Só para desenvolvimento. Em uma instalação, a CLI gera um código aleatório.
+SETUP_CODE=LOCAL-SETUP-CODE-00000000

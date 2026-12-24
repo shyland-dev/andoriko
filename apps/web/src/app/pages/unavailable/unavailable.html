@@ -1,0 +1,9 @@
+<div class="shy-container shy-stack">
+  <shy-empty-state icon="cloud-slash" [heading]="messages().unavailable.title">
+    {{ messages().unavailable.description }}
+    <button shyButton slot="action" type="button" (click)="retry()">
+      {{ messages().common.retry }}
+    </button>
+  </shy-empty-state>
+  <app-health-status />
+</div>

@@ -8,39 +8,58 @@
     <img class="logo" src="logo.svg" alt="" />Andoriko
   </a>
 
-  <ul slot="sidebar" class="navigation">
-    <li>
-      <a
-        #home="routerLinkActive"
-        shyButton
-        block
-        class="link"
-        intent="neutral"
-        routerLink="/"
-        routerLinkActive
-        ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="{ exact: true }"
-        [variant]="home.isActive ? 'soft' : 'ghost'"
-      >
-        <shy-icon slot="start" name="house" />{{ messages().home.title }}
-      </a>
-    </li>
-    <li>
-      <a
-        #appearance="routerLinkActive"
-        shyButton
-        block
-        class="link"
-        intent="neutral"
-        routerLink="/settings/appearance"
-        routerLinkActive
-        ariaCurrentWhenActive="page"
-        [variant]="appearance.isActive ? 'soft' : 'ghost'"
-      >
-        <shy-icon slot="start" name="palette" />{{ messages().appearance.title }}
-      </a>
-    </li>
-  </ul>
+  @if (user()) {
+    <ul slot="sidebar" class="navigation">
+      <li>
+        <a
+          #home="routerLinkActive"
+          shyButton
+          block
+          class="link"
+          intent="neutral"
+          routerLink="/"
+          routerLinkActive
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: true }"
+          [variant]="home.isActive ? 'soft' : 'ghost'"
+        >
+          <shy-icon slot="start" name="house" />{{ messages().home.title }}
+        </a>
+      </li>
+      <li>
+        <a
+          #appearance="routerLinkActive"
+          shyButton
+          block
+          class="link"
+          intent="neutral"
+          routerLink="/settings/appearance"
+          routerLinkActive
+          ariaCurrentWhenActive="page"
+          [variant]="appearance.isActive ? 'soft' : 'ghost'"
+        >
+          <shy-icon slot="start" name="palette" />{{ messages().appearance.title }}
+        </a>
+      </li>
+      <li>
+        <button
+          shyButton
+          block
+          class="link"
+          type="button"
+          intent="neutral"
+          variant="ghost"
+          [loading]="signingOut()"
+          (click)="signOut()"
+        >
+          <shy-icon slot="start" name="box-arrow-right" />{{ messages().signOut.action }}
+        </button>
+        @if (signOutFailed()) {
+          <shy-alert intent="danger" urgent>{{ messages().signOut.failed }}</shy-alert>
+        }
+      </li>
+    </ul>
+  }
 
   <router-outlet />
 </shy-app-shell>

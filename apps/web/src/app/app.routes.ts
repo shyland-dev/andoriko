@@ -1,19 +1,40 @@
 import type { Routes } from '@angular/router';
 
 import type { PageKey } from './page-title';
+import { requireStatus } from './session/session-guard';
 
 export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
     title: 'home' satisfies PageKey,
+    canActivate: [requireStatus('signed_in')],
     loadComponent: () => import('./pages/home/home').then((module) => module.Home),
   },
   {
     path: 'settings/appearance',
     title: 'appearance' satisfies PageKey,
+    canActivate: [requireStatus('signed_in')],
     loadComponent: () =>
       import('./pages/appearance/appearance').then((module) => module.Appearance),
+  },
+  {
+    path: 'login',
+    title: 'signIn' satisfies PageKey,
+    canActivate: [requireStatus('signed_out')],
+    loadComponent: () => import('./pages/sign-in/sign-in').then((module) => module.SignIn),
+  },
+  {
+    path: 'setup',
+    title: 'setup' satisfies PageKey,
+    canActivate: [requireStatus('setup')],
+    loadComponent: () => import('./pages/setup/setup').then((module) => module.Setup),
+  },
+  {
+    path: 'unavailable',
+    title: 'unavailable' satisfies PageKey,
+    loadComponent: () =>
+      import('./pages/unavailable/unavailable').then((module) => module.Unavailable),
   },
   {
     path: '**',
