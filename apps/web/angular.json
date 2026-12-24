@@ -14,8 +14,24 @@
           "options": {
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
-            "assets": [{ "glob": "**/*", "input": "public" }],
-            "styles": ["node_modules/@shyland-dev/ui/styles/index.css"]
+            "assets": [
+              { "glob": "**/*", "input": "public" },
+              {
+                "glob": "LICENSE",
+                "input": "node_modules/@fontsource-variable/m-plus-1",
+                "output": "licenses/m-plus-1"
+              },
+              {
+                "glob": "OFL.txt",
+                "input": "node_modules/@shyland-dev/ui/styles/fonts/jetbrains-mono",
+                "output": "licenses/jetbrains-mono"
+              }
+            ],
+            "styles": [
+              "node_modules/@shyland-dev/ui/styles/index.css",
+              "src/styles/palette.css",
+              "src/styles/brand.css"
+            ]
           },
           "configurations": {
             "production": {

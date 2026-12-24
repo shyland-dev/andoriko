@@ -8,6 +8,7 @@ export const en: Messages = {
   shell: {
     navigation: 'Menu',
     openNavigation: 'Open menu',
+    closeNavigation: 'Close menu',
     skipToContent: 'Skip to content',
   },
   home: {

@@ -7,6 +7,7 @@ export const ptBr = {
   shell: {
     navigation: 'Menu',
     openNavigation: 'Abrir menu',
+    closeNavigation: 'Fechar menu',
     skipToContent: 'Ir para o conteúdo',
   },
   home: {

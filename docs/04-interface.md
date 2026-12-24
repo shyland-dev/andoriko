@@ -13,6 +13,15 @@
 - Só os ícones registrados em `app.config.ts` entram no bundle. Um ícone não registrado baixa o catálogo inteiro.
 - Todo texto da tela fica em `apps/web/src/app/i18n/`. Falta de tradução é erro de compilação.
 
+## Identidade
+
+Andorinha e correio aéreo, como decidido no [ADR 0004](adr/0004-identidade-visual.md).
+
+- **Cores:** `apps/web/src/styles/palette.css`, o único arquivo com cor literal. As telas usam os tokens `--shy-color-*` e, para o destaque, `--andoriko-color-accent`.
+- **Fonte:** M PLUS 1 na interface e JetBrains Mono em código, servidas pelo próprio Worker.
+- **Faixa aérea:** `--andoriko-airmail`, só decorativa. Uma por tela.
+- **Logo:** `apps/web/public/logo.svg`, também usado como favicon.
+
 ## Celular e desktop
 
 |                   | Celular                                     | Desktop                                     |
@@ -62,7 +71,5 @@ Meta: WCAG 2.2 AA. Foco visível, alvo de toque adequado, leitura correta por le
 | Paleta de comandos     | Atalhos            | F2   |
 | Campo com chips        | Destinatários      | F3   |
 | Seletor de data e hora | Agendar envio      | F3   |
-
-Também falta no `app-shell` um input para traduzir o "Close" do menu no celular: hoje o leitor de tela o anuncia em inglês.
 
 O editor de texto fica neste repositório, por ser específico de e-mail.

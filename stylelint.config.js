@@ -30,7 +30,11 @@ const SHORTHANDS = [
 ];
 
 export default {
-  overrides: [{ files: ['**/*.scss'], customSyntax: 'postcss-scss' }],
+  overrides: [
+    { files: ['**/*.scss'], customSyntax: 'postcss-scss' },
+    // A paleta da marca é o único lugar com cor literal.
+    { files: ['**/styles/palette.css'], rules: { 'color-no-hex': null } },
+  ],
   rules: {
     'property-disallowed-list': [
       SHORTHANDS,
