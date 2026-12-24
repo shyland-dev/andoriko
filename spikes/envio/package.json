@@ -1,0 +1,15 @@
+{
+  "name": "f0-envio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "types": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@types/node": "^26.0.0",
+    "typescript": "~6.0.0",
+    "wrangler": "4.177.0"
+  }
+}
