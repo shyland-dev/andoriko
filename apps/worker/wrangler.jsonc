@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "andoriko",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Só o Workers Paid aceita: a publicação falha cedo em uma conta no plano Free.
+  "limits": { "cpu_ms": 30000 },
+  // Os ids reais são de cada instalação e não entram no repositório.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "andoriko", "migrations_dir": "migrations" },
+  ],
+  "r2_buckets": [{ "binding": "RAW", "bucket_name": "andoriko-raw" }],
+}

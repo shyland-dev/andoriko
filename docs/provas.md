@@ -103,7 +103,7 @@ A resposta é boa. O modelo do índice serve, e o termo comum continua sendo o p
 
 ### Regra de endereço
 
-A regra nova foi criada por API em um domínio com e-mail em uso. As regras existentes e o catch-all ficaram idênticos à cópia feita antes. As 4 mensagens de teste chegaram ao Worker novo.
+A regra nova foi criada por API em um domínio com e-mail em uso. As regras existentes e o catch-all ficaram idênticos à cópia feita antes. As 4 mensagens de teste chegaram ao Worker novo, e uma mensagem de controle para um endereço antigo chegou ao sistema de sempre.
 
 ### Falha e nova tentativa
 
