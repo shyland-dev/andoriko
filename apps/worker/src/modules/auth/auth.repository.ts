@@ -1,8 +1,8 @@
 import type { User, UserId } from '@andoriko/contracts';
-import { and, eq, gt, lte, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, lte, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
-import { accessAttempts, sessions, users } from '../../db/schema';
+import { accessAttempts, recoveryCodes, sessions, totpSecrets, users } from '../../db/schema';
 
 const publicUser = { id: users.id, name: users.name, email: users.email };
 
@@ -13,26 +13,37 @@ export async function hasUsers(database: D1Database): Promise<boolean> {
 
 export interface NewUser extends User {
   passwordHash: string;
+  recoveryKeyHash: string;
   createdAt: number;
 }
 
 /** Cria o dono só se não houver ninguém. É um comando único: dois pedidos juntos não criam dois. */
 export async function insertFirstUser(database: D1Database, user: NewUser): Promise<boolean> {
-  const { id, name, email, passwordHash, createdAt } = user;
+  const { id, name, email, passwordHash, recoveryKeyHash, createdAt } = user;
   const result = await drizzle(database).run(sql`
-    INSERT INTO ${users} (id, name, email, password_hash, created_at)
-    SELECT ${id}, ${name}, ${email}, ${passwordHash}, ${createdAt}
+    INSERT INTO ${users} (id, name, email, password_hash, recovery_key_hash, created_at)
+    SELECT ${id}, ${name}, ${email}, ${passwordHash}, ${recoveryKeyHash}, ${createdAt}
     WHERE NOT EXISTS (SELECT 1 FROM ${users})
   `);
   return result.meta.changes === 1;
 }
 
+export interface StoredUser {
+  user: User;
+  passwordHash: string;
+  recoveryKeyHash: string | null;
+}
+
 export async function findUserByEmail(
   database: D1Database,
   email: string,
-): Promise<(User & { passwordHash: string }) | undefined> {
+): Promise<StoredUser | undefined> {
   const [user] = await drizzle(database)
-    .select({ ...publicUser, passwordHash: users.passwordHash })
+    .select({
+      user: publicUser,
+      passwordHash: users.passwordHash,
+      recoveryKeyHash: users.recoveryKeyHash,
+    })
     .from(users)
     .where(eq(users.email, email));
   return user;
@@ -57,21 +68,49 @@ export async function insertSession(database: D1Database, session: NewSession): 
   ]);
 }
 
-export async function findSessionUser(
+export interface ActiveSession {
+  createdAt: number;
+  user: User;
+}
+
+export async function findSession(
   database: D1Database,
   tokenHash: string,
   now: number,
-): Promise<User | undefined> {
-  const [user] = await drizzle(database)
-    .select(publicUser)
+): Promise<ActiveSession | undefined> {
+  const [session] = await drizzle(database)
+    .select({ createdAt: sessions.createdAt, user: publicUser })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, now)));
-  return user;
+  return session;
 }
 
 export async function deleteSession(database: D1Database, tokenHash: string): Promise<void> {
   await drizzle(database).delete(sessions).where(eq(sessions.tokenHash, tokenHash));
+}
+
+/**
+ * Troca a senha e a chave usada, e remove o segundo fator e todas as sessões. Devolve `false` se a
+ * chave já foi trocada por outro pedido.
+ */
+export async function resetAccess(
+  database: D1Database,
+  userId: UserId,
+  usedKeyHash: string,
+  next: { passwordHash: string; recoveryKeyHash: string },
+): Promise<boolean> {
+  const db = drizzle(database);
+  const [updated] = await db.batch([
+    db
+      .update(users)
+      .set(next)
+      .where(and(eq(users.id, userId), eq(users.recoveryKeyHash, usedKeyHash))),
+    db.delete(totpSecrets).where(eq(totpSecrets.userId, userId)),
+    db.delete(recoveryCodes).where(eq(recoveryCodes.userId, userId)),
+    db.delete(sessions).where(eq(sessions.userId, userId)),
+  ]);
+  return updated.meta.changes === 1;
 }
 
 export interface Attempts {
@@ -103,6 +142,6 @@ export async function countAttempt(
   return attempts;
 }
 
-export async function clearAttempts(database: D1Database, key: string): Promise<void> {
-  await drizzle(database).delete(accessAttempts).where(eq(accessAttempts.key, key));
+export async function clearAttempts(database: D1Database, keys: string[]): Promise<void> {
+  await drizzle(database).delete(accessAttempts).where(inArray(accessAttempts.key, keys));
 }

@@ -3,6 +3,19 @@ import './zod-config';
 export { apiErrorSchema, type ApiError } from './api-error';
 export { healthSchema, type Health } from './health';
 export {
+  accountOpenedSchema,
+  recoveryCodesSchema,
+  recoveryKeySchema,
+  recoveryRequestSchema,
+  securityStateSchema,
+  totpConfirmationSchema,
+  totpEnrollmentSchema,
+  type AccountOpened,
+  type RecoveryCodes,
+  type RecoveryKey,
+  type RecoveryRequest,
+  type SecurityState,
+  type TotpEnrollment,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   sessionStateSchema,

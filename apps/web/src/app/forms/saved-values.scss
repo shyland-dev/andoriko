@@ -1,0 +1,36 @@
+.card {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: calc(var(--shy-responsive-unit) * 200);
+  margin-block-start: var(--shy-space-8);
+  margin-inline-start: auto;
+  margin-inline-end: auto;
+}
+
+.content {
+  --shy-stack-gap: var(--shy-space-6);
+}
+
+.description {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+}
+
+.values {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, calc(var(--shy-responsive-unit) * 80)), 1fr)
+  );
+  row-gap: var(--shy-space-3);
+  column-gap: var(--shy-space-6);
+  margin-block-start: 0;
+  margin-block-end: 0;
+  padding-inline-start: 0;
+  list-style-type: none;
+}
+
+.values code {
+  overflow-wrap: anywhere;
+}

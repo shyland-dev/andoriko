@@ -162,6 +162,9 @@ Fontes: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [
 - **Segredos:** chave de criptografia gerada pela CLI e gravada como secret do Worker. Credenciais de provedores em AES-GCM.
 - **Primeira configuração:** só abre enquanto não existe nenhuma conta e exige o `SETUP_CODE`, gerado na instalação. A criação do dono é um comando único no banco, então dois pedidos simultâneos não criam duas contas.
 - **Login:** passkey como caminho principal, senha com TOTP como alternativa. Hash em scrypt (N=2^15, r=8, p=3), com os parâmetros gravados junto para poder aumentar depois. Limite de tentativas por conta **e** por IP, inclusive no segundo fator: em 15 minutos, 10 por conta e 30 por rede (no IPv6, por /64). A tentativa é contada antes da conferência. Quem errar de propósito consegue bloquear a senha de uma conta por até 15 minutos; a passkey não entra nesse limite.
+- **Segundo fator:** TOTP opcional, com o segredo cifrado (AES-GCM) pela `ENCRYPTION_KEY` e 10 códigos de recuperação. Código do aplicativo e de recuperação valem uma vez. São 20 tentativas por dia, porque são só 6 dígitos.
+- **Chave de recuperação:** mostrada uma vez ao criar a conta. Com ela e o e-mail, a pessoa define outra senha; o segundo fator é removido, todas as sessões terminam e a chave é trocada.
+- **Ações sensíveis:** mudar a segurança da conta exige ter entrado há menos de 15 minutos.
 - **Sessão:** cookie `HttpOnly`, `Secure` e `SameSite`, com checagem de origem em toda escrita. Dura 30 dias. No banco, só o hash.
 - **Autorização:** toda leitura ou escrita de mensagem passa por uma única função de acesso, com teste negativo para cada rota.
 - **Links de redefinição:** montados com a URL configurada, nunca com o cabeçalho `Host`.

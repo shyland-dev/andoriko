@@ -1,7 +1,6 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-
 import {
   userIdSchema,
+  type RecoveryRequest,
   type SessionState,
   type SetupRequest,
   type SignInRequest,
@@ -14,20 +13,32 @@ import {
   clearAttempts,
   countAttempt,
   deleteSession,
-  findSessionUser,
+  findSession,
   findUserByEmail,
   hasUsers,
   insertFirstUser,
   insertSession,
+  resetAccess,
+  type ActiveSession,
 } from './auth.repository';
 import { hashPassword, verifyAgainstNobody, verifyPassword } from './password';
+import { checkSecondFactor, type SecretStore } from './second-factor.service';
+import { createRecoveryKey, createSessionToken, hashSecret } from './secrets';
 
 const MINUTE = 60_000;
-export const SESSION_LIFETIME = 30 * 24 * 60 * MINUTE;
-export const ATTEMPT_WINDOW = 15 * MINUTE;
-export const ATTEMPT_LIMITS = { account: 10, network: 30, setup: 10 } as const;
+const DAY = 24 * 60 * MINUTE;
+export const SESSION_LIFETIME = 30 * DAY;
 
-type AttemptScope = keyof typeof ATTEMPT_LIMITS;
+/** O segundo fator tem prazo maior: são só 6 dígitos, e quem chega nele já sabe a senha. */
+export const ATTEMPT_POLICIES = {
+  account: { limit: 10, window: 15 * MINUTE },
+  network: { limit: 30, window: 15 * MINUTE },
+  setup: { limit: 10, window: 15 * MINUTE },
+  recovery: { limit: 10, window: 15 * MINUTE },
+  'second-factor': { limit: 20, window: DAY },
+} as const;
+
+type AttemptScope = keyof typeof ATTEMPT_POLICIES;
 
 export interface TooManyAttempts {
   outcome: 'too_many_attempts';
@@ -40,18 +51,22 @@ export interface SignedIn {
   token: string;
 }
 
+/** Conta criada ou recuperada: a chave de recuperação nova precisa ser mostrada. */
+export interface AccountOpened extends SignedIn {
+  recoveryKey: string;
+}
+
 export type SetupResult =
-  SignedIn | TooManyAttempts | { outcome: 'invalid_code' } | { outcome: 'closed' };
+  AccountOpened | TooManyAttempts | { outcome: 'invalid_code' } | { outcome: 'closed' };
 
-export type SignInResult = SignedIn | TooManyAttempts | { outcome: 'invalid_credentials' };
+export type SignInResult =
+  | SignedIn
+  | TooManyAttempts
+  | { outcome: 'invalid_credentials' }
+  | { outcome: 'second_factor_required' }
+  | { outcome: 'invalid_second_factor' };
 
-function sha256(value: string): Buffer {
-  return createHash('sha256').update(value).digest();
-}
-
-function hashToken(token: string): string {
-  return sha256(token).toString('base64url');
-}
+export type RecoveryResult = AccountOpened | TooManyAttempts | { outcome: 'invalid_recovery_key' };
 
 /** Conta a tentativa antes de conferir, para pedidos simultâneos não passarem do limite. */
 async function registerAttempt(
@@ -59,38 +74,45 @@ async function registerAttempt(
   scope: AttemptScope,
   subject: string,
 ): Promise<TooManyAttempts | undefined> {
+  const { limit, window } = ATTEMPT_POLICIES[scope];
   const now = Date.now();
   const { count, resetsAt } = await countAttempt(
     database,
     `${scope}:${subject}`,
     now,
-    now + ATTEMPT_WINDOW,
+    now + window,
   );
-  if (count <= ATTEMPT_LIMITS[scope]) return undefined;
+  if (count <= limit) return undefined;
   return { outcome: 'too_many_attempts', retryAfterSeconds: Math.ceil((resetsAt - now) / 1000) };
 }
 
 async function startSession(database: D1Database, user: User): Promise<SignedIn> {
-  const token = randomBytes(32).toString('base64url');
+  const token = createSessionToken();
   const now = Date.now();
   await insertSession(database, {
     id: newId(),
     userId: user.id,
-    tokenHash: hashToken(token),
+    tokenHash: hashSecret(token),
     createdAt: now,
     expiresAt: now + SESSION_LIFETIME,
   });
   return { outcome: 'signed_in', user, token };
 }
 
+export async function findActiveSession(
+  database: D1Database,
+  token: string | undefined,
+): Promise<ActiveSession | undefined> {
+  if (token === undefined) return undefined;
+  return findSession(database, hashSecret(token), Date.now());
+}
+
 export async function getSessionState(
   database: D1Database,
   token: string | undefined,
 ): Promise<SessionState> {
-  if (token !== undefined) {
-    const user = await findSessionUser(database, hashToken(token), Date.now());
-    if (user !== undefined) return { status: 'signed_in', user };
-  }
+  const session = await findActiveSession(database, token);
+  if (session !== undefined) return { status: 'signed_in', user: session.user };
   return { status: (await hasUsers(database)) ? 'signed_out' : 'setup' };
 }
 
@@ -107,29 +129,31 @@ export async function setUpOwner(
     console.error('SETUP_CODE não configurado: a primeira configuração está bloqueada');
     return { outcome: 'invalid_code' };
   }
-  if (!timingSafeEqual(sha256(request.code), sha256(expectedCode))) {
-    return { outcome: 'invalid_code' };
-  }
+  // Comparar os hashes não revela, pelo tempo, quantos caracteres estavam certos.
+  if (hashSecret(request.code) !== hashSecret(expectedCode)) return { outcome: 'invalid_code' };
 
   const user: User = {
     id: userIdSchema.parse(newId()),
     name: request.name,
     email: request.email,
   };
-  const passwordHash = await hashPassword(request.password);
+  const recoveryKey = createRecoveryKey();
   const created = await insertFirstUser(database, {
     ...user,
-    passwordHash,
+    passwordHash: await hashPassword(request.password),
+    recoveryKeyHash: hashSecret(recoveryKey),
     createdAt: Date.now(),
   });
-  return created ? startSession(database, user) : { outcome: 'closed' };
+  if (!created) return { outcome: 'closed' };
+  return { ...(await startSession(database, user)), recoveryKey };
 }
 
 export async function signIn(
-  database: D1Database,
+  store: SecretStore,
   request: SignInRequest,
   address: string,
 ): Promise<SignInResult> {
+  const { database } = store;
   // A rede vem primeiro: uma rede já bloqueada não consegue gastar as tentativas da conta.
   const blocked =
     (await registerAttempt(database, 'network', clientNetwork(address))) ??
@@ -142,10 +166,48 @@ export async function signIn(
     : await verifyAgainstNobody(request.password);
   if (found === undefined || !matches) return { outcome: 'invalid_credentials' };
 
-  await clearAttempts(database, `account:${request.email}`);
-  return startSession(database, { id: found.id, name: found.name, email: found.email });
+  const { user } = found;
+  if (request.secondFactor !== undefined) {
+    const exhausted = await registerAttempt(database, 'second-factor', user.id);
+    if (exhausted) return exhausted;
+  }
+  const check = await checkSecondFactor(store, user.id, request.secondFactor);
+  if (check === 'missing') return { outcome: 'second_factor_required' };
+  if (check === 'invalid') return { outcome: 'invalid_second_factor' };
+
+  await clearAttempts(database, [`account:${request.email}`, `second-factor:${user.id}`]);
+  return startSession(database, user);
+}
+
+/** Entra só com a chave de recuperação. A chave usada deixa de valer e uma nova é criada. */
+export async function recoverAccount(
+  database: D1Database,
+  request: RecoveryRequest,
+  address: string,
+): Promise<RecoveryResult> {
+  const blocked =
+    (await registerAttempt(database, 'network', clientNetwork(address))) ??
+    (await registerAttempt(database, 'recovery', request.email));
+  if (blocked) return blocked;
+
+  const found = await findUserByEmail(database, request.email);
+  const usedKeyHash = hashSecret(request.recoveryKey);
+  if (found?.recoveryKeyHash !== usedKeyHash) return { outcome: 'invalid_recovery_key' };
+
+  const recoveryKey = createRecoveryKey();
+  const reset = await resetAccess(database, found.user.id, usedKeyHash, {
+    passwordHash: await hashPassword(request.password),
+    recoveryKeyHash: hashSecret(recoveryKey),
+  });
+  if (!reset) return { outcome: 'invalid_recovery_key' };
+  await clearAttempts(database, [
+    `account:${request.email}`,
+    `recovery:${request.email}`,
+    `second-factor:${found.user.id}`,
+  ]);
+  return { ...(await startSession(database, found.user)), recoveryKey };
 }
 
 export async function signOut(database: D1Database, token: string): Promise<void> {
-  await deleteSession(database, hashToken(token));
+  await deleteSession(database, hashSecret(token));
 }

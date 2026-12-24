@@ -15,18 +15,25 @@ export const userSchema = z.strictObject({
 });
 export type User = z.infer<typeof userSchema>;
 
-/** Código de uso único gerado na instalação. Espaços, hífens e caixa não importam ao digitar. */
-export const setupCodeSchema = z
-  .string()
-  .transform((value) => value.replace(/[\s-]/g, '').toUpperCase())
-  .pipe(z.string().regex(/^[0-9A-Z]{20,64}$/));
+const newPasswordSchema = z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH);
+
+/** Código copiado à mão: espaços, hífens e caixa não importam. */
+const typedCodeSchema = z.string().transform((value) => value.replace(/[\s-]/g, '').toUpperCase());
+
+/** Código de uso único gerado na instalação. */
+export const setupCodeSchema = typedCodeSchema.pipe(z.string().regex(/^[0-9A-Z]{20,64}$/));
+
+const totpCodeSchema = typedCodeSchema.pipe(z.string().regex(/^\d{6}$/));
+
+/** Código do aplicativo (6 dígitos) ou código de recuperação (16 caracteres). */
+const secondFactorSchema = typedCodeSchema.pipe(z.string().regex(/^(\d{6}|[A-Z2-7]{16})$/));
 
 /** `POST /api/setup`: cria o dono da instalação. */
 export const setupRequestSchema = z.strictObject({
   code: setupCodeSchema,
   name: z.string().trim().min(1).max(80),
   email: emailSchema,
-  password: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
+  password: newPasswordSchema,
 });
 export type SetupRequest = z.infer<typeof setupRequestSchema>;
 
@@ -34,6 +41,8 @@ export type SetupRequest = z.infer<typeof setupRequestSchema>;
 export const signInRequestSchema = z.strictObject({
   email: emailSchema,
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+  /** Pedido pela API, com `second_factor_required`, quando a conta usa verificação em duas etapas. */
+  secondFactor: secondFactorSchema.optional(),
 });
 export type SignInRequest = z.infer<typeof signInRequestSchema>;
 
@@ -44,3 +53,38 @@ export const sessionStateSchema = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('signed_in'), user: userSchema }),
 ]);
 export type SessionState = z.infer<typeof sessionStateSchema>;
+
+/** `POST /api/recovery`: volta a entrar sem a senha e sem o segundo fator. */
+export const recoveryRequestSchema = z.strictObject({
+  email: emailSchema,
+  recoveryKey: typedCodeSchema.pipe(z.string().regex(/^[A-Z2-7]{32}$/)),
+  password: newPasswordSchema,
+});
+export type RecoveryRequest = z.infer<typeof recoveryRequestSchema>;
+
+/** Resposta ao configurar e ao recuperar a conta. A chave só aparece aqui, uma vez. */
+export const accountOpenedSchema = z.strictObject({ user: userSchema, recoveryKey: z.string() });
+export type AccountOpened = z.infer<typeof accountOpenedSchema>;
+
+/** `GET /api/account/security` */
+export const securityStateSchema = z.strictObject({
+  totpEnabled: z.boolean(),
+  recoveryCodesLeft: z.int().min(0),
+  hasRecoveryKey: z.boolean(),
+});
+export type SecurityState = z.infer<typeof securityStateSchema>;
+
+/** `POST /api/account/totp`: começa a ativação. Só vale depois de confirmar um código. */
+export const totpEnrollmentSchema = z.strictObject({ secret: z.string(), uri: z.string() });
+export type TotpEnrollment = z.infer<typeof totpEnrollmentSchema>;
+
+/** `POST /api/account/totp/confirm` */
+export const totpConfirmationSchema = z.strictObject({ code: totpCodeSchema });
+
+/** Códigos novos, mostrados uma vez. Os anteriores deixam de valer. */
+export const recoveryCodesSchema = z.strictObject({ recoveryCodes: z.array(z.string()) });
+export type RecoveryCodes = z.infer<typeof recoveryCodesSchema>;
+
+/** `POST /api/account/recovery-key`: troca a chave de recuperação. */
+export const recoveryKeySchema = z.strictObject({ recoveryKey: z.string() });
+export type RecoveryKey = z.infer<typeof recoveryKeySchema>;

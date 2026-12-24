@@ -4,4 +4,5 @@ export interface Env {
   RAW: R2Bucket;
   APP_URL?: string;
   SETUP_CODE?: string;
+  ENCRYPTION_KEY?: string;
 }

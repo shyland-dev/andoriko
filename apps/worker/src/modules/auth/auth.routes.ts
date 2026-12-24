@@ -1,49 +1,36 @@
-import { setupRequestSchema, signInRequestSchema, type SessionState } from '@andoriko/contracts';
+import {
+  recoveryRequestSchema,
+  setupRequestSchema,
+  signInRequestSchema,
+  type AccountOpened,
+  type SessionState,
+} from '@andoriko/contracts';
 import { Hono, type Context } from 'hono';
-import { bodyLimit } from 'hono/body-limit';
-import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
-import type { CookieOptions } from 'hono/utils/cookie';
 
 import type { AppEnv } from '../../app';
 import { HttpError } from '../../http/errors';
-import { readJson } from '../../http/json';
+import { readJson, smallBody } from '../../http/json';
 import {
   getSessionState,
+  recoverAccount,
   SESSION_LIFETIME,
   setUpOwner,
   signIn,
   signOut,
-  type SignedIn,
+  type AccountOpened as OpenedResult,
   type TooManyAttempts,
 } from './auth.service';
-
-/** O navegador só aceita `__Host-` com `Secure`, `Path=/` e sem domínio. */
-const SESSION_COOKIE = '__Host-andoriko_session';
-const COOKIE_OPTIONS = {
-  path: '/',
-  secure: true,
-  httpOnly: true,
-  sameSite: 'Strict',
-} as const satisfies CookieOptions;
-
-const smallBody = bodyLimit({
-  maxSize: 16 * 1024,
-  onError: () => {
-    throw new HttpError(413, 'request_too_large', 'Dados grandes demais');
-  },
-});
+import { clearSessionCookie, readSessionCookie, writeSessionCookie } from './session-cookie';
 
 /** Preenchido pelo Cloudflare. Quem chama não consegue escolher o valor. */
 function clientAddress(context: Context<AppEnv>): string {
   return context.req.header('CF-Connecting-IP') ?? 'unknown';
 }
 
-function respondSignedIn(context: Context<AppEnv>, { user, token }: SignedIn): Response {
-  setCookie(context, SESSION_COOKIE, token, {
-    ...COOKIE_OPTIONS,
-    maxAge: SESSION_LIFETIME / 1000,
-  });
-  return context.json({ status: 'signed_in', user } satisfies SessionState);
+function respondOpened(context: Context<AppEnv>, result: OpenedResult): Response {
+  writeSessionCookie(context, result.token, SESSION_LIFETIME);
+  const { user, recoveryKey } = result;
+  return context.json({ user, recoveryKey } satisfies AccountOpened);
 }
 
 function rejectTooManyAttempts(context: Context<AppEnv>, result: TooManyAttempts): never {
@@ -57,7 +44,7 @@ export const setupRoutes = new Hono<AppEnv>().post('/', smallBody, async (contex
   const result = await setUpOwner(context.env.DB, request, setupCode, clientAddress(context));
   switch (result.outcome) {
     case 'signed_in':
-      return respondSignedIn(context, result);
+      return respondOpened(context, result);
     case 'too_many_attempts':
       return rejectTooManyAttempts(context, result);
     case 'invalid_code':
@@ -67,25 +54,45 @@ export const setupRoutes = new Hono<AppEnv>().post('/', smallBody, async (contex
   }
 });
 
+export const recoveryRoutes = new Hono<AppEnv>().post('/', smallBody, async (context) => {
+  const request = await readJson(context, recoveryRequestSchema);
+  const result = await recoverAccount(context.env.DB, request, clientAddress(context));
+  switch (result.outcome) {
+    case 'signed_in':
+      return respondOpened(context, result);
+    case 'too_many_attempts':
+      return rejectTooManyAttempts(context, result);
+    case 'invalid_recovery_key':
+      throw new HttpError(401, 'invalid_recovery_key', 'E-mail ou chave incorretos');
+  }
+});
+
 export const sessionRoutes = new Hono<AppEnv>()
   .get('/', async (context) =>
-    context.json(await getSessionState(context.env.DB, getCookie(context, SESSION_COOKIE))),
+    context.json(await getSessionState(context.env.DB, readSessionCookie(context))),
   )
   .post('/', smallBody, async (context) => {
     const request = await readJson(context, signInRequestSchema);
-    const result = await signIn(context.env.DB, request, clientAddress(context));
+    const { encryptionKey } = context.get('config');
+    const store = { database: context.env.DB, encryptionKey };
+    const result = await signIn(store, request, clientAddress(context));
     switch (result.outcome) {
       case 'signed_in':
-        return respondSignedIn(context, result);
+        writeSessionCookie(context, result.token, SESSION_LIFETIME);
+        return context.json({ status: 'signed_in', user: result.user } satisfies SessionState);
       case 'too_many_attempts':
         return rejectTooManyAttempts(context, result);
       case 'invalid_credentials':
         throw new HttpError(401, 'invalid_credentials', 'E-mail ou senha incorretos');
+      case 'second_factor_required':
+        throw new HttpError(401, 'second_factor_required', 'Informe o código de verificação');
+      case 'invalid_second_factor':
+        throw new HttpError(401, 'invalid_second_factor', 'Código de verificação incorreto');
     }
   })
   .delete('/', async (context) => {
-    const token = getCookie(context, SESSION_COOKIE);
+    const token = readSessionCookie(context);
     if (token !== undefined) await signOut(context.env.DB, token);
-    deleteCookie(context, SESSION_COOKIE, COOKIE_OPTIONS);
+    clearSessionCookie(context);
     return context.body(null, 204);
   });

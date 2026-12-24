@@ -1,0 +1,29 @@
+<shy-card class="card">
+  <div class="shy-stack content">
+    <h2 class="shy-h3">{{ heading() }}</h2>
+    <p class="description">{{ description() }}</p>
+    <ul class="values">
+      @for (value of grouped(); track value) {
+        <li>
+          <code>{{ value }}</code>
+        </li>
+      }
+    </ul>
+    <div class="shy-cluster">
+      <button shyButton type="button" variant="outline" intent="neutral" (click)="copy()">
+        <shy-icon slot="start" name="copy" />{{ messages().savedValues.copy }}
+      </button>
+      <button shyButton type="button" variant="outline" intent="neutral" (click)="download()">
+        <shy-icon slot="start" name="download" />{{ messages().savedValues.download }}
+      </button>
+    </div>
+    @if (copyState() === 'copied') {
+      <shy-alert intent="success">{{ messages().savedValues.copied }}</shy-alert>
+    } @else if (copyState() === 'failed') {
+      <shy-alert intent="danger">{{ messages().savedValues.copyFailed }}</shy-alert>
+    }
+    <button shyButton block type="button" (click)="done.emit()">
+      {{ messages().savedValues.done }}
+    </button>
+  </div>
+</shy-card>

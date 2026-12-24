@@ -5,11 +5,14 @@ import { provideShyIcons, provideShyTheme } from '@shyland-dev/ui';
 import {
   iconBoxArrowRight,
   iconCloudSlash,
+  iconCopy,
+  iconDownload,
   iconEye,
   iconEyeSlash,
   iconHouse,
   iconInbox,
   iconPalette,
+  iconShieldLock,
   iconSignpostSplit,
 } from '@shyland-dev/ui/icons';
 
@@ -25,11 +28,14 @@ export const appConfig: ApplicationConfig = {
     provideShyIcons(
       iconBoxArrowRight,
       iconCloudSlash,
+      iconCopy,
+      iconDownload,
       iconEye,
       iconEyeSlash,
       iconHouse,
       iconInbox,
       iconPalette,
+      iconShieldLock,
       iconSignpostSplit,
     ),
     // A mesma chave é lida por public/theme-init.js.
