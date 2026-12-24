@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
 
+import { addAddress } from './add-address.ts';
 import { CloudflareError } from './cloudflare.ts';
 import { waitUntilHealthy } from './health.ts';
 import { install, InstallError, type Environment } from './install.ts';
@@ -78,7 +79,8 @@ try {
   if (command.name === 'help') {
     console.log(messages.help);
   } else if (process.stdin.isTTY && process.stdout.isTTY) {
-    await install(environment, command.options);
+    if (command.name === 'install') await install(environment, command.options);
+    else await addAddress(environment, command.options);
   } else {
     // Sem terminal, o Wrangler troca registros DNS existentes sem perguntar.
     throw new InstallError(messages.needsTerminal);

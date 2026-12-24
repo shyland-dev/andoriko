@@ -70,3 +70,65 @@ export async function listSecrets(
   const secrets = JSON.parse(requireOk(output).stdout) as { name: string }[];
   return secrets.map(({ name }) => name);
 }
+
+type Row = Record<string, unknown>;
+
+/** Linhas de cada comando, ou `undefined` se falta uma tabela: a instalação é de versão anterior. */
+export async function queryDatabase(
+  wrangler: Wrangler,
+  name: string,
+  sql: string,
+): Promise<Row[][] | undefined> {
+  const output = await wrangler.capture([
+    ...['d1', 'execute', name, '--remote', '--json', '--command', sql],
+  ]);
+  if (!output.ok && output.text.includes('no such table')) return undefined;
+  const results = JSON.parse(requireOk(output).stdout) as { results: Row[] }[];
+  return results.map(({ results: rows }) => rows);
+}
+
+/** O domínio recebe e-mail pelo Cloudflare. */
+export async function isRoutingReady(wrangler: Wrangler, domain: string): Promise<boolean> {
+  const output = requireOk(await wrangler.capture(['email', 'routing', 'settings', domain]));
+  return /^\s*Enabled:\s+true\s*$/m.test(output.stdout);
+}
+
+const RULE = /^\s*Matchers:\s+(.*)\n\s*Actions:\s+(.*)$/gm;
+const NO_RULES = /No (custom )?routing rules found/;
+
+/**
+ * Para onde vai o e-mail do endereço, como `worker:nome`, ou `undefined` se ele não tem regra.
+ * O Wrangler não oferece JSON aqui. Uma saída que não dá para entender interrompe: supor que não
+ * há regra poderia desviar o e-mail de outro sistema.
+ */
+export async function findRuleTarget(
+  wrangler: Wrangler,
+  domain: string,
+  address: string,
+): Promise<string | undefined> {
+  const output = requireOk(await wrangler.capture(['email', 'routing', 'rules', 'list', domain]));
+  const rules = [...output.stdout.matchAll(RULE)];
+  const announced = output.stdout.match(/^Rule: /gm)?.length ?? 0;
+  if (rules.length !== announced || (announced === 0 && !NO_RULES.test(output.stdout))) {
+    throw new CloudflareError(output.text.trim());
+  }
+  const rule = rules.find(([, matchers = '']) =>
+    matchers.toLowerCase().split(', ').includes(`to:${address}`),
+  );
+  return rule?.[2]?.trim();
+}
+
+export async function createWorkerRule(
+  wrangler: Wrangler,
+  domain: string,
+  address: string,
+  worker: string,
+): Promise<void> {
+  requireOk(
+    await wrangler.capture([
+      ...['email', 'routing', 'rules', 'create', domain, '--name', `Andoriko: ${address}`],
+      ...['--match-type', 'literal', '--match-field', 'to', '--match-value', address],
+      ...['--action-type', 'worker', '--action-value', worker],
+    ]),
+  );
+}

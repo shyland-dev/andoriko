@@ -1,12 +1,12 @@
 # Instalação
 
-> Em desenvolvimento: ainda não recebe nem envia e-mail. Use só para testar.
+> Em desenvolvimento: já recebe e guarda e-mail, mas ainda não mostra as mensagens nem envia. Use só para testar.
 
 ## Antes de começar
 
 - Uma conta no Cloudflare com o plano **Workers Paid** e o **R2 ativado** (os dois pedem um cartão).
 - Um domínio que já esteja nessa conta. O Andoriko usa um subdomínio livre, como `mail.example.com`.
-- Git, Node 26 ou mais novo e pnpm 12.
+- Git, Node 26.1 ou mais novo e pnpm 12.
 
 O endereço escolhido fica ligado às passkeys. Trocá-lo depois exige cadastrar todas de novo.
 
@@ -40,6 +40,16 @@ Se o endereço já tiver um registro DNS ou outro Worker, o Wrangler pergunta an
 3. Guarde a chave de recuperação. É ela que devolve o acesso se você perder a senha e o autenticador.
 4. Em **Segurança**, cadastre uma passkey ou ative a verificação em duas etapas.
 
+## Receber em um endereço
+
+O domínio precisa ter o **Email Routing** ativo no Cloudflare. Com a conta já criada:
+
+```bash
+pnpm andoriko address add contato@example.com --mailbox "Contato"
+```
+
+O comando mostra o que vai criar e pede confirmação. As outras regras e o catch-all do domínio não mudam. Se o endereço já tiver uma regra, ele para sem alterar nada.
+
 ## Atualizar
 
 ```bash
@@ -68,10 +78,10 @@ Corrija a causa e rode o comando de novo: ele continua de onde parou.
 Crie um token no painel do Cloudflare, limitado à conta e ao domínio da instalação, com:
 
 - Conta: **Workers Scripts** (editar), **D1** (editar), **Workers R2 Storage** (editar) e **Queues** (editar).
-- Zona: **Workers Routes** (editar).
+- Zona: **Workers Routes** (editar), **Email Routing Rules** (editar) e **Zone** (ler).
 
 Defina `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` antes de instalar, em vez de usar o `wrangler login`.
 
 ## Remover
 
-A CLI não apaga nada. Para remover, apague no painel do Cloudflare o Worker, o banco D1, o bucket R2 e as duas filas. Isso apaga todos os dados e não tem volta.
+A CLI não apaga nada. Para remover, apague no painel do Cloudflare o Worker, o banco D1, o bucket R2, as duas filas e as regras de e-mail que apontam para ele. Isso apaga todos os dados e não tem volta.

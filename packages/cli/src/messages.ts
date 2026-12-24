@@ -7,7 +7,14 @@ reaproveitado, e nada é apagado.
   --domain          Endereço da instalação, em um domínio que já esteja no Cloudflare.
                     Opcional nas próximas vezes, neste computador.
   --name            Nome do Worker e do banco. Padrão: andoriko.
-  --new-setup-code  Troca o código de configuração, se você perdeu o anterior.`,
+  --new-setup-code  Troca o código de configuração, se você perdeu o anterior.
+
+Uso: pnpm andoriko address add contato@example.com --mailbox "Contato"
+
+Cria uma caixa e faz o endereço receber no Andoriko. Não altera nenhuma regra existente.
+
+  --mailbox         Nome da caixa. Padrão: o próprio endereço.
+  --name            O mesmo nome usado na instalação.`,
   usage: (detail: string) => `Opção inválida: ${detail}`,
   needsTerminal: 'Rode em um terminal: a instalação faz perguntas antes de alterar sua conta.',
   needsLogin:
@@ -51,6 +58,19 @@ reaproveitado, e nada é apagado.
   ready: (url: string) => `Pronto: ${url}`,
   notReady: (url: string) =>
     `Publicado, mas ${url} ainda não respondeu. Tente abrir em alguns minutos.`,
+  mailbox: 'Caixa',
+  rule: 'Regra de e-mail',
+  otherRulesKept: 'As outras regras e o catch-all do domínio não mudam.',
+  notInstalled: (name: string) =>
+    `O Andoriko "${name}" não está instalado nesta conta. Rode "pnpm andoriko install" antes.`,
+  needsUpdate:
+    'Esta instalação ainda não recebe e-mail. Rode "pnpm andoriko install" para atualizar.',
+  needsOwner: 'Crie a primeira conta no Andoriko antes de adicionar um endereço.',
+  routingOff: (domain: string) =>
+    `O domínio ${domain} não recebe e-mail pelo Cloudflare. Ative o Email Routing no painel.`,
+  addressTaken: (address: string, target: string) =>
+    `${address} já tem uma regra, que leva para ${target}. Nada foi alterado. Escolha outro endereço ou remova a regra no painel do Cloudflare.`,
+  addressReady: (address: string) => `Pronto: ${address} recebe no Andoriko.`,
   failed: (detail: string) => `O Cloudflare recusou a operação:\n${detail}`,
 };
 
@@ -65,7 +85,14 @@ reused, and nothing is deleted.
   --domain          Address of the installation, on a domain that is already on Cloudflare.
                     Optional from the second run on this computer.
   --name            Name of the Worker and the database. Default: andoriko.
-  --new-setup-code  Replaces the setup code, if you lost the previous one.`,
+  --new-setup-code  Replaces the setup code, if you lost the previous one.
+
+Usage: pnpm andoriko address add contact@example.com --mailbox "Contact"
+
+Creates a mailbox and makes the address receive in Andoriko. No existing rule is changed.
+
+  --mailbox         Name of the mailbox. Default: the address itself.
+  --name            The same name used in the installation.`,
   usage: (detail) => `Invalid option: ${detail}`,
   needsTerminal: 'Run this in a terminal: it asks questions before changing your account.',
   needsLogin:
@@ -109,6 +136,19 @@ reused, and nothing is deleted.
   ready: (url) => `Ready: ${url}`,
   notReady: (url) =>
     `Published, but ${url} has not responded yet. Try opening it in a few minutes.`,
+  mailbox: 'Mailbox',
+  rule: 'Email rule',
+  otherRulesKept: 'The other rules and the catch-all of the domain do not change.',
+  notInstalled: (name) =>
+    `Andoriko "${name}" is not installed on this account. Run "pnpm andoriko install" first.`,
+  needsUpdate:
+    'This installation does not receive email yet. Run "pnpm andoriko install" to update.',
+  needsOwner: 'Create the first account in Andoriko before adding an address.',
+  routingOff: (domain) =>
+    `The domain ${domain} does not receive email through Cloudflare. Turn on Email Routing in the dashboard.`,
+  addressTaken: (address, target) =>
+    `${address} already has a rule, which goes to ${target}. Nothing was changed. Choose another address or remove the rule in the Cloudflare dashboard.`,
+  addressReady: (address) => `Ready: ${address} receives in Andoriko.`,
   failed: (detail) => `Cloudflare refused the operation:\n${detail}`,
 };
 

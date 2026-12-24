@@ -8,11 +8,24 @@ export interface InstallOptions {
   newSetupCode: boolean;
 }
 
-export type Command = { name: 'help' } | { name: 'install'; options: InstallOptions };
+export interface AddressOptions {
+  address: string;
+  /** Nome da caixa. */
+  mailbox: string;
+  /** Nome do Worker e do banco. */
+  name: string;
+}
+
+export type Command =
+  | { name: 'help' }
+  | { name: 'install'; options: InstallOptions }
+  | { name: 'add-address'; options: AddressOptions };
 
 export class UsageError extends Error {}
 
 const DOMAIN = /^(?=.{4,253}$)([a-z\d]([a-z\d-]{0,61}[a-z\d])?\.)+[a-z][a-z\d-]{0,61}[a-z\d]$/;
+/** Sem `+`: ele separa a etiqueta, em `nome+etiqueta@`. */
+const LOCAL_PART = /^[a-z\d]([a-z\d._-]{0,62}[a-z\d])?$/;
 /** O limite é o do bucket, que recebe mais 4 caracteres. */
 const NAME = /^[a-z][a-z\d-]{1,48}[a-z\d]$/;
 
@@ -24,6 +37,7 @@ function parse(args: string[]) {
       options: {
         domain: { type: 'string' },
         name: { type: 'string', default: 'andoriko' },
+        mailbox: { type: 'string' },
         'new-setup-code': { type: 'boolean', default: false },
         help: { type: 'boolean', short: 'h', default: false },
       },
@@ -33,15 +47,32 @@ function parse(args: string[]) {
   }
 }
 
+function readAddress(
+  value: string,
+  { name, mailbox }: { name: string; mailbox?: string | undefined },
+): AddressOptions {
+  const address = value.trim().toLowerCase();
+  const [local = '', domain = '', ...rest] = address.split('@');
+  if (!LOCAL_PART.test(local) || !DOMAIN.test(domain) || rest.length > 0) {
+    throw new UsageError(value);
+  }
+  const label = mailbox?.trim() ?? address;
+  if (label.length === 0 || label.length > 80) throw new UsageError('--mailbox');
+  return { address, mailbox: label, name };
+}
+
 export function readCommand(args: string[]): Command {
   const { values, positionals } = parse(args);
   const [command, ...rest] = positionals;
   if (values.help || command === undefined || command === 'help') return { name: 'help' };
+  if (!NAME.test(values.name)) throw new UsageError(`--name ${values.name}`);
+  if (command === 'address' && rest[0] === 'add' && rest.length === 2) {
+    return { name: 'add-address', options: readAddress(rest[1] ?? '', values) };
+  }
   if (command !== 'install' || rest.length > 0) throw new UsageError(positionals.join(' '));
 
   const domain = values.domain?.trim().toLowerCase();
   if (domain !== undefined && !DOMAIN.test(domain)) throw new UsageError(`--domain ${domain}`);
-  if (!NAME.test(values.name)) throw new UsageError(`--name ${values.name}`);
   return {
     name: 'install',
     options: { domain, name: values.name, newSetupCode: values['new-setup-code'] },
