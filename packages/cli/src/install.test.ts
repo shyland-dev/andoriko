@@ -13,6 +13,13 @@ const BASE = `{
   "limits": { "cpu_ms": 30000 },
   "d1_databases": [{ "binding": "DB", "database_name": "andoriko", "migrations_dir": "migrations" }],
   "r2_buckets": [{ "binding": "RAW", "bucket_name": "andoriko-raw" }],
+  "queues": {
+    "producers": [{ "binding": "INBOUND", "queue": "andoriko-inbound" }],
+    "consumers": [
+      { "queue": "andoriko-inbound", "dead_letter_queue": "andoriko-inbound-failed" },
+      { "queue": "andoriko-inbound-failed" },
+    ],
+  },
 }`;
 const OPTIONS: InstallOptions = {
   domain: 'mail.example.com',
@@ -35,6 +42,7 @@ class FakeCloudflare implements Environment {
   accounts = [{ id: 'conta-1', name: 'Pessoal' }];
   databases: { uuid: string; name: string }[] = [];
   buckets: string[] = [];
+  queues: string[] = [];
   secrets: Record<string, string> | undefined;
   config: string | undefined;
   printed = '';
@@ -90,8 +98,18 @@ class FakeCloudflare implements Environment {
       this.buckets.push(name);
       return ok();
     }
+    if (command.startsWith('queues info')) {
+      const name = args[2] ?? '';
+      return this.queues.includes(name) ? ok() : fail(`Queue "${name}" does not exist.`);
+    }
+    if (command.startsWith('queues create')) {
+      this.queues.push(args[2] ?? '');
+      return ok();
+    }
     if (command.startsWith('secret list')) {
-      if (this.secrets === undefined) return fail(WORKER_NOT_FOUND);
+      if (this.secrets === undefined) {
+        return fail(WORKER_NOT_FOUND.replace('andoriko', args[3] ?? ''));
+      }
       return ok(JSON.stringify(Object.keys(this.secrets).map((name) => ({ name }))));
     }
     if (command.startsWith('d1 migrations apply')) return ok();
@@ -140,26 +158,53 @@ describe('instalar', () => {
         },
       ],
       r2_buckets: [{ binding: 'RAW', bucket_name: 'andoriko-raw' }],
+      queues: {
+        producers: [{ binding: 'INBOUND', queue: 'andoriko-inbound' }],
+        consumers: [
+          { queue: 'andoriko-inbound', dead_letter_queue: 'andoriko-inbound-failed' },
+          { queue: 'andoriko-inbound-failed' },
+        ],
+      },
     });
+    expect(cloud.queues).toEqual(['andoriko-inbound', 'andoriko-inbound-failed']);
+  });
+
+  it('com outro nome, não usa nada da instalação padrão', async () => {
+    await install(cloud, { ...OPTIONS, name: 'teste' });
+    expect(cloud.queues).toEqual(['teste-inbound', 'teste-inbound-failed']);
+    expect(cloud.config).not.toContain('andoriko');
+  });
+
+  it('só cria a fila quando tem certeza de que ela não existe', async () => {
+    cloud.failing = 'queues info';
+    await expect(install(cloud, OPTIONS)).rejects.toThrow(CloudflareError);
+    expect(cloud.queues).toEqual([]);
   });
 
   it('rodar de novo não duplica nada nem troca os segredos', async () => {
     await install(cloud, OPTIONS);
-    const { databases, buckets, secrets, config } = structuredClone({
+    const { databases, buckets, queues, secrets, config } = structuredClone({
       databases: cloud.databases,
       buckets: cloud.buckets,
+      queues: cloud.queues,
       secrets: cloud.secrets,
       config: cloud.config,
     });
     cloud.answers = ['s'];
     cloud.printed = '';
     await install(cloud, { ...OPTIONS, domain: undefined });
-    expect(cloud).toMatchObject({ databases, buckets, secrets, config });
+    expect(cloud).toMatchObject({ databases, buckets, queues, secrets, config });
     expect(cloud.printed).not.toContain('Código de configuração');
   });
 
   it('continua de onde parou, em qualquer etapa que falhe', async () => {
-    for (const failing of ['d1 create', 'r2 bucket create', 'd1 migrations', 'deploy']) {
+    for (const failing of [
+      'd1 create',
+      'r2 bucket create',
+      'queues create',
+      'd1 migrations',
+      'deploy',
+    ]) {
       cloud = new FakeCloudflare();
       cloud.answers = ['s', 's'];
       cloud.failing = failing;
@@ -168,6 +213,7 @@ describe('instalar', () => {
       await install(cloud, OPTIONS);
       expect(cloud.databases).toHaveLength(1);
       expect(cloud.buckets).toHaveLength(1);
+      expect(cloud.queues).toHaveLength(2);
       expect(cloud.printed).toContain(cloud.secrets?.SETUP_CODE);
     }
   });

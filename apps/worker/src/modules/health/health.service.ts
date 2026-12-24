@@ -1,5 +1,6 @@
 import type { Health } from '@andoriko/contracts';
 
+import { toLoggableError } from '../../db/loggable-error';
 import type { Env } from '../../env';
 import { pingDatabase } from './health.repository';
 
@@ -10,7 +11,7 @@ async function check(name: string, run: () => Promise<unknown>): Promise<CheckRe
     await run();
     return 'ok';
   } catch (error) {
-    console.error(`Falha na checagem: ${name}`, error);
+    console.error(`Falha na checagem: ${name}`, toLoggableError(error));
     return 'unavailable';
   }
 }

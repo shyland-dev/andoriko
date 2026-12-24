@@ -57,6 +57,10 @@ export async function resetDatabase(): Promise<void> {
   await applyD1Migrations(env.DB, env.MIGRATIONS);
   await env.DB.batch(
     [
+      'inbound_deliveries',
+      'addresses',
+      'mailbox_members',
+      'mailboxes',
       'sessions',
       'passkeys',
       'passkey_challenges',

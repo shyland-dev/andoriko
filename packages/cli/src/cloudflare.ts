@@ -45,6 +45,18 @@ export async function ensureBucket(wrangler: Wrangler, name: string): Promise<bo
 }
 
 /**
+ * O Wrangler só cria sozinho as filas em que o Worker publica, e a de falhas é só de leitura.
+ * Devolve `false` se a fila já existia.
+ */
+export async function ensureQueue(wrangler: Wrangler, name: string): Promise<boolean> {
+  const found = await wrangler.capture(['queues', 'info', name]);
+  if (found.ok) return false;
+  if (!found.text.includes(`Queue "${name}" does not exist`)) requireOk(found);
+  requireOk(await wrangler.capture(['queues', 'create', name]));
+  return true;
+}
+
+/**
  * Nomes dos segredos do Worker, ou `undefined` se ele não existe. Qualquer outra falha interrompe:
  * tratar um erro de rede como "não existe" trocaria a chave que cifra os dados.
  */

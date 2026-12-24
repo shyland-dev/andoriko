@@ -18,4 +18,18 @@
     { "binding": "DB", "database_name": "andoriko", "migrations_dir": "migrations" },
   ],
   "r2_buckets": [{ "binding": "RAW", "bucket_name": "andoriko-raw" }],
+  "queues": {
+    "producers": [{ "binding": "INBOUND", "queue": "andoriko-inbound" }],
+    "consumers": [
+      {
+        "queue": "andoriko-inbound",
+        "max_batch_timeout": 1,
+        "max_retries": 5,
+        "retry_delay": 60,
+        "dead_letter_queue": "andoriko-inbound-failed",
+      },
+      // Só anota a falha. Insiste por horas, porque depois disso o aviso se perde.
+      { "queue": "andoriko-inbound-failed", "max_retries": 100, "retry_delay": 600 },
+    ],
+  },
 }

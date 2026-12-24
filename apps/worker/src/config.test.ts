@@ -22,7 +22,12 @@ describe('loadConfig', () => {
 
   it('recusa a falta da variável', () => {
     expect(() =>
-      loadConfig({ DB: env.DB, RAW: env.RAW, ENCRYPTION_KEY: env.ENCRYPTION_KEY }),
+      loadConfig({
+        DB: env.DB,
+        RAW: env.RAW,
+        INBOUND: env.INBOUND,
+        ENCRYPTION_KEY: env.ENCRYPTION_KEY,
+      }),
     ).toThrow('APP_URL');
   });
 

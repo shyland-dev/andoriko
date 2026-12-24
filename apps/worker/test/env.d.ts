@@ -5,6 +5,7 @@ declare namespace Cloudflare {
   interface Env {
     DB: D1Database;
     RAW: R2Bucket;
+    INBOUND: Queue<import('../src/modules/inbound/inbound.service').InboundJob>;
     APP_URL: string;
     SETUP_CODE: string;
     ENCRYPTION_KEY: string;

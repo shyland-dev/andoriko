@@ -1,5 +1,5 @@
-import type { UserId } from '@andoriko/contracts';
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import type { MailboxId, UserId } from '@andoriko/contracts';
+import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /** Configuração da instalação. O valor é JSON, validado por quem lê. */
 export const settings = sqliteTable('settings', {
@@ -106,4 +106,56 @@ export const accessAttempts = sqliteTable(
     resetsAt: integer('resets_at').notNull(),
   },
   (table) => [index('access_attempts_resets_at_idx').on(table.resetsAt)],
+);
+
+export const mailboxes = sqliteTable('mailboxes', {
+  id: text('id').$type<MailboxId>().primaryKey(),
+  name: text('name').notNull(),
+  createdAt: integer('created_at').notNull(),
+});
+
+/** Quem acessa cada caixa. Toda leitura de mensagem depende desta tabela. */
+export const mailboxMembers = sqliteTable(
+  'mailbox_members',
+  {
+    mailboxId: text('mailbox_id')
+      .$type<MailboxId>()
+      .notNull()
+      .references(() => mailboxes.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .$type<UserId>()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.mailboxId, table.userId] }),
+    index('mailbox_members_user_id_idx').on(table.userId),
+  ],
+);
+
+/** Endereços que recebem e-mail. Cada um chega em uma caixa. */
+export const addresses = sqliteTable(
+  'addresses',
+  {
+    /** Sempre em minúsculas. */
+    address: text('address').primaryKey(),
+    mailboxId: text('mailbox_id')
+      .$type<MailboxId>()
+      .notNull()
+      .references(() => mailboxes.id, { onDelete: 'cascade' }),
+  },
+  (table) => [index('addresses_mailbox_id_idx').on(table.mailboxId)],
+);
+
+/** Uma linha por original guardado no R2. A chave dele vem do id. */
+export const inboundDeliveries = sqliteTable(
+  'inbound_deliveries',
+  {
+    id: text('id').primaryKey(),
+    recipient: text('recipient').notNull(),
+    size: integer('size').notNull(),
+    receivedAt: integer('received_at').notNull(),
+    status: text('status', { enum: ['pending', 'failed'] }).notNull(),
+  },
+  (table) => [index('inbound_deliveries_status_idx').on(table.status, table.receivedAt)],
 );

@@ -87,7 +87,7 @@ Interfaces só onde existe mais de uma implementação de verdade, como o proved
 
 ## Recebimento
 
-1. `email()` grava o original no R2, com uma chave única por tentativa, e publica só essa chave na fila.
+1. `email()` confere se o endereço existe (se não, recusa), grava o original no R2, com uma chave única por tentativa, e publica só o id da entrega na fila. O destinatário e a hora ficam nos metadados do original.
 2. Se a gravação ou a publicação falhar, o erro sobe. O Cloudflare responde com falha temporária e o remetente pode tentar de novo.
 3. O consumidor lê o original, extrai cabeçalhos, texto e anexos, encontra a caixa e grava no D1 em um único `batch()`.
 4. O consumidor é **idempotente**: a mesma entrega processada duas vezes gera uma mensagem só. A comparação usa destinatário, `Message-ID` e conteúdo, sem os cabeçalhos de trânsito. Na dúvida, guarda as duas.
@@ -171,7 +171,7 @@ Fontes: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [
 - **Links de redefinição:** montados com a URL configurada, nunca com o cabeçalho `Host`.
 - **Requisições de saída:** só HTTPS e host público, com limite de tamanho, tempo e redirecionamentos.
 - **Privacidade:** imagens remotas bloqueadas por padrão, sem rastreio de abertura.
-- **Logs:** nunca corpo, assunto, endereço completo, token ou cookie.
+- **Logs:** nunca corpo, assunto, endereço completo, token ou cookie. O erro do Drizzle traz os valores da consulta: usar `toLoggableError` antes de registrar.
 - **Cadeia de suprimentos:** lockfile, Actions fixadas por SHA, checagem de vulnerabilidades e de licenças no CI.
 
 ## Testes
