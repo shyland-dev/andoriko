@@ -92,7 +92,7 @@ Interfaces só onde existe mais de uma implementação de verdade, como o proved
 3. O consumidor lê o original, extrai cabeçalhos, texto e anexos, encontra a caixa e grava no D1 em um único `batch()`.
 4. O consumidor é **idempotente**: a mesma entrega processada duas vezes gera uma mensagem só. A comparação usa destinatário, `Message-ID` e conteúdo, sem os cabeçalhos de trânsito. Na dúvida, guarda as duas.
 5. Depois das tentativas, a mensagem vai para a fila de falhas e aparece para o admin, com opção de reprocessar.
-6. Um cron procura originais sem mensagem correspondente e os devolve para a fila.
+6. Um cron procura originais sem mensagem correspondente e os devolve para a fila. Se for sobra de uma tentativa que já deu certo, a checagem de duplicadas identifica e o original extra é apagado.
 
 Leitura com erro nunca descarta: a mensagem aparece com o aviso e o original para baixar.
 
