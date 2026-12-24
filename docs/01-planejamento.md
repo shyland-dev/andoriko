@@ -24,15 +24,15 @@ Envio em massa e marketing, servidor SMTP próprio, hospedagem gerenciada para t
 
 ## Decisões
 
-| Tema                  | Decisão                                                                            |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| Nome                  | Andoriko                                                                           |
-| Licença               | MIT, código original ([ADR 0001](adr/0001-licenca-e-origem-do-codigo.md))          |
-| Plataforma até a v1.0 | Só Cloudflare ([ADR 0002](adr/0002-plataforma-cloudflare.md))                      |
-| Plano oficial         | Workers Paid. O Free só será anunciado se a F0 provar que aguenta                  |
-| Linguagem e stack     | TypeScript em tudo, Angular no frontend ([ADR 0003](adr/0003-stack-typescript.md)) |
-| Repositório           | Público desde o início, com aviso de "não usar em produção" até a v1.0             |
-| Escopo da v1.0        | F0 a F6, só e-mail                                                                 |
+| Tema                  | Decisão                                                                                        |
+| --------------------- | ---------------------------------------------------------------------------------------------- |
+| Nome                  | Andoriko                                                                                       |
+| Licença               | MIT, código original ([ADR 0001](adr/0001-licenca-e-origem-do-codigo.md))                      |
+| Plataforma até a v1.0 | Só Cloudflare ([ADR 0002](adr/0002-plataforma-cloudflare.md))                                  |
+| Plano oficial         | Workers Paid, obrigatório. O Free ficou fora: a [F0](provas.md) mediu CPU acima do limite dele |
+| Linguagem e stack     | TypeScript em tudo, Angular no frontend ([ADR 0003](adr/0003-stack-typescript.md))             |
+| Repositório           | Público desde o início, com aviso de "não usar em produção" até a v1.0                         |
+| Escopo da v1.0        | F0 a F6, só e-mail                                                                             |
 
 ## Fases
 
@@ -79,7 +79,6 @@ Vale para qualquer domínio que hoje receba e-mail por outro sistema:
 | ------------------------------------- | ------------------------- | --------------------------------------------------------------------------------- |
 | Perda de mensagem                     | Crítico                   | Gravar o original primeiro, fila de falhas, alerta e teste de falha em cada etapa |
 | Falha de segurança em projeto público | Alto                      | Testes de autorização, revisão por fase, canal privado                            |
-| O plano Free não aguenta              | Menos adoção              | A F0 mede antes de prometer                                                       |
 | Escopo crescer demais                 | Projeto não termina       | Nada da F7 em diante antes da v1.0                                                |
 | Dependência do Cloudflare             | Mudança de preço ou regra | `packages/core` independente e exportação completa                                |
 | Manutenção contínua                   | Abandono                  | Escopo enxuto e atualização automática de dependências                            |

@@ -77,8 +77,8 @@ Worker publicado, no plano Paid. CPU lida pelo `wrangler tail`, com três execu�
 | Verificar uma assinatura ES256      | até 1 ms                             |
 
 - PBKDF2 está descartado: o limite do Workers fica bem abaixo das 600 mil iterações recomendadas pelo OWASP.
-- **Recomendação:** scrypt N=2^15, r=8, p=3. É nativo, sem dependência, e usa cerca de 32 MB, com folga no limite de 128 MB do Worker.
-- **Plano Free:** login com senha não cabe em 10 ms de CPU. Só com passkey caberia.
+- **Decisão:** scrypt N=2^15, r=8, p=3. É nativo, sem dependência, e usa cerca de 32 MB, com folga no limite de 128 MB do Worker.
+- **Plano Free:** login com senha não cabe em 10 ms de CPU. **Decisão:** exigir o Workers Paid. A instalação pode conferir o plano ao publicar com `limits.cpu_ms`.
 
 ### Leitura de mensagens
 

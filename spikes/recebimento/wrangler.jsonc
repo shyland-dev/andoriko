@@ -5,6 +5,8 @@
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // Só é aceito no Workers Paid: serve também para confirmar o plano.
+  "limits": { "cpu_ms": 30000 },
   "d1_databases": [
     {
       "binding": "DB",

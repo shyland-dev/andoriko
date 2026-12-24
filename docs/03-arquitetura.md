@@ -155,7 +155,7 @@ Fontes: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [
 
 - **Token do Cloudflare:** só nas zonas escolhidas, com Zone Read, DNS Edit, Zone Settings Edit e Email Routing Rules Edit. Banco, arquivos, filas e envio usam bindings. A F0 confirma a lista mínima.
 - **Segredos:** chave de criptografia gerada pela CLI e gravada como secret do Worker. Credenciais de provedores em AES-GCM.
-- **Login:** passkey como caminho principal, senha com TOTP como alternativa. Limite de tentativas por conta **e** por IP, inclusive no segundo fator.
+- **Login:** passkey como caminho principal, senha com TOTP como alternativa. Hash em scrypt (N=2^15, r=8, p=3), com os parâmetros gravados junto para poder aumentar depois. Limite de tentativas por conta **e** por IP, inclusive no segundo fator.
 - **Sessão:** cookie `HttpOnly`, `Secure` e `SameSite`, com checagem de origem em toda escrita. No banco, só o hash.
 - **Autorização:** toda leitura ou escrita de mensagem passa por uma única função de acesso, com teste negativo para cada rota.
 - **Links de redefinição:** montados com a URL configurada, nunca com o cabeçalho `Host`.
