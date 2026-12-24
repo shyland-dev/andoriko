@@ -4,7 +4,7 @@ E-mail self-hosted nos seus próprios domínios, rodando na sua própria conta C
 
 [Read in English](README.md)
 
-> **Estado: planejamento.** Ainda não há versão utilizável. Não use em produção antes da v1.0.
+> **Estado: em desenvolvimento.** Ainda não há versão utilizável. Não use em produção antes da v1.0.
 
 ## Objetivos
 

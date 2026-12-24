@@ -4,7 +4,7 @@ Self-hosted email for your own domains, running on your own Cloudflare account. 
 
 [Leia em português](README.pt-BR.md)
 
-> **Status: planning.** There is no usable version yet. Do not use it in production before v1.0.
+> **Status: in development.** There is no usable version yet. Do not use it in production before v1.0.
 
 ## Goals
 
