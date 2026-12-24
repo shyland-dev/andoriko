@@ -1,0 +1,14 @@
+declare namespace Cloudflare {
+  interface GlobalProps {
+    mainModule: typeof import('../src/index');
+  }
+  interface Env {
+    DB: D1Database;
+    RAW: R2Bucket;
+    APP_URL: string;
+    /** Bancos sem nenhuma migration, só para testar a atualização. */
+    EMPTY_DB: D1Database;
+    PREVIOUS_DB: D1Database;
+    MIGRATIONS: import('cloudflare:test').D1Migration[];
+  }
+}

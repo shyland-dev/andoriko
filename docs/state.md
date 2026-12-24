@@ -2,7 +2,7 @@
 
 > Sobrescrever a cada etapa. Serve para qualquer pessoa retomar.
 
-- **Fase atual:** [F1](fases/F1-fundacao.md), PR 1 (`feature/f1-monorepo-e-ci`), em revisão.
-- **Feito:** F0 aprovada e recursos de teste apagados do Cloudflare. No PR 1: monorepo, TypeScript estrito, lint com a direção das dependências, testes e CI com licenças e vulnerabilidades.
-- **Próximo passo:** depois do merge, PR 2 (Worker e banco) e PR 3 (web e layout), que podem andar em paralelo.
-- **Atenção no PR 2:** conferir as licenças que o `wrangler` traz e incluir o passo de build no CI, que ainda não tem o que compilar.
+- **Fase atual:** [F1](fases/F1-fundacao.md), PR 2 (`feature/f1-worker-e-banco`), em revisão.
+- **Feito:** F0 e PR 1. No PR 2: Worker com Hono, configuração validada, erros padronizados, Drizzle, primeira migration (`settings`), `GET /api/health` e build no CI.
+- **Próximo passo:** PR 3 (`feature/f1-web-e-layout`): Angular, `@shyland-dev/ui`, layout, temas, idiomas e checagem das regras de CSS.
+- **Para o PR 7:** a CLI precisa gravar `APP_URL` e os ids do D1 e do R2, que não ficam no repositório.

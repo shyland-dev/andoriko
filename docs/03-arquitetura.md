@@ -31,7 +31,7 @@ Um único Worker atende HTTP, `email()`, filas e cron. O Angular é servido como
 | Testes          | Vitest no runtime do Workers e Playwright         | Testa no ambiente real                       |
 | Monorepo        | pnpm workspaces                                   | Sem ferramenta extra                         |
 
-**Versões que travam entre si** (consultadas em 2026-12-22): o Angular 22 aceita TypeScript `>=6.0 <6.1`, e o `@cloudflare/vitest-pool-workers` 0.23 exige Vitest `^4.1`. Não subir para TypeScript 7 nem Vitest 5 antes que eles aceitem.
+**Versões que travam entre si** (consultadas em 2026-12-22): o Angular 22 aceita TypeScript `>=6.0 <6.1`, então não subir para o TypeScript 7 antes que ele aceite. Os testes do Worker usam o `@cloudflare/vitest-plugin`, que substituiu o `@cloudflare/vitest-pool-workers` e aceita Vitest 4.1 e 5.
 
 ## Monorepo
 

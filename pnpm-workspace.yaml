@@ -1,3 +1,14 @@
 packages:
   - apps/*
   - packages/*
+
+# Só estes pacotes podem rodar script de instalação.
+allowBuilds:
+  esbuild: true
+  workerd: true
+
+overrides:
+  # O drizzle-kit ainda puxa um esbuild com vulnerabilidade conhecida.
+  '@esbuild-kit/core-utils>esbuild': ^0.25.4
+  # Binários de imagem do ambiente local do Workers: são LGPL e o projeto não usa.
+  '@img/sharp-*:optional': '-'

@@ -12,11 +12,23 @@ pnpm format:check
 pnpm lint
 pnpm typecheck
 pnpm test
+pnpm build
 pnpm check:licenses
 pnpm check:audit
 ```
 
 O CI roda os mesmos comandos.
+
+Para rodar o Worker localmente, sem conta no Cloudflare:
+
+```bash
+cd apps/worker
+cp .dev.vars.example .dev.vars
+pnpm db:migrate:local
+pnpm dev
+```
+
+`http://localhost:8787/api/health` deve responder `ok`. Quem muda `src/db/schema.ts` roda `pnpm db:generate` e envia a migration junto.
 
 ## Enviar uma mudança
 

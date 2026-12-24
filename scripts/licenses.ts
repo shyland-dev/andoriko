@@ -17,7 +17,7 @@ const PRODUCTION_LICENSES = [
 ];
 
 /** Aceitas só em ferramentas de desenvolvimento, que não são distribuídas com o produto. */
-const DEVELOPMENT_LICENSES = [...PRODUCTION_LICENSES, 'BlueOak-1.0.0', 'MPL-2.0'];
+const DEVELOPMENT_LICENSES = [...PRODUCTION_LICENSES, 'BlueOak-1.0.0', 'CC0-1.0', 'MPL-2.0'];
 
 /**
  * Avalia uma expressão SPDX: em `OR` basta uma licença permitida, em `AND` todas precisam ser.

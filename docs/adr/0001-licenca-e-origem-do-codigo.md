@@ -11,7 +11,7 @@ O projeto é MIT, copyright SHYLAND DEV LTDA, e todo o código é original.
 - Não copiar nem adaptar código, textos, telas, ícones ou schemas de outros produtos.
 - Se entrar código de terceiros com licença compatível, o aviso de copyright vai para `THIRD-PARTY-NOTICES.md`.
 - Dependências permitidas: MIT, MIT-0, ISC, BSD, Apache-2.0 e, para fontes, OFL-1.1. Em licença dupla, vale a permitida. O CI barra GPL, AGPL e licença ausente.
-- Só em ferramentas de desenvolvimento, que não são distribuídas com o produto, também valem MPL-2.0 e BlueOak-1.0.0. Elas chegam pelo Vitest e pelo ESLint.
+- Só em ferramentas de desenvolvimento, que não são distribuídas com o produto, também valem MPL-2.0, BlueOak-1.0.0 e CC0-1.0. Elas chegam pelo Vitest, pelo ESLint e pelo Wrangler.
 
 ## Consequências
 
