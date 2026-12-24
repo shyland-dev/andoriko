@@ -1,16 +1,18 @@
-import type { Routes } from '@angular/router';
+import type { Route, Routes } from '@angular/router';
 
+import { FOLDER_PATHS, MAIL_VIEWS } from './mail/folders';
 import type { PageKey } from './page-title';
 import { requireStatus } from './session/session-guard';
 
 export const routes: Routes = [
-  {
-    path: '',
+  ...MAIL_VIEWS.map((view): Route => ({
+    path: FOLDER_PATHS[view],
     pathMatch: 'full',
-    title: 'home' satisfies PageKey,
+    title: view satisfies PageKey,
+    data: { view },
     canActivate: [requireStatus('signed_in')],
-    loadComponent: () => import('./pages/home/home').then((module) => module.Home),
-  },
+    loadComponent: () => import('./pages/mail/mail').then((module) => module.Mail),
+  })),
   {
     path: 'settings/account',
     title: 'account' satisfies PageKey,
@@ -29,6 +31,13 @@ export const routes: Routes = [
     title: 'security' satisfies PageKey,
     canActivate: [requireStatus('signed_in')],
     loadComponent: () => import('./pages/security/security').then((module) => module.Security),
+  },
+  {
+    path: 'settings/installation',
+    title: 'health' satisfies PageKey,
+    canActivate: [requireStatus('signed_in')],
+    loadComponent: () =>
+      import('./pages/installation/installation').then((module) => module.Installation),
   },
   {
     path: 'recover',

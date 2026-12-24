@@ -1,0 +1,255 @@
+<header class="header">
+  <h1 #heading class="shy-h4 title" tabindex="-1">
+    {{ messages()[view()].title }}
+    @if (mailboxName(); as name) {
+      <span class="mailbox">{{ name }}</span>
+    }
+  </h1>
+  <form role="search" class="search" (submit)="search($event)">
+    <input
+      #field
+      shyInput
+      type="text"
+      enterkeyhint="search"
+      autocomplete="off"
+      class="search-field"
+      [attr.aria-label]="messages().mailSearch.label"
+      [placeholder]="messages().mailSearch.placeholder"
+      [maxlength]="maxSearchLength"
+    />
+    @if (isSearching()) {
+      <button
+        shyIconButton
+        type="button"
+        [label]="messages().mailSearch.clear"
+        (click)="clearSearch()"
+      >
+        <shy-icon name="x-lg" />
+      </button>
+    }
+    <button shyIconButton type="submit" [label]="messages().mailSearch.action">
+      <shy-icon name="search" />
+    </button>
+  </form>
+</header>
+
+<div class="toolbar" role="group" [attr.aria-label]="messages().mailActions.label">
+  <shy-checkbox
+    class="select-all"
+    [label]="messages().mailActions.selectAll"
+    [disabled]="list.rows().length === 0"
+    [checked]="isAllSelected()"
+    [indeterminate]="hasSelection() && !isAllSelected()"
+    (checkedChange)="toggleLoaded($event)"
+  />
+  <span class="selected" role="status">
+    @if (hasSelection()) {
+      {{
+        list.isWholeSelected()
+          ? messages().mailActions.wholeSelected
+          : messages().mailActions.selected(selected().length)
+      }}
+    }
+  </span>
+
+  @if (hasSelection()) {
+    @for (action of selectionActions(); track action.icon) {
+      <button
+        shyButton
+        type="button"
+        size="sm"
+        variant="ghost"
+        intent="neutral"
+        class="action"
+        [class.wide-only]="$index >= visibleOnPhone"
+        (click)="changeSelected(action.change)"
+      >
+        <shy-icon slot="start" [name]="action.icon" /><span class="action-label">{{
+          action.label
+        }}</span>
+      </button>
+    }
+    @if (phoneMenu().length > 0) {
+      <button
+        shyIconButton
+        type="button"
+        size="sm"
+        class="phone-only"
+        [label]="messages().mailActions.more"
+        [shyMenu]="more"
+      >
+        <shy-icon name="three-dots" />
+      </button>
+      <ng-template #more>
+        <shy-menu>
+          @for (action of phoneMenu(); track action.icon) {
+            <button shyMenuItem (click)="changeSelected(action.change)">
+              <shy-icon slot="start" [name]="action.icon" />{{ action.label }}
+            </button>
+          }
+        </shy-menu>
+      </ng-template>
+    }
+    <button
+      shyIconButton
+      type="button"
+      size="sm"
+      class="last"
+      [label]="messages().mailActions.clear"
+      (click)="clearSelection()"
+    >
+      <shy-icon name="x-lg" />
+    </button>
+  } @else {
+    @if (isSearching()) {
+      @if (view() !== 'all') {
+        <shy-segmented
+          size="sm"
+          [label]="messages().mailSearch.scope"
+          [value]="searchesEverywhere()"
+          (valueChange)="searchesEverywhere.set($event === true)"
+        >
+          <shy-segmented-item [value]="false">{{ messages()[view()].title }}</shy-segmented-item>
+          <shy-segmented-item [value]="true">{{ messages().all.title }}</shy-segmented-item>
+        </shy-segmented>
+      }
+    } @else {
+      <button
+        shyButton
+        type="button"
+        size="sm"
+        intent="neutral"
+        [variant]="onlyUnread() ? 'soft' : 'ghost'"
+        [attr.aria-pressed]="onlyUnread()"
+        (click)="onlyUnread.set(!onlyUnread())"
+      >
+        <shy-icon slot="start" name="funnel" />{{ messages().mailList.onlyUnread }}
+      </button>
+    }
+    <button
+      shyButton
+      type="button"
+      size="sm"
+      variant="ghost"
+      intent="neutral"
+      class="action last"
+      [loading]="list.refreshing()"
+      (click)="refresh()"
+    >
+      <shy-icon slot="start" name="arrow-clockwise" /><span class="action-label">{{
+        messages().mailList.refresh
+      }}</span>
+    </button>
+  }
+</div>
+
+@if (canSelectWhole()) {
+  <p class="whole">
+    {{ messages().mailActions.onlyLoaded(selected().length) }}
+    <button shyButton type="button" size="sm" variant="outline" (click)="list.selectWhole()">
+      {{ messages().mailActions.selectWhole(messages()[view()].title) }}
+    </button>
+  </p>
+}
+
+@switch (list.state()) {
+  @case ('loading') {
+    <p class="shy-sr-only" role="status">{{ messages().mailList.loading }}</p>
+    <div class="loading">
+      @for (line of [1, 2, 3, 4, 5, 6]; track line) {
+        <shy-skeleton [lines]="2" />
+      }
+    </div>
+  }
+  @case ('ready') {
+    @if (list.rows().length > 0) {
+      <shy-virtual-list
+        class="rows"
+        [itemSize]="34"
+        [label]="messages().mailList.label(messages()[shownView()].title)"
+        [items]="list.rows()"
+        [itemKey]="keyOf"
+        [isSelected]="isSelected"
+        [total]="list.hasMore() ? -1 : list.rows().length"
+        (activated)="toggle($event)"
+        (toggled)="toggle($event)"
+        (endReached)="list.loadMore()"
+      >
+        <ng-template [shyVirtualItem]="list.rows()" let-row let-active="active">
+          <app-message-line
+            [row]="row"
+            [active]="active"
+            [selected]="list.isSelected(row)"
+            [origins]="originsOf(row)"
+            (selectToggled)="list.toggle(row, $event.shiftKey)"
+            (starToggled)="toggleStar(row)"
+          />
+        </ng-template>
+        <div slot="footer">
+          @if (list.loadingMore()) {
+            <p class="more">
+              <shy-spinner [label]="messages().mailList.loadingMore" />
+            </p>
+          } @else if (list.moreFailed()) {
+            <shy-alert intent="danger">
+              {{ messages().mailList.moreFailed }}
+              <button
+                shyButton
+                slot="action"
+                type="button"
+                size="sm"
+                variant="outline"
+                intent="neutral"
+                (click)="list.loadMore()"
+              >
+                {{ messages().common.retry }}
+              </button>
+            </shy-alert>
+          }
+        </div>
+      </shy-virtual-list>
+    } @else if (hasNoMailbox()) {
+      <shy-empty-state icon="mailbox" [heading]="messages().mailboxes.noneHeading">
+        {{ messages().mailboxes.noneDescription }}
+      </shy-empty-state>
+    } @else if (isSearching()) {
+      <shy-empty-state icon="search" [heading]="messages().mailSearch.noneHeading">
+        {{ messages().mailSearch.noneDescription }}
+      </shy-empty-state>
+    } @else if (onlyUnread()) {
+      <shy-empty-state icon="envelope-open" [heading]="messages().mailList.noUnreadHeading">
+        {{ messages().mailList.noUnreadDescription }}
+        <button
+          shyButton
+          slot="action"
+          type="button"
+          variant="outline"
+          intent="neutral"
+          (click)="onlyUnread.set(false)"
+        >
+          {{ messages().mailList.showAll }}
+        </button>
+      </shy-empty-state>
+    } @else {
+      <shy-empty-state icon="inbox" [heading]="messages()[view()].emptyHeading">
+        {{ messages()[view()].emptyDescription }}
+      </shy-empty-state>
+    }
+  }
+  @case ('offline') {
+    <shy-empty-state icon="cloud-slash" [heading]="messages().mailList.offlineHeading">
+      {{ messages().mailList.offlineDescription }}
+      <button shyButton slot="action" type="button" (click)="refresh()">
+        {{ messages().common.retry }}
+      </button>
+    </shy-empty-state>
+  }
+  @case ('failed') {
+    <shy-empty-state icon="cloud-slash" [heading]="messages().mailList.failedHeading">
+      {{ messages().mailList.failedDescription }}
+      <button shyButton slot="action" type="button" (click)="refresh()">
+        {{ messages().common.retry }}
+      </button>
+    </shy-empty-state>
+  }
+}

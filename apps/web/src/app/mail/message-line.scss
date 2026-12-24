@@ -1,0 +1,96 @@
+:host {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-2);
+  box-sizing: border-box;
+  block-size: 100%;
+  padding-inline-start: var(--shy-space-3);
+  padding-inline-end: var(--shy-space-3);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0%;
+  row-gap: var(--shy-space-1);
+  min-inline-size: 0;
+}
+
+.summary,
+.details {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-2);
+  min-inline-size: 0;
+}
+
+.details {
+  flex-shrink: 0;
+  max-inline-size: 60%;
+  margin-inline-start: auto;
+  color: var(--shy-color-text-muted);
+  font-size: var(--shy-text-sm);
+}
+
+.origin {
+  min-inline-size: 0;
+}
+
+.dot {
+  flex-shrink: 0;
+  inline-size: calc(var(--shy-responsive-unit) * 4);
+  block-size: calc(var(--shy-responsive-unit) * 4);
+  border-start-start-radius: 50%;
+  border-start-end-radius: 50%;
+  border-end-end-radius: 50%;
+  border-end-start-radius: 50%;
+  background-color: var(--andoriko-color-accent);
+}
+
+// O texto vem de quem enviou: isolado, um caractere de direção não embaralha a linha.
+.senders,
+.subject,
+.snippet {
+  unicode-bidi: isolate;
+}
+
+.senders,
+.message {
+  overflow-x: hidden;
+  overflow-y: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count,
+.snippet {
+  color: var(--shy-color-text-muted);
+}
+
+.count,
+.message {
+  font-size: var(--shy-text-sm);
+}
+
+.date {
+  white-space: nowrap;
+}
+
+.snippet {
+  margin-inline-start: var(--shy-space-2);
+}
+
+:host(.unread) .senders,
+:host(.unread) .subject {
+  font-weight: var(--shy-weight-semibold);
+}
+
+:host(.unread) .date {
+  color: var(--shy-color-text);
+}
+
+.starred {
+  color: var(--andoriko-color-accent);
+}

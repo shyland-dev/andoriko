@@ -1,10 +1,16 @@
 @use '@shyland-dev/ui/styles' as *;
 
 :host {
+  --shy-app-shell-header-height: var(--shy-size-control-lg);
   --shy-app-shell-sidebar-width: calc(var(--shy-responsive-unit) * 120);
 
   position: relative;
   display: block;
+}
+
+// A lista de mensagens vai até as bordas.
+:host:has(app-mail) {
+  --shy-app-shell-main-pad: 0;
 }
 
 // Faixa de envelope aéreo no topo da página.
@@ -39,10 +45,28 @@
   block-size: calc(var(--shy-responsive-unit) * 16);
 }
 
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-4);
+
+  // Rola por dentro: com muitas caixas, o menu não aumenta a página.
+  @include landscape {
+    max-block-size: calc(
+      var(--shy-dynamic-height) - var(--shy-app-shell-header-height) - var(
+          --shy-safe-area-top
+        ) - var(--shy-space-6) *
+        2
+    );
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+}
+
 .navigation {
   display: flex;
   flex-direction: column;
-  row-gap: var(--shy-space-2);
+  row-gap: var(--shy-space-1);
   margin-block-start: 0;
   margin-block-end: 0;
   padding-inline-start: 0;

@@ -1,7 +1,8 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import type { SessionState, User, UserId } from '@andoriko/contracts';
+import type { HttpRequest } from '@angular/common/http';
+import type { Mailbox, MessagePage, SessionState, User, UserId } from '@andoriko/contracts';
 
 import { App } from '../app/app';
 import { appConfig } from '../app/app.config';
@@ -18,6 +19,10 @@ export const SIGNED_IN: SessionState = { status: 'signed_in', user: USER };
 export interface OpenedApp {
   /** Resposta das próximas leituras de `GET /api/session`. */
   session: SessionState | 'error';
+  /** Resposta das próximas leituras de `GET /api/mailboxes`. */
+  mailboxes: Mailbox[];
+  /** Responde a lista e a busca de mensagens. Sem valor, o pedido falha. */
+  list: (request: HttpRequest<unknown>) => MessagePage | undefined;
   element: HTMLElement;
   http: HttpTestingController;
   router: Router;
@@ -31,7 +36,11 @@ export interface OpenedApp {
 }
 
 /** Abre o app inteiro em um endereço, com a resposta de `GET /api/session` escolhida. */
-export async function openApp(url: string, session: SessionState | 'error'): Promise<OpenedApp> {
+export async function openApp(
+  url: string,
+  session: SessionState | 'error',
+  options: Partial<Pick<OpenedApp, 'mailboxes' | 'list'>> = {},
+): Promise<OpenedApp> {
   const reloadAt = vi.fn();
   TestBed.configureTestingModule({
     providers: [
@@ -47,13 +56,31 @@ export async function openApp(url: string, session: SessionState | 'error'): Pro
   const element = fixture.nativeElement as HTMLElement;
 
   const answerReads = () => {
-    http.match('/api/health').forEach((request) => {
+    const health = http.match('/api/health');
+    health.forEach((request) => {
       request.flush({ status: 'ok', checks: { database: 'ok', storage: 'ok' } });
     });
-    http.match({ method: 'GET', url: '/api/session' }).forEach((request) => {
+    const sessions = http.match({ method: 'GET', url: '/api/session' });
+    sessions.forEach((request) => {
       if (app.session === 'error') request.flush('', { status: 500, statusText: 'Erro' });
       else request.flush(app.session);
     });
+    return health.length + sessions.length;
+  };
+  const answerMail = () => {
+    const mailboxes = http.match('/api/mailboxes');
+    mailboxes.forEach((request) => {
+      request.flush({ mailboxes: app.mailboxes });
+    });
+    const lists = http.match(
+      ({ url }) => url === '/api/messages' || url === '/api/messages/search',
+    );
+    lists.forEach((request) => {
+      const page = app.list(request.request);
+      if (page === undefined) request.flush('', { status: 500, statusText: 'Erro' });
+      else request.flush(page);
+    });
+    return mailboxes.length + lists.length;
   };
   // Avança até nada mais estar pendente: a rota carrega, a página abre e só então pede seus dados.
   const settle = async () => {
@@ -62,14 +89,17 @@ export async function openApp(url: string, session: SessionState | 'error'): Pro
     for (let turn = 0; Date.now() < deadline; turn += 1) {
       await new Promise((resolve) => setTimeout(resolve, 0));
       fixture.detectChanges();
-      answerReads();
-      if (turn > 0 && fixture.isStable()) return;
+      // Uma resposta só chega à tela na volta seguinte.
+      const answered = answerReads() + answerMail();
+      if (turn > 0 && answered === 0 && fixture.isStable()) return;
     }
     throw new Error('A tela não terminou de carregar');
   };
 
   const app: OpenedApp = {
     session,
+    mailboxes: options.mailboxes ?? [],
+    list: options.list ?? (() => ({ messages: [], nextCursor: null })),
     element,
     http,
     router,

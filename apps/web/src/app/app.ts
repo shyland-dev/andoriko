@@ -4,12 +4,14 @@ import {
   AlertComponent,
   AppShellComponent,
   ButtonComponent,
+  DividerComponent,
   IconComponent,
   ScrollbarComponent,
   ThemeService,
 } from '@shyland-dev/ui';
 
 import { I18n } from './i18n/i18n';
+import { MailNavigation } from './mail/mail-navigation';
 import { RELOAD_AT, Session } from './session/session';
 
 @Component({
@@ -18,7 +20,9 @@ import { RELOAD_AT, Session } from './session/session';
     AlertComponent,
     AppShellComponent,
     ButtonComponent,
+    DividerComponent,
     IconComponent,
+    MailNavigation,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,

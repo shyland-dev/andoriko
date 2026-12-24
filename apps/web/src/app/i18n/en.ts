@@ -1,10 +1,18 @@
 import type { Messages } from './pt-br';
 
+function conversations(count: number | 'all', done: string): string {
+  if (count === 'all') return `All conversations ${done}`;
+  return count === 1
+    ? `Conversation ${done}`
+    : `${count.toLocaleString('en')} conversations ${done}`;
+}
+
 export const en: Messages = {
   common: {
     retry: 'Try again',
     backHome: 'Back to home',
     cancel: 'Cancel',
+    close: 'Close',
   },
   shell: {
     navigation: 'Menu',
@@ -12,10 +20,105 @@ export const en: Messages = {
     closeNavigation: 'Close menu',
     skipToContent: 'Skip to content',
   },
-  home: {
-    title: 'Home',
-    emptyHeading: 'No mailboxes here yet',
-    emptyDescription: 'Andoriko is under construction. Mailboxes arrive in the next phases.',
+  inbox: {
+    title: 'Inbox',
+    emptyHeading: 'All caught up',
+    emptyDescription: 'New messages show up here.',
+  },
+  starred: {
+    title: 'Starred',
+    emptyHeading: 'No starred conversations',
+    emptyDescription: 'Star what you want to find quickly.',
+  },
+  archive: {
+    title: 'Archive',
+    emptyHeading: 'Nothing archived',
+    emptyDescription: 'What you archive leaves the inbox and is kept here.',
+  },
+  all: {
+    title: 'All mail',
+    emptyHeading: 'No messages yet',
+    emptyDescription: 'Messages from every folder except spam and trash show up here.',
+  },
+  spam: {
+    title: 'Spam',
+    emptyHeading: 'No spam',
+    emptyDescription: 'What you mark as spam comes here.',
+  },
+  trash: {
+    title: 'Trash',
+    emptyHeading: 'Trash is empty',
+    emptyDescription: 'What you delete comes here and can be restored.',
+  },
+  mailboxes: {
+    label: 'Mailboxes',
+    all: 'All mailboxes',
+    noneHeading: 'No mailboxes here yet',
+    noneDescription: 'Create the first one from the command line with "pnpm andoriko address add".',
+    unread: (total) => `${total.toLocaleString('en')} unread`,
+  },
+  mailList: {
+    label: (folder) => `Conversations in ${folder}`,
+    loading: 'Loading conversations',
+    loadingMore: 'Loading more conversations',
+    moreFailed: 'Could not load the rest.',
+    failedHeading: 'Could not load the conversations',
+    failedDescription: 'The server did not answer as expected. Try again.',
+    offlineHeading: 'No connection',
+    offlineDescription: 'Check your internet connection and try again.',
+    refresh: 'Refresh',
+    refreshFailed: 'Could not refresh. The list may be out of date.',
+    onlyUnread: 'Unread only',
+    noUnreadHeading: 'Nothing unread',
+    noUnreadDescription: 'You have read everything here.',
+    showAll: 'Show all',
+    unread: 'Unread',
+    attachments: 'Has attachments',
+    messages: (total) => `${total.toString()} messages`,
+    noSender: 'Unknown sender',
+    noSubject: 'No subject',
+    unreadable: 'This message could not be read.',
+    star: 'Star',
+    select: (subject) => `Select ${subject}`,
+  },
+  mailSearch: {
+    label: 'Search mail',
+    placeholder: 'Search, or from:ana subject:invoice',
+    action: 'Search',
+    clear: 'Clear search',
+    scope: 'Where to search',
+    noneHeading: 'Nothing found',
+    noneDescription: 'Check the words or search all mail.',
+  },
+  mailActions: {
+    label: 'Actions',
+    selectAll: 'Select the loaded conversations',
+    selected: (total) => `${total.toLocaleString('en')} selected`,
+    wholeSelected: 'All selected',
+    onlyLoaded: (total) => `The ${total.toLocaleString('en')} loaded conversations are selected.`,
+    selectWhole: (folder) => `Select everything in ${folder}`,
+    clear: 'Clear selection',
+    more: 'More actions',
+    read: 'Mark as read',
+    unread: 'Mark as unread',
+    archive: 'Archive',
+    inbox: 'Move to inbox',
+    notSpam: 'Not spam',
+    restore: 'Restore',
+    spam: 'Mark as spam',
+    trash: 'Delete',
+  },
+  mailDone: {
+    undo: 'Undo',
+    archive: (count) => conversations(count, 'archived'),
+    inbox: (count) => conversations(count, 'moved to the inbox'),
+    spam: (count) => conversations(count, 'marked as spam'),
+    trash: (count) => conversations(count, 'moved to the trash'),
+    read: (count) => conversations(count, 'marked as read'),
+    unread: (count) => conversations(count, 'marked as unread'),
+    partial: 'Only some conversations changed.',
+    failed: 'Could not finish. Nothing changed.',
+    undoFailed: 'Could not undo everything.',
   },
   health: {
     title: 'Installation status',

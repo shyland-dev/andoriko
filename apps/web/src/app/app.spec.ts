@@ -10,7 +10,9 @@ describe('App', () => {
   });
 
   it.each([
-    ['/', 'Início'],
+    ['/', 'Caixa de entrada'],
+    ['/trash', 'Lixeira'],
+    ['/settings/installation', 'Estado da instalação'],
     ['/settings/appearance', 'Aparência e idioma'],
     ['/nada', 'Página não encontrada'],
   ])('abre %s com título próprio', async (url, title) => {
