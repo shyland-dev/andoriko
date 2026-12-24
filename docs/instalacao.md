@@ -54,13 +54,14 @@ pnpm andoriko install
 
 Corrija a causa e rode o comando de novo: ele continua de onde parou.
 
-| Problema                                  | O que fazer                                                             |
-| ----------------------------------------- | ----------------------------------------------------------------------- |
-| A publicação fala em limite de CPU        | Ative o plano Workers Paid                                              |
-| O bucket não é criado                     | Ative o R2 no painel do Cloudflare                                      |
-| O domínio não é encontrado                | Confira se ele está na conta escolhida                                  |
-| Perdi o código de configuração            | Rode com `--new-setup-code`. Só serve enquanto não existe nenhuma conta |
-| Perdi a senha, a passkey e o autenticador | Na entrada, use **Não consigo entrar** e informe a chave de recuperação |
+| Problema                                  | O que fazer                                                                                               |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| A publicação fala em limite de CPU        | Ative o plano Workers Paid                                                                                |
+| O bucket não é criado                     | Ative o R2 no painel do Cloudflare                                                                        |
+| O domínio não é encontrado                | Confira se ele está na conta escolhida                                                                    |
+| O endereço abre no 4G, mas não em casa    | O DNS da sua rede guardou um "não existe". Reinicie o DNS do roteador ou do Pi-hole, ou espere 30 minutos |
+| Perdi o código de configuração            | Rode com `--new-setup-code`. Só serve enquanto não existe nenhuma conta                                   |
+| Perdi a senha, a passkey e o autenticador | Na entrada, use **Não consigo entrar** e informe a chave de recuperação                                   |
 
 ## Usar um token
 

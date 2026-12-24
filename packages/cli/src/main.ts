@@ -3,9 +3,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
-import { setTimeout as wait } from 'node:timers/promises';
 
 import { CloudflareError } from './cloudflare.ts';
+import { waitUntilHealthy } from './health.ts';
 import { install, InstallError, type Environment } from './install.ts';
 import { messagesFor } from './messages.ts';
 import { readCommand, UsageError } from './options.ts';
@@ -16,20 +16,7 @@ const WORKER = path.join(ROOT, 'apps/worker');
 /** Ao lado do original, para os caminhos relativos valerem. Está no .gitignore. */
 const INSTALLED_CONFIG = path.join(WORKER, 'wrangler.install.json');
 
-const HEALTH_DEADLINE = 3 * 60_000;
-const HEALTH_INTERVAL = 5_000;
-
 const messages = messagesFor(Intl.DateTimeFormat().resolvedOptions().locale);
-
-async function isHealthy(url: string): Promise<boolean> {
-  try {
-    const response = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(10_000) });
-    return response.ok;
-  } catch {
-    // Sem DNS ou sem certificado ainda: é o esperado logo depois de publicar.
-    return false;
-  }
-}
 
 const environment: Environment = {
   messages,
@@ -76,14 +63,7 @@ const environment: Environment = {
       rmSync(directory, { recursive: true, force: true });
     }
   },
-  waitUntilHealthy: async (url) => {
-    const deadline = Date.now() + HEALTH_DEADLINE;
-    while (Date.now() < deadline) {
-      if (await isHealthy(url)) return true;
-      await wait(HEALTH_INTERVAL);
-    }
-    return false;
-  },
+  waitUntilHealthy,
 };
 
 function describeError(error: unknown): string {

@@ -2,8 +2,8 @@
 
 > Sobrescrever a cada etapa. Serve para qualquer pessoa retomar.
 
-- **Fase atual:** [F1](fases/F1-fundacao.md), PR 7 (`feature/f1-cli`), o último da fase.
-- **Feito:** F0, PRs 1 a 6 e identidade visual. No PR 7: `pnpm andoriko install` cria ou atualiza a instalação, e o [guia](instalacao.md) explica o passo a passo.
-- **Falta provar:** a CLI foi testada contra uma conta simulada. A instalação em uma conta real é o gate da F1.
-- **Próximo passo:** gate da F1. O dono instala do zero, cria a conta, entra com passkey e com senha mais TOTP, troca tema e idioma e encerra uma sessão, no celular e no desktop.
+- **Fase atual:** [F1](fases/F1-fundacao.md), com todos os PRs prontos. Falta o gate.
+- **Feito:** F0, PRs 1 a 7 e identidade visual. `pnpm andoriko install` já instalou em uma conta real, e a primeira conta foi criada.
+- **Corrigido na instalação real:** a CLI não reconhecia um Worker inexistente, e abria o endereço cedo demais, o que fazia o DNS da rede guardar um "não existe".
+- **Próximo passo:** terminar o gate da F1. O dono entra com passkey e com senha mais TOTP, troca tema e idioma e encerra uma sessão, no celular e no desktop.
 - **Depois do gate:** planejar a F2.
