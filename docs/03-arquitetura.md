@@ -103,11 +103,15 @@ Leitura com erro nunca descarta: a mensagem aparece com o aviso e o original par
 | `scheduled` | Espera o horário ou o fim do prazo de desfazer                           |
 | `queued`    | Na fila                                                                  |
 | `sending`   | Entregue ao provedor, sem resposta ainda                                 |
-| `sent`      | O provedor aceitou                                                       |
+| `sent`      | O provedor aceitou. Ainda não significa entregue                         |
+| `delivered` | O servidor do destinatário aceitou                                       |
+| `bounced`   | O servidor do destinatário recusou, com o motivo visível                 |
 | `failed`    | Recusada, com motivo visível e nova tentativa manual                     |
 | `unknown`   | Queda entre o envio e a resposta. Não reenvia sozinha, para não duplicar |
 
 O `Message-ID` devolvido pelo provedor é gravado na mensagem enviada, porque o Cloudflare não mantém o nosso. É ele que liga a resposta à conversa.
+
+Entrega e rejeição chegam depois, por eventos em uma fila, e são gravadas **por destinatário**. Os eventos podem chegar fora de ordem.
 
 O provedor é uma interface com `send()` e uma classificação de erro em temporário ou definitivo.
 
@@ -153,7 +157,7 @@ Fontes: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [
 
 ## Segurança
 
-- **Token do Cloudflare:** só nas zonas escolhidas, com Zone Read, DNS Edit, Zone Settings Edit e Email Routing Rules Edit. Banco, arquivos, filas e envio usam bindings. A F0 confirma a lista mínima.
+- **Token do Cloudflare:** só nas zonas escolhidas, com Zone Read, Zone Settings Edit, Email Routing Rules Edit e Email Sending Edit. DNS Edit não é necessária para ativar o envio e só entra se o reparo de DNS da F4 precisar. Banco, arquivos, filas e envio usam bindings.
 - **Segredos:** chave de criptografia gerada pela CLI e gravada como secret do Worker. Credenciais de provedores em AES-GCM.
 - **Login:** passkey como caminho principal, senha com TOTP como alternativa. Hash em scrypt (N=2^15, r=8, p=3), com os parâmetros gravados junto para poder aumentar depois. Limite de tentativas por conta **e** por IP, inclusive no segundo fator.
 - **Sessão:** cookie `HttpOnly`, `Secure` e `SameSite`, com checagem de origem em toda escrita. No banco, só o hash.
