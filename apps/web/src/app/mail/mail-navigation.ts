@@ -1,11 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import type { MailboxId } from '@andoriko/contracts';
 import { BadgeComponent, ButtonComponent, IconComponent } from '@shyland-dev/ui';
 import { filter, map } from 'rxjs';
 
+import { Commands, type Command } from '../commands/commands';
 import { I18n } from '../i18n/i18n';
+import { Live } from '../live/live';
 import { FOLDER_ICONS, FOLDER_PATHS, MAIL_VIEWS } from './folders';
 import { Mailboxes } from './mailboxes';
 
@@ -52,6 +54,31 @@ export class MailNavigation {
 
   constructor() {
     if (this.mailboxes.all() === undefined) void this.mailboxes.refresh();
+    const { changes } = inject(Live);
+    effect(() => {
+      if (changes() > 0) void this.mailboxes.refresh();
+    });
+    inject(Commands).register(() => this.commands());
+  }
+
+  private commands(): Command[] {
+    const messages = this.messages();
+    const folders = MAIL_VIEWS.map((view) => ({
+      id: `folder-${view}`,
+      label: messages[view].title,
+      group: messages.commands.goTo,
+      icon: FOLDER_ICONS[view],
+      run: () => void this.router.navigate([`/${FOLDER_PATHS[view]}`]),
+    }));
+    const mailboxes = this.all().map(({ id, name, addresses }) => ({
+      id: `mailbox-${id}`,
+      label: name,
+      group: messages.commands.goTo,
+      icon: 'mailbox',
+      keywords: addresses,
+      run: () => void this.router.navigate(['/'], { queryParams: { mailbox: id } }),
+    }));
+    return this.all().length > 1 ? [...folders, ...mailboxes] : folders;
   }
 
   protected unreadIn(mailboxId: MailboxId): number {

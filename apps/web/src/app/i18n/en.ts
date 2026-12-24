@@ -68,6 +68,8 @@ export const en: Messages = {
     offlineDescription: 'Check your internet connection and try again.',
     refresh: 'Refresh',
     refreshFailed: 'Could not refresh. The list may be out of date.',
+    arrived: (total) =>
+      total === 1 ? '1 conversation arrived' : `${total.toString()} conversations arrived`,
     onlyUnread: 'Unread only',
     noUnreadHeading: 'Nothing unread',
     noUnreadDescription: 'You have read everything here.',
@@ -120,6 +122,17 @@ export const en: Messages = {
     failed: 'Could not finish. Nothing changed.',
     undoFailed: 'Could not undo everything.',
   },
+  commands: {
+    title: 'Commands',
+    placeholder: 'What do you want to do?',
+    empty: 'No commands found',
+    goTo: 'Go to',
+    settings: 'Settings',
+    mail: 'Email',
+    search: 'Search email',
+    next: 'Next conversation',
+    previous: 'Previous conversation',
+  },
   conversation: {
     label: 'Conversation',
     loading: 'Opening the conversation',
@@ -132,6 +145,7 @@ export const en: Messages = {
     truncated: 'This conversation is long: the oldest messages are not shown here.',
   },
   message: {
+    isNew: 'New',
     to: (people) => `to ${people}`,
     noRecipients: 'no recipient given',
     loading: 'Loading the message',
@@ -347,6 +361,10 @@ export const en: Messages = {
     system: 'System',
     dark: 'Dark',
     language: 'Language',
+    keyboard: 'Keyboard',
+    shortcuts: 'Single-key shortcuts',
+    shortcutsHint:
+      'For example, E archives and / searches. Press ? to see them all. Ctrl+K still works with this option off.',
   },
   notFound: {
     title: 'Page not found',

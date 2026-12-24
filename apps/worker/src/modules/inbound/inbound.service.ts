@@ -4,6 +4,7 @@ import * as z from 'zod';
 import { toLoggableError } from '../../db/loggable-error';
 import type { Env } from '../../env';
 import { newId } from '../../ids';
+import { notifyMailboxes } from '../live/live.service';
 import { findMailboxByAddress } from '../mailboxes/mailboxes.repository';
 import { storeFiles } from '../messages/message-files';
 import { findRelatedThreads, insertMessage, isDuplicate } from '../messages/messages.repository';
@@ -99,6 +100,7 @@ async function processDelivery(env: Env, deliveryId: string): Promise<void> {
     { id, mailboxId, threadId, mergedThreads, receivedAt, size },
     content,
   );
+  await notifyMailboxes(env, [mailboxId]);
 }
 
 async function recordFailure(env: Env, deliveryId: string): Promise<void> {

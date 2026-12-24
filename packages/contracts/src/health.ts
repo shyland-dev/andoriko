@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import './zod-config';
+
 const healthStatusSchema = z.enum(['ok', 'unavailable']);
 
 /** Resposta pública de `GET /api/health`: sem versão nem detalhe do erro. */

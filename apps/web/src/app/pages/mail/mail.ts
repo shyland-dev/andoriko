@@ -17,6 +17,7 @@ import {
   mailboxIdSchema,
   MAX_SEARCH_LENGTH,
   threadIdSchema,
+  type Folder,
   type MailView,
   type MessageChange,
   type MessageRow,
@@ -41,15 +42,21 @@ import {
   type ShyVirtualListEvent,
 } from '@shyland-dev/ui';
 
+import { Commands, type Command } from '../../commands/commands';
 import { Compact } from '../../compact';
 import { Conversation } from '../../conversation/conversation';
 import { I18n } from '../../i18n/i18n';
+import { Live } from '../../live/live';
 import { ActionBar } from '../../mail/action-bar';
 import { listChanges } from '../../mail/list-changes';
 import { MailActions } from '../../mail/mail-actions';
 import { MailList } from '../../mail/mail-list';
 import { Mailboxes } from '../../mail/mailboxes';
 import { MessageLine } from '../../mail/message-line';
+
+/** As mesmas em todas as listas, para a mão aprender. */
+const FOLDER_KEYS: Record<Folder, string> = { archive: 'e', trash: '#', spam: '!', inbox: 'i' };
+const READ_KEY = 'u';
 
 const WIDTH_KEY = 'andoriko-list-width';
 export const LIST_WIDTH = { min: 28, initial: 38, max: 60 };
@@ -87,6 +94,7 @@ function readWidth(): number {
 })
 export class Mail {
   private readonly actions = inject(MailActions);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   private readonly mailboxes = inject(Mailboxes);
   private readonly route = inject(ActivatedRoute);
@@ -175,6 +183,11 @@ export class Mail {
         if (this.mailboxes.all() !== undefined) void this.mailboxes.refresh();
       });
     });
+    const { changes } = inject(Live);
+    effect(() => {
+      if (changes() > 0) untracked(() => void this.list.sync());
+    });
+    inject(Commands).register(() => this.commands());
   }
 
   /** Mostra a caixa ou a pasta só quando a lista mistura mais de uma. */
@@ -187,6 +200,90 @@ export class Mail {
     const view = this.shownView();
     if (view === 'all' || view === 'starred') origins.push(this.messages()[row.folder].title);
     return origins.filter((origin) => origin !== '');
+  }
+
+  /** Vale para a conversa aberta, para as selecionadas ou, na lista, para a linha com o foco. */
+  private commands(): Command[] {
+    const { commands, conversation, mailList } = this.messages();
+    const group = commands.mail;
+    const threadId = this.threadId();
+    const rows = this.list.rows();
+    const position = rows.findIndex((row) => row.threadId === threadId);
+    const list = this.rows();
+    const hasFocus = this.host.querySelector('shy-virtual-list')?.contains(document.activeElement);
+    const focused = list && hasFocus ? rows[list.activeIndex()] : undefined;
+
+    const change = (request: MessageChange) => {
+      if (threadId === undefined && this.hasSelection()) {
+        this.changeSelected(request);
+        return;
+      }
+      const target = threadId ?? focused?.threadId;
+      if (target === undefined) return;
+      void this.actions.changeThread(target, this.shownView(), request);
+      if (threadId === undefined) this.focusRows();
+      else this.closeThread();
+    };
+    const targets = this.hasSelection() ? this.selected() : focused ? [focused] : [];
+    const isRead = threadId === undefined && targets.some((row) => row.unreadCount > 0);
+    const changes =
+      threadId === undefined && targets.length === 0
+        ? []
+        : listChanges(this.shownView(), isRead, this.messages()).map((action) => ({
+            id: action.icon,
+            label: action.label,
+            icon: action.icon,
+            group,
+            key: 'folder' in action.change ? FOLDER_KEYS[action.change.folder] : READ_KEY,
+            run: () => {
+              change(action.change);
+            },
+          }));
+
+    const step = (id: string, label: string, key: string, row: MessageRow | undefined) => ({
+      ...{ id, label, key, group, disabled: row === undefined },
+      run: () => {
+        if (row) this.openThread(row);
+      },
+    });
+    const steps =
+      threadId === undefined
+        ? []
+        : [
+            step('next', commands.next, 'j', rows[position + 1]),
+            step('previous', commands.previous, 'k', rows[position - 1]),
+            {
+              ...{ id: 'close', label: conversation.close, key: 'Escape', group, icon: 'x-lg' },
+              run: () => {
+                this.closeThread();
+              },
+            },
+          ];
+    return [
+      ...changes,
+      ...steps,
+      {
+        ...{ id: 'search', label: commands.search, key: '/', group, icon: 'search' },
+        run: () => {
+          this.focusSearch();
+        },
+      },
+      {
+        ...{ id: 'refresh', label: mailList.refresh, group, icon: 'arrow-clockwise' },
+        run: () => void this.refresh(),
+      },
+    ];
+  }
+
+  private focusSearch(): void {
+    // No celular, a conversa cobre o campo.
+    if (this.isCompact() && this.threadId() !== undefined) this.showThread(null, true);
+    afterNextRender(
+      () => {
+        this.field().nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected search(event: Event): void {

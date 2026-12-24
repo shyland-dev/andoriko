@@ -3,6 +3,8 @@ import type { Env } from './env';
 import { handleInboundBatch, receiveEmail } from './modules/inbound/inbound.service';
 import { recoverDeliveries } from './modules/inbound/recover-deliveries';
 
+export { LiveUpdates } from './modules/live/live-updates';
+
 const app = createApp();
 
 export default {

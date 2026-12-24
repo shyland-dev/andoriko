@@ -4,6 +4,7 @@ import type { MessageChange, MessageRow, ThreadId } from '@andoriko/contracts';
 
 import { applyChange, restoreRows } from './apply-change';
 import { MailApi, type MailQuery } from './mail-api';
+import { mergeFirstPage } from './merge-page';
 
 export type MailListState = 'loading' | 'ready' | 'offline' | 'failed';
 
@@ -27,8 +28,14 @@ export class MailList {
   private query: MailQuery | undefined;
   private currentLoad: symbol | undefined;
   private rangeStart: ThreadId | undefined;
+  private changing = 0;
+  private needsSync = false;
+  private currentSync: symbol | undefined;
+  private readonly arrivedState = signal(0);
 
   readonly rows = this.rowsState.asReadonly();
+  /** Quantas conversas chegaram na última sincronização. */
+  readonly arrived = this.arrivedState.asReadonly();
   readonly refreshing = this.refreshingState.asReadonly();
   readonly loadingMore = this.loadingMoreState.asReadonly();
   readonly moreFailed = this.moreFailedState.asReadonly();
@@ -60,6 +67,8 @@ export class MailList {
     this.rowsState.set([]);
     this.cursor.set(null);
     this.stateState.set('loading');
+    this.arrivedState.set(0);
+    this.needsSync = false;
     this.clearSelection();
     return this.read(query);
   }
@@ -70,6 +79,24 @@ export class MailList {
     if (this.stateState() !== 'ready') return this.open(this.query);
     this.refreshingState.set(true);
     return this.read(this.query);
+  }
+
+  /** Traz o que mudou no servidor, sem perder a rolagem nem a seleção. */
+  async sync(): Promise<void> {
+    this.needsSync = true;
+    await this.runSync();
+  }
+
+  /** Durante uma mudança, o servidor pode responder como era antes dela. */
+  startChange(): void {
+    this.changing += 1;
+    if (this.currentSync !== undefined) this.needsSync = true;
+    this.currentSync = undefined;
+  }
+
+  endChange(): void {
+    this.changing -= 1;
+    void this.runSync();
   }
 
   async loadMore(): Promise<void> {
@@ -152,6 +179,41 @@ export class MailList {
     this.selectedIds.set(new Set());
     this.wholeState.set(false);
     this.rangeStart = undefined;
+    void this.runSync();
+  }
+
+  private async runSync(): Promise<void> {
+    const { query } = this;
+    // Com a pasta inteira selecionada, uma conversa nova entraria na seleção sem a pessoa ver.
+    if (!this.needsSync || query === undefined || this.changing > 0 || this.wholeState()) return;
+    // A busca fica como está: os resultados não podem se mover enquanto a pessoa lê.
+    if (query.searchText !== '') {
+      this.needsSync = false;
+      return;
+    }
+    if (this.stateState() === 'offline' || this.stateState() === 'failed') {
+      await this.open(query);
+      return;
+    }
+    // Ao terminar, a leitura em andamento chama de novo.
+    if (this.stateState() === 'loading' || this.refreshingState()) return;
+
+    this.needsSync = false;
+    const sync = Symbol('sync');
+    const load = this.currentLoad;
+    this.currentSync = sync;
+    try {
+      const page = await this.api.list(query);
+      if (sync !== this.currentSync || load !== this.currentLoad) return;
+      const merged = mergeFirstPage(this.rowsState(), this.cursor(), page);
+      this.rowsState.set(merged.rows);
+      if (!this.loadingMoreState()) this.cursor.set(merged.nextCursor);
+      this.arrivedState.set(merged.arrived);
+    } catch {
+      // Sem conexão: ao voltar, chega outro aviso.
+    } finally {
+      if (sync === this.currentSync) this.currentSync = undefined;
+    }
   }
 
   private startLoad(): symbol {
@@ -180,7 +242,10 @@ export class MailList {
       if (!isRefresh) this.stateState.set(readFailure(cause));
       return false;
     } finally {
-      if (load === this.currentLoad) this.refreshingState.set(false);
+      if (load === this.currentLoad) {
+        this.refreshingState.set(false);
+        if (this.stateState() === 'ready') void this.runSync();
+      }
     }
   }
 }

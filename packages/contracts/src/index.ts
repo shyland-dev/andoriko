@@ -10,10 +10,9 @@ export {
   type Profile,
   type SessionList,
 } from './account';
-import './zod-config';
-
 export { apiErrorSchema, type ApiError } from './api-error';
 export { healthSchema, type Health } from './health';
+export { CLIENT_HEADER, LIVE_CHANGED, LIVE_PING, LIVE_PONG } from './live';
 export {
   mailboxIdSchema,
   mailboxListSchema,

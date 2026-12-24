@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   AlertComponent,
   AppShellComponent,
@@ -10,7 +10,9 @@ import {
   ThemeService,
 } from '@shyland-dev/ui';
 
+import { Commands, type Command } from './commands/commands';
 import { I18n } from './i18n/i18n';
+import { Live } from './live/live';
 import { MailNavigation } from './mail/mail-navigation';
 import { RELOAD_AT, Session } from './session/session';
 
@@ -33,6 +35,8 @@ import { RELOAD_AT, Session } from './session/session';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
+  private readonly commands = inject(Commands);
+  private readonly router = inject(Router);
   private readonly session = inject(Session);
   private readonly reloadAt = inject(RELOAD_AT);
 
@@ -44,6 +48,17 @@ export class App {
   constructor() {
     // Criado aqui para o tema "sistema" acompanhar o dispositivo em qualquer página.
     inject(ThemeService);
+    this.commands.register(() => this.pageCommands());
+    this.commands.listen();
+    const live = inject(Live);
+    effect(() => {
+      if (this.user()) live.start();
+      else live.stop();
+    });
+  }
+
+  protected openCommands(): void {
+    this.commands.open();
   }
 
   protected async signOut(): Promise<void> {
@@ -56,5 +71,32 @@ export class App {
       this.signOutFailed.set(true);
       this.signingOut.set(false);
     }
+  }
+
+  private pageCommands(): Command[] {
+    if (this.user() === undefined) return [];
+    const { account, appearance, commands, health, security, signOut } = this.messages();
+    const pages = [
+      { path: 'account', label: account.title, icon: 'person' },
+      { path: 'appearance', label: appearance.title, icon: 'palette' },
+      { path: 'security', label: security.title, icon: 'shield-lock' },
+      { path: 'installation', label: health.title, icon: 'activity' },
+    ].map(({ path, label, icon }) => ({
+      id: `page-${path}`,
+      label,
+      icon,
+      group: commands.settings,
+      run: () => void this.router.navigate(['/settings', path]),
+    }));
+    return [
+      ...pages,
+      {
+        id: 'sign-out',
+        label: signOut.action,
+        icon: 'box-arrow-right',
+        group: commands.settings,
+        run: () => void this.signOut(),
+      },
+    ];
   }
 }

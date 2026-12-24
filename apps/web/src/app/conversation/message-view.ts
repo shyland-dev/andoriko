@@ -78,6 +78,7 @@ export class MessageView {
   readonly startsOpen = input(false, { transform: booleanAttribute });
   /** Vale para as outras mensagens da mesma pessoa. */
   readonly trustChanged = output<boolean>();
+  readonly opened = output();
 
   protected readonly messages = this.i18n.messages;
   protected readonly isOpen = linkedSignal(() => this.startsOpen());
@@ -180,6 +181,11 @@ export class MessageView {
     inject(DestroyRef).onDestroy(() => {
       this.closing.abort();
     });
+  }
+
+  protected toggle(): void {
+    this.isOpen.update((isOpen) => !isOpen);
+    if (this.isOpen()) this.opened.emit();
   }
 
   protected async load(): Promise<void> {

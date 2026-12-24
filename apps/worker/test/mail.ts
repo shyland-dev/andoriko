@@ -42,11 +42,11 @@ export async function store(
   return id;
 }
 
-export async function process(deliveryId: string) {
+export async function process(deliveryId: string, bindings = env) {
   const batch = createMessageBatch('andoriko-inbound', [
     { id: 'aviso', timestamp: new Date(), attempts: 1, body: { deliveryId } },
   ]);
-  await worker.queue(batch, env);
+  await worker.queue(batch, bindings);
 }
 
 export async function receive(raw: string | Uint8Array, recipient?: string) {

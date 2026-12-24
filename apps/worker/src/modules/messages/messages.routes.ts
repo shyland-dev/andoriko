@@ -1,4 +1,5 @@
 import {
+  CLIENT_HEADER,
   messageChangeRequestSchema,
   messageIdSchema,
   messageListQuerySchema,
@@ -17,6 +18,8 @@ import { HttpError } from '../../http/errors';
 import { readJson, smallBody } from '../../http/json';
 import { requireUser, type UserEnv } from '../auth/require-user';
 import { rawKeyOf } from '../inbound/inbound.service';
+import { readClientId } from '../live/client-id';
+import { notifyMailboxes } from '../live/live.service';
 import { changeMessages } from './message-change.repository';
 import {
   canReadMessage,
@@ -88,7 +91,11 @@ export const messageRoutes = new Hono<UserEnv>()
   })
   .post('/changes', changeBody, async (context) => {
     const request = await readJson(context, messageChangeRequestSchema);
-    return context.json(await changeMessages(context.env.DB, context.get('user').id, request));
+    const userId = context.get('user').id;
+    const { result, mailboxIds } = await changeMessages(context.env.DB, userId, request);
+    const client = readClientId(context.req.header(CLIENT_HEADER));
+    context.executionCtx.waitUntil(notifyMailboxes(context.env, mailboxIds, client));
+    return context.json(result);
   })
   .get('/:id/body', async (context) => {
     const id = parseId(messageIdSchema, context.req.param('id'));

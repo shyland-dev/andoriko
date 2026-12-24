@@ -4,6 +4,7 @@ import { SnackbarService } from '@shyland-dev/ui';
 
 import { createRow, createRows, cursorOf, MAILBOX, OTHER_MAILBOX } from '../../../testing/mail';
 import { openApp, SIGNED_IN, type OpenedApp } from '../../../testing/open-app';
+import { MailList } from '../../mail/mail-list';
 
 const CHANGES = { method: 'POST', url: '/api/messages/changes' };
 
@@ -219,5 +220,43 @@ describe('Mail', () => {
   it('sem caixa, diz como criar', async () => {
     const app = await openApp('/', SIGNED_IN);
     expect(app.element.textContent).toContain('Nenhuma caixa por aqui ainda');
+  });
+
+  it('mostra a mensagem nova sem recarregar nem perder a seleção', async () => {
+    const rows = createRows(2);
+    const { app, list } = await openWith(rows);
+    find(app.element, 'Selecionar Assunto 2').click();
+    await app.settle();
+
+    list.mockImplementation(() => ({
+      messages: [createRow(0, { unreadCount: 1 }), ...rows],
+      nextCursor: null,
+    }));
+    app.socket.open();
+    await vi.waitFor(async () => {
+      await app.settle();
+      expect(lines(app)).toEqual(['Assunto 0', 'Assunto 1', 'Assunto 2']);
+    });
+    expect(app.element.querySelector('.selected')?.textContent.trim()).toBe('1 selecionada');
+    expect(app.element.textContent).toContain('Chegou 1 conversa');
+  });
+
+  it('não lê a lista no meio de uma mudança', async () => {
+    const rows = createRows(2);
+    const { app, list } = await openWith(rows);
+    find(app.element, 'Selecionar Assunto 1').click();
+    await app.settle();
+    find(app.element, 'Arquivar').click();
+    const request = app.http.expectOne(CHANGES);
+    const reads = list.mock.calls.length;
+    const sync = TestBed.inject(MailList).sync();
+    expect(app.http.match(({ url }) => url === '/api/messages')).toHaveLength(0);
+    await sync;
+
+    list.mockImplementation(() => ({ messages: rows.slice(1), nextCursor: null }));
+    request.flush({ undo: [], hasMore: false });
+    await app.settle();
+    expect(list.mock.calls.length).toBe(reads + 1);
+    expect(lines(app)).toEqual(['Assunto 2']);
   });
 });

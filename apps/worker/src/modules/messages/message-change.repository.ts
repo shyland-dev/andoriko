@@ -1,5 +1,6 @@
 import {
   MAX_CHANGED_MESSAGES,
+  type MailboxId,
   type MessageChange,
   type MessageChangeRequest,
   type MessageChangeResult,
@@ -40,16 +41,19 @@ function columnOf(change: MessageChange) {
   return { column: sql.raw('is_starred'), value: Number(change.isStarred), undo };
 }
 
-/** Altera só o que está diferente, para o desfazer não mexer no que já estava assim. */
+/**
+ * Altera só o que está diferente, para o desfazer não mexer no que já estava assim. Diz também em
+ * que caixas algo mudou.
+ */
 export async function changeMessages(
   database: D1Database,
   userId: UserId,
   { change, target }: MessageChangeRequest,
-): Promise<MessageChangeResult> {
+): Promise<{ result: MessageChangeResult; mailboxIds: MailboxId[] }> {
   const db = drizzle(database);
   const { column, value, undo } = columnOf(change);
-  const found = await db.all<{ id: MessageId; old: unknown }>(sql`
-    SELECT m.id, m.${column} AS old FROM ${messages} m
+  const found = await db.all<{ id: MessageId; mailboxId: MailboxId; old: unknown }>(sql`
+    SELECT m.id, m.mailbox_id AS mailboxId, m.${column} AS old FROM ${messages} m
     WHERE ${isAccessibleTo(userId, 'm')} AND ${isTarget(target)} AND m.${column} <> ${value}
     LIMIT ${MAX_CHANGED_MESSAGES + 1}
   `);
@@ -61,11 +65,12 @@ export async function changeMessages(
     `);
   }
   const previous = Map.groupBy(changed, ({ old }) => old);
-  return {
+  const result = {
     undo: [...previous].map(([old, rows]) => ({
       change: undo(old),
       target: { messageIds: rows.map(({ id }) => id) },
     })),
     hasMore: found.length > MAX_CHANGED_MESSAGES,
   };
+  return { result, mailboxIds: [...new Set(changed.map(({ mailboxId }) => mailboxId))] };
 }

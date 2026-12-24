@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { setupRequestSchema, signInRequestSchema } from './auth';
+import './zod-config';
 
 /** `POST /api/account/confirmation`: confirma a identidade sem sair, com senha e segundo fator. */
 export const identityConfirmationSchema = signInRequestSchema.omit({ email: true });
