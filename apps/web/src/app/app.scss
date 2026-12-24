@@ -2,9 +2,28 @@
 
 :host {
   --shy-app-shell-sidebar-width: calc(var(--shy-responsive-unit) * 120);
+
+  position: relative;
+  display: block;
+}
+
+// Faixa de envelope aéreo no topo da página.
+:host::before {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
+  z-index: var(--shy-z-raised);
+  block-size: calc(var(--shy-responsive-unit) * 2);
+  background-image: var(--andoriko-airmail);
+  content: '';
+  pointer-events: none;
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--shy-space-3);
   color: var(--shy-color-text);
   font-size: var(--shy-text-lg);
   font-weight: var(--shy-weight-semibold);
@@ -13,6 +32,11 @@
   @include shy-state(focus) {
     @include focus-ring;
   }
+}
+
+.logo {
+  inline-size: calc(var(--shy-responsive-unit) * 16);
+  block-size: calc(var(--shy-responsive-unit) * 16);
 }
 
 .navigation {

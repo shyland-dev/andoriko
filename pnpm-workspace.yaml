@@ -11,6 +11,11 @@ allowBuilds:
   lmdb: false
   msgpackr-extract: false
 
+# Pacotes próprios não precisam esperar a idade mínima de publicação.
+minimumReleaseAgeExclude:
+  - '@shyland-dev/ui'
+  - '@shyland-dev/utils'
+
 overrides:
   # O drizzle-kit ainda puxa um esbuild com vulnerabilidade conhecida.
   '@esbuild-kit/core-utils>esbuild': ^0.25.4

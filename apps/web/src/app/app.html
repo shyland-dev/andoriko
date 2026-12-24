@@ -1,9 +1,12 @@
 <shy-app-shell
   [sidebarLabel]="messages().shell.navigation"
   [menuLabel]="messages().shell.openNavigation"
+  [closeLabel]="messages().shell.closeNavigation"
   [skipLabel]="messages().shell.skipToContent"
 >
-  <a slot="header" class="brand" routerLink="/">Andoriko</a>
+  <a slot="header" class="brand" routerLink="/">
+    <img class="logo" src="logo.svg" alt="" />Andoriko
+  </a>
 
   <ul slot="sidebar" class="navigation">
     <li>
