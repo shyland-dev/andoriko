@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ButtonComponent, EmptyStateComponent } from '@shyland-dev/ui';
 
 import { I18n } from '../../i18n/i18n';
+import { AppUpdates } from '../../offline/app-updates';
 
 @Component({
   selector: 'app-not-found',
@@ -12,4 +13,8 @@ import { I18n } from '../../i18n/i18n';
 })
 export class NotFound {
   protected readonly messages = inject(I18n).messages;
+
+  constructor() {
+    void inject(AppUpdates).retryOnNewVersion();
+  }
 }

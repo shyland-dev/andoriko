@@ -79,7 +79,25 @@ export class AppUpdates {
       this.snackbar.show(this.messages().updates.blocked, { intent: 'danger' });
       return;
     }
-    this.reloadAt(this.location.path() || '/');
+    this.reloadAt(this.currentPath());
+  }
+
+  /**
+   * Um endereço que não existe aqui pode ser de uma versão mais nova que a guardada, como o de um
+   * link que chegou por e-mail. Se houver uma, abre o mesmo endereço nela.
+   */
+  async retryOnNewVersion(): Promise<void> {
+    if (!this.updates.isEnabled) return;
+    const path = this.currentPath();
+    const found = await this.updates.checkForUpdate().catch(() => false);
+    if (!found && !this.readyState()) return;
+    if (this.currentPath() !== path || this.composer.isOpen() || this.uploads.isActive()) return;
+    this.reloadAt(path);
+  }
+
+  /** Com o que vem depois do `#`: é onde vai o token dos links. */
+  private currentPath(): string {
+    return this.location.path(true) || '/';
   }
 
   /** O aviso fica até a pessoa responder. Devolve como retirá-lo antes disso. */

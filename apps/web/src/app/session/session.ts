@@ -20,7 +20,14 @@ export const RELOAD_AT = new InjectionToken<(path: string) => void>('RELOAD_AT',
   factory: () => {
     const { location } = inject(DOCUMENT);
     return (path) => {
-      location.assign(path);
+      const { pathname, search, hash } = new URL(path, location.origin);
+      if (pathname !== location.pathname || search !== location.search) {
+        location.assign(path);
+        return;
+      }
+      // Com `#`, `assign` para a mesma página só rolaria, sem recarregar.
+      if (hash !== location.hash) location.hash = hash;
+      location.reload();
     };
   },
 });
