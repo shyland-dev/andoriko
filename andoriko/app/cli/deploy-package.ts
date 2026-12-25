@@ -69,7 +69,12 @@ export async function deployPackage(environment: PackageEnvironment): Promise<vo
     (await createDatabase(wrangler, database.name));
   const { SETUP_CODE, ...keys } = missingSecrets((await listSecrets(wrangler, name)) ?? [], true);
   // Enquanto não há conta, cada publicação mostra um código novo: o anterior pode ter se perdido.
-  const setupCode = (await hasAccounts(wrangler, database.name)) ? undefined : SETUP_CODE;
+  const isInUse = await hasAccounts(wrangler, database.name);
+  const setupCode = isInUse ? undefined : SETUP_CODE;
+  // O botão sugere um banco que já exista com o mesmo nome. Uma chave nova não abriria os dados.
+  if (isInUse && keys.ENCRYPTION_KEY !== undefined) {
+    throw new InstallError(messages.package.databaseInUse(database.name));
+  }
   const secrets = { ...keys, ...(setupCode !== undefined && { SETUP_CODE: setupCode }) };
   const config = environment.writeConfig(
     buildPackageConfig(environment.readBaseConfig(), installation, databaseId, url),

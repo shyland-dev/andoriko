@@ -19,6 +19,9 @@ export class PackageConfigError extends Error {}
 /** Vai no modelo, no lugar do id que o Cloudflare preenche. */
 export const NO_DATABASE = '00000000-0000-0000-0000-000000000000';
 
+/** Sem endereço próprio. O formulário do botão não aceita um campo vazio. */
+export const NO_DOMAIN = 'workers.dev';
+
 /** Filas em que o Worker não publica. O botão só cria as que têm um binding. */
 const READ_ONLY_QUEUES = [
   { binding: 'INBOUND_FAILED', queue: 'andoriko-inbound-failed' },
@@ -39,7 +42,7 @@ export function buildPackageTemplate(base: string): string {
     name: config.name,
     main: 'app/worker.js',
     compatibility_date: config.compatibility_date,
-    vars: { APP_DOMAIN: '' },
+    vars: { APP_DOMAIN: NO_DOMAIN },
     d1_databases: [{ binding: 'DB', database_name: 'andoriko', database_id: NO_DATABASE }],
     r2_buckets,
     queues: { producers: [...queues.producers, ...READ_ONLY_QUEUES] },
@@ -72,8 +75,9 @@ export function readPackageInstallation(template: string, current: string): Pack
   const expected = parseConfig(template) as unknown as Resources;
   const config = parseConfig(current) as Partial<Resources> & Json;
   const vars = (config.vars ?? {}) as Json;
-  const domain = typeof vars.APP_DOMAIN === 'string' ? vars.APP_DOMAIN.trim().toLowerCase() : '';
-  if (domain !== '' && !DOMAIN.test(domain)) throw new PackageConfigError('vars.APP_DOMAIN');
+  const domain =
+    typeof vars.APP_DOMAIN === 'string' ? vars.APP_DOMAIN.trim().toLowerCase() : NO_DOMAIN;
+  if (!DOMAIN.test(domain)) throw new PackageConfigError('vars.APP_DOMAIN');
 
   const database = config.d1_databases?.find(({ binding }) => binding === 'DB');
   const id = database?.database_id;
@@ -93,7 +97,7 @@ export function readPackageInstallation(template: string, current: string): Pack
 
   return {
     name: text(config.name, 'name'),
-    domain: domain === '' ? undefined : domain,
+    domain: domain === NO_DOMAIN ? undefined : domain,
     database: {
       name: text(database?.database_name, 'd1_databases.DB'),
       id: typeof id === 'string' && id !== NO_DATABASE ? id : undefined,

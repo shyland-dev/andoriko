@@ -17,7 +17,7 @@
   "cloudflare": {
     "bindings": {
       "APP_DOMAIN": {
-        "description": "Optional. A free subdomain of a domain in this account, such as `mail.example.com`. Leave it empty to start on `workers.dev`."
+        "description": "A free subdomain of a domain in this account, such as `mail.example.com`. Keep `workers.dev` to start without one."
       },
       "DB": {
         "description": "People, mailboxes and message index."

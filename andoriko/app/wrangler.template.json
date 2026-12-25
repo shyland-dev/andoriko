@@ -3,7 +3,7 @@
   "main": "app/worker.js",
   "compatibility_date": "2026-12-17",
   "vars": {
-    "APP_DOMAIN": ""
+    "APP_DOMAIN": "workers.dev"
   },
   "d1_databases": [
     {
