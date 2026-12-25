@@ -59,6 +59,8 @@ it.each([
   ['PUT', `/api/people/${newId()}/role`, { role: 'admin' }],
   ['PUT', `/api/people/${newId()}/status`, { status: 'disabled' }],
   ['DELETE', `/api/people/invites/${newId()}`, undefined],
+  ['GET', '/api/domains/example.com/receiving', undefined],
+  ['POST', '/api/domains/example.com/receiving', { host: 'example.com', version: 'x' }],
   ['POST', `/api/overview/failed-deliveries/${newId()}/retry`, undefined],
   ['PUT', `/api/managed-mailboxes/${newId()}/name`, { name: 'x' }],
   ['PUT', `/api/managed-mailboxes/${newId()}/status`, { status: 'deleting' }],

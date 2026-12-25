@@ -626,6 +626,10 @@ export const ptBr = {
     tokenWithoutDomains:
       'O token vale, mas não alcança nenhum domínio. Escolha os domínios ao criá-lo.',
     cloudflareUnreachable: 'O Cloudflare não respondeu como esperado. Tente de novo daqui a pouco.',
+    changeRejected:
+      'O Cloudflare não aceitou a mudança. Confira se outro serviço de e-mail ainda usa este domínio.',
+    previewOutdated:
+      'O que precisa mudar não é mais o que você viu. Nada foi mudado. Confira a lista nova e tente de novo.',
     localAddress: 'Este endereço é desta instalação. Use um que você abre sem entrar no Andoriko.',
     emailNotSent:
       'O link não saiu. Quem administra precisa conferir se algum domínio consegue enviar, em Envio.',
@@ -685,6 +689,34 @@ export const ptBr = {
     outOfReach: 'Fora do alcance do token',
     checksLabel: 'Verificações',
     checkAgain: 'Conferir de novo',
+    resolve: 'Resolver',
+    resolveLabel: (title: string) => `Resolver: ${title}`,
+    receiving: {
+      title: (host: string) => `Receber em ${host}`,
+      description:
+        'O Cloudflare vai criar no DNS os registros que faltam e proteger todos contra edição. Nada muda até você apertar o botão.',
+      blocked: 'Antes de ligar o recebimento, resolva isto no Cloudflare:',
+      ready:
+        'O recebimento está ligado. O resto da internet pode levar alguns minutos para ver os registros novos.',
+      recordsLabel: 'Registros do DNS',
+      exists: 'Já existe',
+      willCreate: 'Será criado',
+      missing: 'Falta',
+      priority: (value: number) => `(prioridade ${value.toString()})`,
+      unchanged:
+        'O site, o envio e os outros registros não mudam. Cada endereço ainda precisa de uma regra para chegar ao Andoriko.',
+      connect: 'Ligar recebimento',
+      blockers: {
+        inactive:
+          'O domínio não está ativo. Confira se os servidores de nomes foram trocados onde ele foi comprado.',
+        domainFirst: (domain: string) =>
+          `Um subdomínio só recebe depois do domínio. Ligue primeiro o recebimento de ${domain}.`,
+        otherServers: (servers: string) =>
+          `Outro serviço recebe os e-mails hoje: ${servers}. Ao apagar os registros MX dele, as mensagens novas deixam de chegar lá. Guarde antes o que precisa.`,
+        otherSpf: (record: string) =>
+          `Já existe um SPF, e só pode haver um: "${record}". Inclua nele "include:_spf.mx.cloudflare.net", antes do final.`,
+      },
+    },
     summary: (total: number) =>
       total === 0
         ? 'Tudo certo.'
@@ -733,15 +765,14 @@ export const ptBr = {
       routing: {
         title: 'Recebimento de e-mail',
         ready: 'O Email Routing está ativo.',
-        disabled: 'O Email Routing está desligado. Ative no painel do Cloudflare, em Email.',
-        misconfigured:
-          'O Email Routing está ligado, mas faltam registros no DNS. O painel do Cloudflare mostra quais, em Email.',
+        disabled: 'O Email Routing está desligado, e o domínio não recebe por aqui.',
+        misconfigured: 'O Email Routing está ligado, mas faltam registros no DNS.',
       },
       mx: {
         title: (host: string) => `Quem recebe por ${host}`,
         ok: 'O registro MX aponta para o Cloudflare.',
         elsewhere:
-          'O registro MX não existe ou aponta para outro serviço. Enquanto for assim, as mensagens não chegam ao Andoriko.',
+          'O registro MX não existe ou aponta para outro serviço. Enquanto for assim, as mensagens não chegam ao Andoriko. Uma mudança recente pode levar alguns minutos para aparecer.',
       },
       sending: {
         title: (host: string) => `Envio por ${host}`,
@@ -945,6 +976,7 @@ export const ptBr = {
     },
     personDeleted: (name: string) => `A conta de ${name} foi apagada no fim do prazo`,
     deliveryRetried: (recipient: string) => `Tentou de novo a mensagem para ${recipient}`,
+    receivingRequested: (host: string) => `Mandou ligar o recebimento de ${host} no Cloudflare`,
     cloudflareTokenChanged: {
       saved: 'Guardou um token do Cloudflare',
       removed: 'Removeu o token do Cloudflare',

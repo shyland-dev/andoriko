@@ -14,6 +14,8 @@ export function describeActivity(
     }
     case 'cloudflare_token_changed':
       return { icon: 'globe', text: activities.cloudflareTokenChanged[event.change] };
+    case 'receiving_requested':
+      return { icon: 'globe', text: activities.receivingRequested(event.host) };
     case 'delivery_retried':
       return { icon: 'arrow-clockwise', text: activities.deliveryRetried(event.recipient) };
     case 'person_invited':

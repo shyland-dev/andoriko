@@ -53,6 +53,13 @@ export const routes: Routes = [
       import('./pages/domains/domain-check').then((module) => module.DomainCheck),
   },
   {
+    path: 'settings/domains/:domain/receiving',
+    title: 'domains' satisfies PageKey,
+    canActivate: [requireStatus('signed_in', 'owner')],
+    loadComponent: () =>
+      import('./pages/domains/connect-receiving').then((module) => module.ConnectReceiving),
+  },
+  {
     path: 'settings/sending',
     title: 'sendingDomains' satisfies PageKey,
     canActivate: [requireStatus('signed_in', 'owner')],

@@ -53,6 +53,8 @@ export const activityEventSchema = z.discriminatedUnion('kind', [
     kind: z.literal('cloudflare_token_changed'),
     change: z.enum(['saved', 'removed']),
   }),
+  /** Gravado antes do pedido: o Cloudflare pode ter mudado mesmo sem responder. */
+  z.strictObject({ kind: z.literal('receiving_requested'), host: z.string() }),
 ]);
 export type ActivityEvent = z.infer<typeof activityEventSchema>;
 

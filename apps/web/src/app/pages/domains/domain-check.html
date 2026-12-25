@@ -39,6 +39,19 @@
             }
           </span>
           <p slot="secondary" class="detail">{{ check.detail }}</p>
+          @if (check.connects; as host) {
+            <a
+              slot="end"
+              shyButton
+              size="sm"
+              variant="outline"
+              [routerLink]="['/settings/domains', domain(), 'receiving']"
+              [queryParams]="{ host }"
+              [attr.aria-label]="messages().domains.resolveLabel(check.title)"
+            >
+              {{ messages().domains.resolve }}
+            </a>
+          }
         </shy-list-item>
       }
     </shy-list>

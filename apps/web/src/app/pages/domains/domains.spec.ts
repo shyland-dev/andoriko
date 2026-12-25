@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { DomainDiagnosis, DomainList } from '@andoriko/contracts';
+import type { DomainDiagnosis, DomainList, ReceivingPlan } from '@andoriko/contracts';
 import { DialogService } from '@shyland-dev/ui';
 
 import { openApp, SIGNED_IN } from '../../../testing/open-app';
@@ -131,7 +131,90 @@ describe('DomainCheck', () => {
   });
 });
 
+describe('ConnectReceiving', () => {
+  const URL_PATH = '/settings/domains/example.com/receiving?host=mail.example.com';
+  const PREVIEW = '/api/domains/example.com/receiving?host=mail.example.com';
+  const POST = { method: 'POST', url: '/api/domains/example.com/receiving' };
+  const PLAN: ReceivingPlan = {
+    host: 'mail.example.com',
+    isReady: false,
+    records: [
+      { type: 'MX', name: 'mail.example.com', content: 'a.test', priority: 7, exists: true },
+      { type: 'TXT', name: 'mail.example.com', content: 'v=spf1', priority: null, exists: false },
+    ],
+    blockers: [],
+    version: 'v1',
+  };
+
+  it('mostra cada registro, e só o botão muda', async () => {
+    const app = await open(URL_PATH, PREVIEW, PLAN);
+    const rows = [...app.element.querySelectorAll('app-connect-receiving shy-list-item')];
+    expect(rows.map((row) => /Já existe|Será criado/.exec(row.textContent)?.[0])).toEqual([
+      'Já existe',
+      'Será criado',
+    ]);
+    expect(rows[0]?.textContent).toContain('prioridade 7');
+    app.http.expectNone(POST);
+    app.click('Ligar recebimento');
+    const request = app.http.expectOne(POST);
+    expect(request.request.body).toEqual({ host: 'mail.example.com', version: 'v1' });
+    request.flush(null, OK);
+    await vi.waitFor(() => {
+      app.http.expectOne(PREVIEW).flush({ ...PLAN, isReady: true });
+    });
+    await app.settle();
+    expect(app.element.textContent).toContain('O recebimento está ligado');
+    expect(app.element.textContent).not.toContain('Ligar recebimento');
+  });
+
+  it('depois de uma falha, diz o motivo e mostra a prévia nova', async () => {
+    const app = await open(URL_PATH, PREVIEW, PLAN);
+    app.click('Ligar recebimento');
+    app.http
+      .expectOne(POST)
+      .flush(
+        { error: { code: 'preview_outdated', message: 'x' } },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await vi.waitFor(() => {
+      app.http.expectOne(PREVIEW).flush({ ...PLAN, version: 'v2' });
+    });
+    await app.settle();
+    expect(app.element.textContent).toContain('Nada foi mudado');
+    app.click('Ligar recebimento');
+    expect(app.http.expectOne(POST).request.body).toMatchObject({ version: 'v2' });
+  });
+
+  it('o que o token não resolve tira o botão e diz o que fazer', async () => {
+    const app = await open(URL_PATH, PREVIEW, {
+      ...PLAN,
+      blockers: [
+        { kind: 'inactive' },
+        { kind: 'domain_first' },
+        { kind: 'other_servers', servers: ['mx.example.org'] },
+        { kind: 'other_spf', record: 'v=spf1 -all' },
+      ],
+    });
+    expect(app.element.querySelectorAll('app-connect-receiving shy-alert')).toHaveLength(4);
+    expect(app.element.textContent).toContain('mx.example.org');
+    expect(app.element.textContent).not.toContain('Ligar recebimento');
+    expect(app.element.textContent).not.toContain('Será criado');
+  });
+});
+
 describe('describeDiagnosis', () => {
+  it('oferece ligar o recebimento só onde isso resolve', () => {
+    const [host] = GOOD.hosts;
+    if (host === undefined) throw new Error();
+    const connects = (changes: Partial<DomainDiagnosis>) =>
+      describeDiagnosis({ ...GOOD, ...changes }, ptBr).flatMap((check) => check.connects ?? []);
+    const hosts = [{ ...host, host: 'mail.example.com', receives: false }];
+    expect(connects({})).toEqual([]);
+    expect(connects({ hosts })).toEqual(['mail.example.com']);
+    expect(connects({ hosts, routing: 'disabled' })).toEqual(['example.com']);
+    expect(connects({ hosts, routing: 'misconfigured', isActive: false })).toEqual([]);
+  });
+
   it('nada a apontar quando está tudo certo', () => {
     expect(attention({})).toEqual([]);
   });

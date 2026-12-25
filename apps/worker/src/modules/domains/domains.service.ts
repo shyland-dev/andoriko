@@ -3,6 +3,8 @@ import {
   type CloudflareTokenState,
   type DomainDiagnosis,
   type DomainList,
+  type ReceivingPlan,
+  type ReceivingRequest,
   type User,
 } from '@andoriko/contracts';
 
@@ -11,9 +13,15 @@ import { seal, unseal } from '../../crypto/seal';
 import type { Env } from '../../env';
 import { HttpError } from '../../http/errors';
 import { listSendingDomains } from '../outbound/sending-domains.repository';
-import { CloudflareError, createCloudflareApi, type CloudflareApi } from './cloudflare-api';
+import {
+  CloudflareError,
+  createCloudflareApi,
+  type CloudflareApi,
+  type Zone,
+} from './cloudflare-api';
 import { diagnoseDomain, isInDomain } from './diagnose-domain';
-import { findToken, listAddresses, saveToken } from './domains.repository';
+import { findToken, listAddresses, recordReceivingRequest, saveToken } from './domains.repository';
+import { planReceiving } from './plan-receiving';
 
 const TOKEN_CONTEXT = 'cloudflare-token';
 
@@ -21,6 +29,7 @@ const FAILURES = {
   refused: () => new HttpError(422, 'token_refused', 'O Cloudflare recusou o token'),
   forbidden: () => new HttpError(422, 'token_incomplete', 'Falta uma permissão no token'),
   unreachable: () => new HttpError(422, 'cloudflare_unreachable', 'O Cloudflare não respondeu'),
+  rejected: () => new HttpError(422, 'change_rejected', 'O Cloudflare não aceitou a mudança'),
 };
 
 /** Troca a falha do Cloudflare por uma que a tela sabe explicar. */
@@ -100,13 +109,24 @@ export async function listDomains(env: Env): Promise<DomainList> {
   };
 }
 
-export async function diagnose(env: Env, domain: string): Promise<DomainDiagnosis> {
+/** Abre o Cloudflare em um domínio que o token alcança. */
+async function withZone<Result>(
+  env: Env,
+  domain: string,
+  action: (api: CloudflareApi, zone: Zone) => Promise<Result>,
+): Promise<Result> {
   const api = await openApi(env);
   if (api === 'missing') throw new HttpError(404, 'not_found', 'Não há token do Cloudflare');
   if (api === 'unreadable') throw FAILURES.refused();
   return explainFailure(async () => {
     const zone = (await api.listZones()).find(({ name }) => name === domain);
     if (zone === undefined) throw new HttpError(404, 'not_found', 'Domínio não encontrado');
+    return action(api, zone);
+  });
+}
+
+export function diagnose(env: Env, domain: string): Promise<DomainDiagnosis> {
+  return withZone(env, domain, async (api, zone) => {
     const [addresses, senders] = await Promise.all([
       listAddresses(env.DB),
       listSendingDomains(env.DB),
@@ -114,5 +134,46 @@ export async function diagnose(env: Env, domain: string): Promise<DomainDiagnosi
     const providers = new Map(senders.map((item) => [item.domain, item.provider.kind]));
     const { workerName } = loadConfig(env);
     return diagnoseDomain(api, zone, { workerName, addresses, providers });
+  });
+}
+
+/** Só o próprio domínio ou um subdomínio que já tem endereço aqui. */
+async function requireHost(env: Env, domain: string, host: string): Promise<void> {
+  if (host === domain) return;
+  const addresses = await listAddresses(env.DB);
+  const isUsed = addresses.some(
+    (address) => domainOf(address) === host && isInDomain(address, domain),
+  );
+  if (!isUsed) throw new HttpError(404, 'not_found', 'Domínio não encontrado');
+}
+
+export async function previewReceiving(
+  env: Env,
+  domain: string,
+  host: string,
+): Promise<ReceivingPlan> {
+  await requireHost(env, domain, host);
+  return withZone(env, domain, (api, zone) => planReceiving(api, zone, host));
+}
+
+/**
+ * Liga o recebimento se o que vai mudar ainda é o que a pessoa viu. Depois de uma falha, repetir
+ * parte do que o Cloudflare já tem.
+ */
+export async function connectReceiving(
+  env: Env,
+  actor: User,
+  domain: string,
+  { host, version }: ReceivingRequest,
+): Promise<void> {
+  await requireHost(env, domain, host);
+  await withZone(env, domain, async (api, zone) => {
+    const plan = await planReceiving(api, zone, host);
+    if (plan.isReady) return;
+    if (plan.version !== version || plan.blockers.length > 0) {
+      throw new HttpError(409, 'preview_outdated', 'O que vai mudar não é mais o que foi mostrado');
+    }
+    await recordReceivingRequest(env.DB, actor, host);
+    await api.enableRouting(zone.id, host);
   });
 }

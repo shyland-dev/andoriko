@@ -613,6 +613,10 @@ export const en: Messages = {
     tokenWithoutDomains:
       'The token is valid but reaches no domain. Pick the domains when creating it.',
     cloudflareUnreachable: 'Cloudflare did not answer as expected. Try again in a while.',
+    changeRejected:
+      'Cloudflare did not accept the change. Check whether another email service still uses this domain.',
+    previewOutdated:
+      'What needs to change is no longer what you saw. Nothing changed. Check the new list and try again.',
     localAddress:
       'This address belongs to this installation. Use one you can open without signing in to Andoriko.',
     emailNotSent:
@@ -668,6 +672,34 @@ export const en: Messages = {
     outOfReach: 'Out of the token reach',
     checksLabel: 'Checks',
     checkAgain: 'Check again',
+    resolve: 'Fix',
+    resolveLabel: (title: string) => `Fix: ${title}`,
+    receiving: {
+      title: (host: string) => `Receive at ${host}`,
+      description:
+        'Cloudflare will create the missing DNS records and protect all of them from editing. Nothing changes until you press the button.',
+      blocked: 'Before turning on receiving, fix this on Cloudflare:',
+      ready:
+        'Receiving is on. The rest of the internet may take a few minutes to see the new records.',
+      recordsLabel: 'DNS records',
+      exists: 'Already there',
+      willCreate: 'Will be created',
+      missing: 'Missing',
+      priority: (value: number) => `(priority ${value.toString()})`,
+      unchanged:
+        'The website, sending and the other records do not change. Each address still needs a rule to reach Andoriko.',
+      connect: 'Turn on receiving',
+      blockers: {
+        inactive:
+          'The domain is not active. Check whether the name servers were changed where it was bought.',
+        domainFirst: (domain: string) =>
+          `A subdomain only receives after the domain. Turn on receiving for ${domain} first.`,
+        otherServers: (servers: string) =>
+          `Another service receives the email today: ${servers}. Once its MX records are deleted, new messages stop arriving there. Save what you need first.`,
+        otherSpf: (record: string) =>
+          `There is already an SPF, and there can be only one: "${record}". Add "include:_spf.mx.cloudflare.net" to it, before the end.`,
+      },
+    },
     summary: (total: number) =>
       total === 0
         ? 'All good.'
@@ -717,15 +749,14 @@ export const en: Messages = {
       routing: {
         title: 'Receiving email',
         ready: 'Email Routing is active.',
-        disabled: 'Email Routing is off. Turn it on in the Cloudflare dashboard, under Email.',
-        misconfigured:
-          'Email Routing is on, but DNS records are missing. The Cloudflare dashboard shows which ones, under Email.',
+        disabled: 'Email Routing is off, and the domain does not receive here.',
+        misconfigured: 'Email Routing is on, but DNS records are missing.',
       },
       mx: {
         title: (host: string) => `Who receives for ${host}`,
         ok: 'The MX record points to Cloudflare.',
         elsewhere:
-          'The MX record is missing or points to another service. Until that changes, messages do not reach Andoriko.',
+          'The MX record is missing or points to another service. Until that changes, messages do not reach Andoriko. A recent change may take a few minutes to show.',
       },
       sending: {
         title: (host: string) => `Sending from ${host}`,
@@ -929,6 +960,7 @@ export const en: Messages = {
     },
     personDeleted: (name: string) => `The account of ${name} was erased at the end of the period`,
     deliveryRetried: (recipient: string) => `Tried the message to ${recipient} again`,
+    receivingRequested: (host: string) => `Asked Cloudflare to turn on receiving for ${host}`,
     cloudflareTokenChanged: {
       saved: 'Stored a Cloudflare token',
       removed: 'Removed the Cloudflare token',
