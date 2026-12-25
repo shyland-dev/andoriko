@@ -3,7 +3,7 @@ import { and, desc, eq, gt, isNull, lte } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
 import { passkeyChallenges, passkeys, users } from '../../db/schema';
-import { publicUser } from './auth.repository';
+import { isDisabled, publicUser } from './auth.repository';
 
 export interface Challenge {
   challenge: string;
@@ -66,6 +66,7 @@ export async function insertPasskey(database: D1Database, passkey: NewPasskey): 
 }
 
 export interface StoredPasskey {
+  isDisabled: boolean;
   publicKey: string;
   counter: number;
   user: User;
@@ -80,6 +81,7 @@ export async function findPasskey(
       publicKey: passkeys.publicKey,
       counter: passkeys.counter,
       user: publicUser,
+      isDisabled,
     })
     .from(passkeys)
     .innerJoin(users, eq(users.id, passkeys.userId))

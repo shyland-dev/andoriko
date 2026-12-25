@@ -11,11 +11,14 @@ const run = (sql: string, ...values: unknown[]) =>
     .run();
 
 const CLOUDFLARE = { kind: 'cloudflare' };
+const MEMBER = { name: 'Caio', role: 'member' };
 const PROVIDER = '/api/sending-domains/example.com';
 
 /** Toda rota de administração, com o menor papel que a alcança. Rota nova entra aqui. */
 const ADMIN_ROUTES = [
   { method: 'GET', path: '/api/activities', minimum: 'admin' },
+  { method: 'GET', path: '/api/people', minimum: 'admin' },
+  { method: 'POST', path: '/api/people/invites', minimum: 'admin', body: MEMBER },
   { method: 'GET', path: '/api/sending-domains', minimum: 'owner' },
   { method: 'PUT', path: PROVIDER, minimum: 'owner', body: CLOUDFLARE },
 ] as const;
@@ -44,6 +47,16 @@ beforeEach(async () => {
   const mailbox = newId();
   await run("INSERT INTO mailboxes (id, name, created_at) VALUES (?, 'Caixa', 0)", mailbox);
   await run("INSERT INTO addresses (address, mailbox_id) VALUES ('ana@example.com', ?)", mailbox);
+});
+
+/** Dependem de quem é a pessoa: `people.test.ts` confere o resto. */
+it.each([
+  ['PUT', `/api/people/${newId()}/role`, { role: 'admin' }],
+  ['PUT', `/api/people/${newId()}/status`, { status: 'disabled' }],
+  ['DELETE', `/api/people/invites/${newId()}`, undefined],
+])('%s %s recusa um membro', async (method, path, body) => {
+  expect((await call(method, path, { body })).status).toBe(401);
+  expect((await call(method, path, { cookie: other, body })).status).toBe(403);
 });
 
 describe('papéis', () => {

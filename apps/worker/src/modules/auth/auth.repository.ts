@@ -1,5 +1,5 @@
 import type { User, UserId } from '@andoriko/contracts';
-import { and, eq, gt, inArray, lte, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
 import {
@@ -10,6 +10,9 @@ import {
   totpSecrets,
   users,
 } from '../../db/schema';
+
+/** Também é `true` enquanto a exclusão corre. */
+export const isDisabled = sql<boolean>`${users.disabledAt} IS NOT NULL`.mapWith(Boolean);
 
 /** O que a API mostra de uma pessoa. */
 export const publicUser = {
@@ -43,6 +46,7 @@ export async function insertFirstUser(database: D1Database, user: NewUser): Prom
 
 export interface StoredUser {
   user: User;
+  isDisabled: boolean;
   passwordHash: string;
   recoveryKeyHash: string | null;
 }
@@ -54,6 +58,7 @@ export async function findUserByEmail(
   const [user] = await drizzle(database)
     .select({
       user: publicUser,
+      isDisabled,
       passwordHash: users.passwordHash,
       recoveryKeyHash: users.recoveryKeyHash,
     })
@@ -106,7 +111,9 @@ export async function findSession(
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
-    .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, now)));
+    .where(
+      and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, now), isNull(users.disabledAt)),
+    );
   return session;
 }
 

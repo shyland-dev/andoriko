@@ -202,6 +202,7 @@ O provedor é uma interface com `send()`, que classifica o erro em temporário, 
 
 | Tabela                                                            | Guarda                                              |
 | ----------------------------------------------------------------- | --------------------------------------------------- |
+| `invites`                                                         | Convites em aberto, só com o hash do token          |
 | `users`, `passkeys`, `totp_secrets`, `recovery_codes`, `sessions` | Conta e acesso                                      |
 | `push_devices`                                                    | Aparelhos com notificações, um por sessão           |
 | `access_attempts`                                                 | Tentativas de acesso recentes, por conta e por rede |
@@ -253,6 +254,7 @@ Fontes: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [
 - **Sessão:** cookie `HttpOnly`, `Secure` e `SameSite`, com checagem de origem em toda escrita. Dura 30 dias. No banco, só o hash. A sessão é lida a cada requisição, então encerrar vale na hora. Guarda navegador, sistema e último uso (gravado no máximo uma vez por hora), sem endereço IP.
 - **Confirmação de identidade:** mudar o acesso à conta (e-mail, senha, passkey, TOTP, códigos e chave) exige ter provado quem é nos últimos 15 minutos. Passado o prazo, a interface pede senha, com TOTP se ativo, ou passkey, e repete a ação. Vale só para a sessão que confirmou.
 - **Papéis:** membro, admin e dono, lidos do banco a cada pedido. Administrar não dá acesso a mensagem ([ADR 0009](adr/0009-papeis.md)).
+- **Pessoas:** `/api/people` lista, muda papel e situação e cria convites, para dono e admin. `/api/invitation` abre e aceita um convite, sem conta. Uma conta desativada não entra por senha, passkey nem chave de recuperação.
 - **Registro de atividades:** cada ação de administração grava quem, o quê e quando no mesmo lote da mudança. `GET /api/activities` lê, para dono e admin, e nenhuma rota altera ou apaga.
 - **Autorização:** toda leitura ou escrita de mensagem passa por uma única função de acesso, com teste negativo para cada rota.
 - **Links de redefinição:** montados com a URL configurada, nunca com o cabeçalho `Host`.

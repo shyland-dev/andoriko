@@ -6,6 +6,8 @@ import type {
   DraftId,
   DraftSource,
   DeliveryStatus,
+  InvitedRole,
+  InviteId,
   MailboxId,
   MessageId,
   PushLocale,
@@ -38,6 +40,24 @@ export const users = sqliteTable('users', {
   recoveryKeyHash: text('recovery_key_hash'),
   createdAt: integer('created_at').notNull(),
   role: text('role').$type<Role>().notNull().default('member'),
+  /** Quem tem data aqui não entra, e nenhuma sessão dela vale. */
+  disabledAt: integer('disabled_at'),
+  /** Quando o cron apaga a conta. Até lá, dá para restaurar. */
+  deletesAt: integer('deletes_at'),
+});
+
+export const invites = sqliteTable('invites', {
+  id: text('id').$type<InviteId>().primaryKey(),
+  /** SHA-256 do token. O token em si só existe no link. */
+  tokenHash: text('token_hash').notNull().unique(),
+  /** Para quem é. A pessoa pode mudar ao criar a conta. */
+  name: text('name').notNull(),
+  role: text('role').$type<InvitedRole>().notNull(),
+  createdBy: text('created_by')
+    .$type<UserId>()
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  expiresAt: integer('expires_at').notNull(),
 });
 
 /** Ações de administração. `actorId` não é chave estrangeira: o registro fica se a pessoa sair. */
@@ -45,7 +65,7 @@ export const auditLog = sqliteTable('audit_log', {
   /** UUID v7: a ordem do id é a ordem do que aconteceu. */
   id: text('id').$type<ActivityId>().primaryKey(),
   occurredAt: integer('occurred_at').notNull(),
-  actorId: text('actor_id').$type<UserId>().notNull(),
+  actorId: text('actor_id').$type<UserId | 'system'>().notNull(),
   actorName: text('actor_name').notNull(),
   event: text('event', { mode: 'json' }).$type<ActivityEvent>().notNull(),
 });

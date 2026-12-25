@@ -120,6 +120,21 @@
         @if (can('admin')) {
           <li>
             <a
+              #people="routerLinkActive"
+              shyButton
+              block
+              class="link"
+              intent="neutral"
+              routerLink="/settings/people"
+              routerLinkActive
+              ariaCurrentWhenActive="page"
+              [variant]="people.isActive ? 'soft' : 'ghost'"
+            >
+              <shy-icon slot="start" name="people" />{{ messages().people.title }}
+            </a>
+          </li>
+          <li>
+            <a
               #activities="routerLinkActive"
               shyButton
               block

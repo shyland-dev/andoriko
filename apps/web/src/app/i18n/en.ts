@@ -563,6 +563,9 @@ export const en: Messages = {
     providerUnreachable:
       'The provider did not respond as expected. Check the server and the port. Nothing was saved.',
     emailTaken: 'This email is already used by another account.',
+    accountDisabled: 'This account is disabled. Talk to whoever manages Andoriko.',
+    personChanged: 'This account changed while you were deciding. Check the list and try again.',
+    roleRequired: 'Your role does not allow this action.',
     invalidSetupCode: 'Incorrect setup code.',
     tooManyAttempts: (minutes) => `Too many attempts. Try again in ${minutes.toString()} min.`,
     unknown: 'Could not complete the request. Try again.',
@@ -597,6 +600,57 @@ export const en: Messages = {
     save: 'Save',
     saved: 'Provider saved.',
   },
+  people: {
+    title: 'People',
+    description:
+      'Who uses this installation. Managing it does not give access to messages: each mailbox has its own people.',
+    self: 'You',
+    role: 'Role',
+    roles: { member: 'Member', admin: 'Admin', owner: 'Owner' },
+    roleHints: {
+      member: 'Uses the mailboxes they are added to.',
+      admin: 'Also manages members, mailboxes and addresses.',
+    },
+    makeRole: { member: 'Make member', admin: 'Make admin', owner: 'Make owner' },
+    disabled: 'Disabled',
+    leavesOn: (date: string) => `Will be deleted on ${date}`,
+    actions: (name: string) => `Actions for ${name}`,
+    restore: 'Reactivate',
+    leaving: {
+      disabled: {
+        action: 'Disable',
+        title: (name: string) => `Disable ${name}?`,
+        warning:
+          'Their sessions end right away, and they cannot sign in until reactivated. What they already scheduled still goes out on time.',
+      },
+      deleting: {
+        action: 'Delete',
+        title: (name: string) => `Delete ${name}?`,
+        warning:
+          'Their sessions end right away. In 30 days the account, drafts and signatures are erased; until then you can reactivate it. Mailboxes and messages stay.',
+      },
+    },
+    invite: 'Invite',
+    inviteDescription: (days: number) =>
+      `Creates a link that works once and expires in ${days.toString()} days. Send it only to the person who will use it: whoever opens the link creates the account.`,
+    nameInvalid: 'Enter the name, up to 80 characters',
+    createLink: 'Create link',
+    link: 'Invite link',
+    linkReady: (name: string) => `Invite for ${name} created. The link will not be shown again.`,
+    copyLink: 'Copy link',
+    copyFailed: 'Could not copy. Select the link and copy it.',
+    pending: 'Open invites',
+    expiresOn: (date: string) => `Expires on ${date}`,
+    cancelInviteOf: (name: string) => `Cancel the invite for ${name}`,
+  },
+  invite: {
+    title: 'Create your account',
+    description: 'You were invited to use Andoriko.',
+    invalidHeading: 'Invite expired or already used',
+    invalidDescription: 'Ask the person who invited you for another link.',
+    signedInHeading: 'You are already signed in',
+    signedInDescription: 'Sign out and open the link again to use the invite.',
+  },
   activities: {
     title: 'Activity',
     description:
@@ -606,6 +660,16 @@ export const en: Messages = {
     older: 'Show older',
     sendingProviderChanged: (domain: string, provider: string) =>
       `Sending for ${domain} switched to ${provider}`,
+    personInvited: (name: string, role: string) => `Invited ${name}. Role: ${role}`,
+    inviteCancelled: (name: string) => `Cancelled the invite for ${name}`,
+    personJoined: (role: string) => `Joined by invite. Role: ${role}`,
+    personRoleChanged: (name: string, role: string) => `Changed the role of ${name} to ${role}`,
+    personStatusChanged: {
+      active: (name: string) => `Reactivated ${name}`,
+      disabled: (name: string) => `Disabled ${name}`,
+      deleting: (name: string) => `Marked ${name} for deletion`,
+    },
+    personDeleted: (name: string) => `The account of ${name} was erased at the end of the period`,
   },
   signatures: {
     title: 'Signatures',
