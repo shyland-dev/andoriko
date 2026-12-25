@@ -92,7 +92,10 @@ O modo compacto usa os mixins da lib ou `@media (max-aspect-ratio: 3/5)`.
 
 ## App instalável
 
-O manifesto e os ícones permitem instalar pelo navegador. O service worker chega na F7, com as notificações: sem conexão, o app avisa e não mostra mensagens guardadas.
+- O manifesto e os ícones permitem instalar pelo navegador. "Instalar app" fica no menu e na paleta, só onde dá para instalar.
+- Um convite aparece 4 segundos depois que o navegador permite, para quem já entrou. O botão dele abre a instalação do próprio navegador. No iPhone e no iPad, que não têm isso, mostra os passos.
+- Quem recusa só vê o convite de novo depois de 14 dias. Ele sai da frente quando a pessoa começa a escrever ou abre o menu, e isso não conta como recusa.
+- Notificações e abertura sem internet chegam na [F3.5](fases/F3.5-app.md). As mensagens não ficam guardadas no aparelho.
 
 ## Acessibilidade
 

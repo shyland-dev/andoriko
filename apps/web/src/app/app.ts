@@ -15,6 +15,7 @@ import { Compact } from './compact';
 import { Composer } from './compose/composer';
 import { ComposerPanel } from './compose/composer-panel';
 import { I18n } from './i18n/i18n';
+import { Install } from './install/install';
 import { Live } from './live/live';
 import { MailNavigation } from './mail/mail-navigation';
 import { RELOAD_AT, Session } from './session/session';
@@ -45,6 +46,7 @@ export class App {
   private readonly reloadAt = inject(RELOAD_AT);
 
   protected readonly composer = inject(Composer);
+  protected readonly install = inject(Install);
   protected readonly isCompact = inject(Compact).isCompact;
   protected readonly user = this.session.user;
   protected readonly signingOut = signal(false);
@@ -108,6 +110,17 @@ export class App {
         },
       },
       ...pages,
+      ...(this.install.isAvailable()
+        ? [
+            {
+              id: 'install',
+              label: this.messages().install.action,
+              icon: 'download',
+              group: commands.settings,
+              run: () => void this.install.start(),
+            },
+          ]
+        : []),
       {
         id: 'sign-out',
         label: signOut.action,
