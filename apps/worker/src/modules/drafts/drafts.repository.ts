@@ -12,7 +12,7 @@ import {
 import { and, asc, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
-import { draftAttachments, drafts } from '../../db/schema';
+import { draftAttachments, drafts, sharedFiles } from '../../db/schema';
 import { renderText } from './render-body';
 
 /** Bastam para o resumo da lista. */
@@ -95,11 +95,12 @@ export async function listAttachments(
   draftId: DraftId,
 ): Promise<DraftAttachment[]> {
   const { id, fileName, contentType, size, isInline } = draftAttachments;
-  return drizzle(database)
+  const rows = await drizzle(database)
     .select({ id, fileName, contentType, size, isInline })
     .from(draftAttachments)
     .where(eq(draftAttachments.draftId, draftId))
     .orderBy(asc(id));
+  return rows.map((file) => ({ ...file, isShared: false }));
 }
 
 export async function listDrafts(database: D1Database, userId: UserId) {
@@ -112,7 +113,8 @@ export async function listDrafts(database: D1Database, userId: UserId) {
       updatedAt: drafts.updatedAt,
       hasAttachments: sql`EXISTS (
         SELECT 1 FROM ${draftAttachments} a
-        WHERE a.draft_id = drafts.id AND a.is_inline = 0)`.mapWith(Boolean),
+        WHERE a.draft_id = drafts.id AND a.is_inline = 0
+        UNION ALL SELECT 1 FROM ${sharedFiles} f WHERE f.draft_id = drafts.id)`.mapWith(Boolean),
     })
     .from(drafts)
     .where(and(eq(drafts.userId, userId), isNull(drafts.messageId)))

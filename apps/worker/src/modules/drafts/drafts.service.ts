@@ -15,11 +15,19 @@ import {
 } from '@andoriko/contracts';
 import { createSnippet } from '@andoriko/core';
 
+import { toLoggableError } from '../../db/loggable-error';
 import type { Env } from '../../env';
 import { HttpError } from '../../http/errors';
+import { newId } from '../../ids';
 import { notifyUser } from '../live/live.service';
 import { findSourceAttachments } from '../messages/message-detail.repository';
 import { queueMessage } from '../outbound/outbound.service';
+import {
+  deleteSharedFile,
+  insertSharedFile,
+  listSharedFiles,
+} from '../shared-files/shared-files.repository';
+import { removeSharedFiles, sharedKeyOf, shareFiles } from '../shared-files/shared-files.service';
 import { draftFileKeyOf, removeDraftFile, removeDraftFiles } from './draft-files';
 import {
   copyAttachments,
@@ -74,13 +82,18 @@ export async function saveDraft(
   throw new HttpError(409, 'draft_changed', 'O rascunho mudou em outra aba');
 }
 
+/** Os que vão na mensagem e os que vão como link. */
+async function listFiles(env: Env, id: DraftId): Promise<DraftAttachment[]> {
+  return [...(await listAttachments(env.DB, id)), ...(await listSharedFiles(env.DB, id))];
+}
+
 export async function readDraft(env: Env, userId: UserId, id: DraftId): Promise<Draft> {
   const draft = await findDraft(env.DB, userId, id);
   if (draft === undefined) throw draftNotFound();
   const { source } = draft.content;
   return {
     ...draft,
-    attachments: await listAttachments(env.DB, id),
+    attachments: await listFiles(env, id),
     sourceAttachments:
       source === null ? [] : await findSourceAttachments(env.DB, userId, source.messageId),
   };
@@ -105,6 +118,11 @@ export async function removeDraft(
 ): Promise<void> {
   if (!(await deleteDraft(env.DB, userId, id))) throw draftNotFound();
   await removeDraftFiles(env.RAW, id);
+  try {
+    await removeSharedFiles(env, id);
+  } catch (error) {
+    console.error('Falha ao apagar arquivos grandes de um rascunho', toLoggableError(error));
+  }
   await notifyUser(env, userId, client);
 }
 
@@ -112,13 +130,13 @@ export async function attachFile(
   env: Env,
   userId: UserId,
   draftId: DraftId,
-  file: Omit<DraftAttachment, 'size'>,
+  file: Pick<DraftAttachment, 'id' | 'fileName' | 'contentType' | 'isInline'>,
   content: ArrayBuffer,
 ): Promise<DraftAttachment> {
   // Evita guardar o arquivo de quem não pode anexar.
   if ((await findDraft(env.DB, userId, draftId)) === undefined) throw draftNotFound();
   const { id } = file;
-  const attachment = { ...file, size: content.byteLength };
+  const attachment = { ...file, size: content.byteLength, isShared: false };
   // A gravação anterior deu certo, mas a resposta se perdeu.
   const current = await findDraftAttachment(env.DB, userId, draftId, id);
   if (current !== undefined) return current;
@@ -131,16 +149,49 @@ export async function attachFile(
   throw tooLarge();
 }
 
+/** Guarda um arquivo que vai como link. Ele passa direto para o R2, sem ficar na memória. */
+export async function shareFile(
+  env: Env,
+  userId: UserId,
+  draftId: DraftId,
+  file: Pick<DraftAttachment, 'id' | 'fileName' | 'contentType'>,
+  content: ReadableStream,
+): Promise<DraftAttachment> {
+  if ((await findDraft(env.DB, userId, draftId)) === undefined) throw draftNotFound();
+  const { id } = file;
+  const current = (await listSharedFiles(env.DB, draftId)).find((item) => item.id === id);
+  if (current !== undefined) {
+    await content.cancel();
+    return current;
+  }
+  const key = sharedKeyOf({ draftId, id });
+  const stored = await env.RAW.put(key, content);
+  if (stored === null) throw new Error('O arquivo não foi guardado');
+  const attachment = { ...file, size: stored.size, isInline: false, isShared: true };
+  if (await insertSharedFile(env.DB, userId, draftId, attachment)) return attachment;
+  await env.RAW.delete(key);
+  if ((await findDraft(env.DB, userId, draftId)) === undefined) throw draftNotFound();
+  throw tooLarge();
+}
+
+async function findFile(env: Env, userId: UserId, draftId: DraftId, id: DraftAttachmentId) {
+  const attachment = await findDraftAttachment(env.DB, userId, draftId, id);
+  if (attachment !== undefined) return { attachment, key: draftFileKeyOf(draftId, id) };
+  if ((await findDraft(env.DB, userId, draftId)) === undefined) return undefined;
+  const shared = (await listSharedFiles(env.DB, draftId)).find((file) => file.id === id);
+  return shared && { attachment: shared, key: sharedKeyOf({ draftId, id }) };
+}
+
 export async function readAttachment(
   env: Env,
   userId: UserId,
   draftId: DraftId,
   id: DraftAttachmentId,
 ): Promise<{ attachment: DraftAttachment; file: R2ObjectBody }> {
-  const attachment = await findDraftAttachment(env.DB, userId, draftId, id);
-  const file = attachment && (await env.RAW.get(draftFileKeyOf(draftId, id)));
-  if (!attachment || !file) throw attachmentNotFound();
-  return { attachment, file };
+  const found = await findFile(env, userId, draftId, id);
+  const file = found && (await env.RAW.get(found.key));
+  if (!found || !file) throw attachmentNotFound();
+  return { attachment: found.attachment, file };
 }
 
 /** Leva os anexos para um rascunho que a pessoa separou de outro. */
@@ -152,7 +203,7 @@ export async function copyFiles(
 ): Promise<DraftAttachment[]> {
   const drafts = [await findDraft(env.DB, userId, from), await findDraft(env.DB, userId, to)];
   if (drafts.includes(undefined)) throw draftNotFound();
-  const existing = await listAttachments(env.DB, to);
+  const existing = await listFiles(env, to);
   if (existing.length > 0) return existing;
   // Os arquivos vêm antes do registro: um anexo listado sempre existe.
   for (const { id } of await listAttachments(env.DB, from)) {
@@ -161,7 +212,14 @@ export async function copyFiles(
     await env.RAW.put(draftFileKeyOf(to, id), file.body);
   }
   await copyAttachments(env.DB, from, to);
-  return listAttachments(env.DB, to);
+  // Cada link é de um arquivo só: a cópia ganha outro id.
+  for (const { id, fileName, contentType } of await listSharedFiles(env.DB, from)) {
+    const file = await env.RAW.get(sharedKeyOf({ draftId: from, id }));
+    if (file === null) throw new HttpError(409, 'attachment_missing', 'Um anexo não existe mais');
+    const copy = { id: newId() as DraftAttachmentId, fileName, contentType };
+    await shareFile(env, userId, to, copy, file.body);
+  }
+  return listFiles(env, to);
 }
 
 export async function detachFile(
@@ -170,10 +228,11 @@ export async function detachFile(
   draftId: DraftId,
   id: DraftAttachmentId,
 ): Promise<void> {
-  if (!(await deleteAttachment(env.DB, userId, draftId, id))) {
-    throw attachmentNotFound();
-  }
-  await removeDraftFile(env.RAW, draftId, id);
+  if (await deleteAttachment(env.DB, userId, draftId, id)) {
+    await removeDraftFile(env.RAW, draftId, id);
+  } else if (await deleteSharedFile(env.DB, userId, draftId, id)) {
+    await env.RAW.delete(sharedKeyOf({ draftId, id }));
+  } else throw attachmentNotFound();
 }
 
 /** Um endereço repetido recebe uma vez, no campo mais visível. */
@@ -206,10 +265,13 @@ async function readFiles(env: Env, id: DraftId, body: DraftContent['body']) {
   }
   return attachments
     .filter((file) => !file.isInline || images.has(file.id))
-    .map(({ id: fileId, ...file }) => ({
-      ...file,
+    .map(({ id: fileId, fileName, contentType, size, isInline }) => ({
+      fileName,
+      contentType,
+      size,
+      isInline,
       key: draftFileKeyOf(id, fileId),
-      contentId: file.isInline ? contentIdOf(fileId) : null,
+      contentId: isInline ? contentIdOf(fileId) : null,
     }));
 }
 
@@ -221,7 +283,7 @@ export async function sendDraft(
   env: Env,
   user: Pick<User, 'id' | 'name'>,
   id: DraftId,
-  revision: number,
+  { revision, filesHeading }: { revision: number; filesHeading: string },
 ): Promise<MessageId> {
   const draft = await findDraft(env.DB, user.id, id);
   if (draft === undefined) {
@@ -237,13 +299,14 @@ export async function sendDraft(
   const own = renderText(body);
   const quote = await quoteSource(env, user.id, source);
   const files = await readFiles(env, id, body);
+  const links = await shareFiles(env, id, filesHeading);
   try {
     return await queueMessage(env, user, {
       from,
       recipients: people,
       subject,
-      text: own + quote.text,
-      html: renderHtml(body) + quote.html,
+      text: own + links.text + quote.text,
+      html: renderHtml(body) + links.html + quote.html,
       // O resumo na lista é do que a pessoa escreveu, e não da citação.
       summary: own,
       files: [...files, ...quote.files],

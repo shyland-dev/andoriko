@@ -8,6 +8,7 @@ import {
   draftSendRequestSchema,
   FILE_NAME_HEADER,
   MAX_ATTACHMENTS_SIZE,
+  MAX_SHARED_FILE_SIZE,
   type DraftAttachmentId,
   type DraftAttachmentList,
   type DraftId,
@@ -34,6 +35,7 @@ import {
   removeDraft,
   saveDraft,
   sendDraft,
+  shareFile,
 } from './drafts.service';
 
 const MAX_FILE_NAME = 255;
@@ -98,8 +100,8 @@ export const draftRoutes = new Hono<UserEnv>()
   })
   .post('/:id/send', smallBody, async (context) => {
     const id = readId(context.req.param('id'));
-    const { revision } = await readJson(context, draftSendRequestSchema);
-    const messageId = await sendDraft(context.env, context.get('user'), id, revision);
+    const request = await readJson(context, draftSendRequestSchema);
+    const messageId = await sendDraft(context.env, context.get('user'), id, request);
     return context.json({ messageId } satisfies DraftSendResult, 202);
   })
   .post('/:id/attachments', smallBody, async (context) => {
@@ -136,6 +138,26 @@ export const draftRoutes = new Hono<UserEnv>()
       return context.json(await attachFile(context.env, userId, id, file, content), 201);
     },
   )
+  .put('/:id/shared-files/:attachmentId', async (context) => {
+    const id = readId(context.req.param('id'));
+    const file = {
+      id: readAttachmentId(context.req.param('attachmentId')),
+      fileName: readFileName(context.req.header(FILE_NAME_HEADER)),
+      contentType: readContentType(context.req.header('Content-Type')),
+    };
+    const { body } = context.req.raw;
+    const size = Number(context.req.header('Content-Length'));
+    // O R2 só recebe um arquivo direto do pedido se souber o tamanho antes.
+    if (body === null || !Number.isSafeInteger(size) || size <= 0) {
+      throw new HttpError(411, 'length_required', 'Falta o tamanho do arquivo');
+    }
+    if (size > MAX_SHARED_FILE_SIZE) {
+      throw new HttpError(413, 'attachments_too_large', 'O arquivo passa do limite');
+    }
+    const { id: userId } = context.get('user');
+    const content = body.pipeThrough(new FixedLengthStream(size));
+    return context.json(await shareFile(context.env, userId, id, file, content), 201);
+  })
   .delete('/:id/attachments/:attachmentId', async (context) => {
     const id = readId(context.req.param('id'));
     const attachmentId = readAttachmentId(context.req.param('attachmentId'));

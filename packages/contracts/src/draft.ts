@@ -65,8 +65,9 @@ export const draftSaveResultSchema = z.strictObject({ revision: z.int().min(1) }
 export type DraftSaveResult = z.infer<typeof draftSaveResultSchema>;
 
 /**
- * `PUT /api/drafts/:id/attachments/:attachmentId`, com o arquivo no corpo e o tipo em
- * `Content-Type`. O id é criado pela interface: repetir um envio sem resposta não duplica o anexo.
+ * `PUT /api/drafts/:id/attachments/:attachmentId` anexa, e
+ * `PUT /api/drafts/:id/shared-files/:attachmentId` guarda o que vai como link. Os dois recebem o
+ * arquivo no corpo e o tipo em `Content-Type`. O id é criado pela interface: repetir um envio sem resposta não duplica o anexo.
  * O nome vai neste cabeçalho, com `encodeURIComponent`, para não aparecer em endereço nem em log.
  */
 export const FILE_NAME_HEADER = 'Andoriko-File-Name';
@@ -78,6 +79,8 @@ export const draftAttachmentSchema = z.strictObject({
   size: z.int().min(0),
   /** Fica no corpo, e não na lista de anexos. Só sai se o corpo ainda usar a imagem. */
   isInline: z.boolean(),
+  /** Não vai na mensagem: ela leva um link, que vence. */
+  isShared: z.boolean(),
 });
 export type DraftAttachment = z.infer<typeof draftAttachmentSchema>;
 
@@ -117,8 +120,12 @@ export const MAX_RECIPIENTS = 50;
 export const recipientAddressSchema = z.email().max(254);
 
 /** `POST /api/drafts/:id/send`. Só sai a revisão que a pessoa está vendo. */
-export const draftSendRequestSchema = z.strictObject({ revision: z.int().min(1) });
-export type DraftSendRequest = z.infer<typeof draftSendRequestSchema>;
+export const draftSendRequestSchema = z.strictObject({
+  revision: z.int().min(1),
+  /** Apresenta os links dos arquivos grandes, no idioma de quem escreve. */
+  filesHeading: z.string().max(500).default(''),
+});
+export type DraftSendRequest = z.input<typeof draftSendRequestSchema>;
 
 /** Com o id, `DELETE /api/outbox/:id` desfaz, e o rascunho volta. */
 export const draftSendResultSchema = z.strictObject({ messageId: messageIdSchema });
