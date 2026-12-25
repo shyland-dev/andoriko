@@ -61,6 +61,10 @@ export default defineConfig(
       globals: { document: 'readonly', localStorage: 'readonly', matchMedia: 'readonly' },
     },
   },
+  {
+    files: ['scripts/deploy-template/**/*.mjs'],
+    languageOptions: { globals: { console: 'readonly', process: 'readonly' } },
+  },
   // core não importa nada de fora; contracts, só o Zod. Os testes ficam livres para usar o Vitest.
   restrictImports(['packages/core/**/*.ts'], '^[^.]', { ignores: ['**/*.test.ts'] }),
   restrictImports(['packages/contracts/**/*.ts'], '^(?!zod(/|$))[^.]', {

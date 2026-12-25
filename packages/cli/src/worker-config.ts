@@ -16,7 +16,14 @@ export const queuesOf = (name: string) => [
   `${name}-backup`,
 ];
 
-type Json = Record<string, unknown>;
+export type Json = Record<string, unknown>;
+
+export function parseConfig(text: string): Json {
+  const errors: ParseError[] = [];
+  const config = parse(text, errors, { allowTrailingComma: true }) as Json;
+  if (errors.length > 0) throw new Error('wrangler.jsonc inválido');
+  return config;
+}
 
 /** Lê o único item da lista. Mais de um indicaria um recurso novo que a CLI ainda não cria. */
 function onlyItem(config: Json, key: string): Json {
@@ -36,9 +43,7 @@ export function buildWorkerConfig(
   base: string,
   { name, domain, databaseId }: Installation,
 ): string {
-  const errors: ParseError[] = [];
-  const config = parse(base, errors, { allowTrailingComma: true }) as Json;
-  if (errors.length > 0) throw new Error('wrangler.jsonc inválido');
+  const config = parseConfig(base);
   const result = {
     ...config,
     name,

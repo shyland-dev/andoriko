@@ -910,6 +910,8 @@ export const ptBr = {
       available: (version: string) => `A versão ${version} está disponível.`,
       notes: 'Ver o que mudou',
       howTo: 'Nada muda sozinho. Para atualizar, rode na pasta em que você instalou:',
+      howToByButton:
+        'Nada muda sozinho. Para atualizar, abra o seu Worker no Cloudflare, vá ao último build e escolha Retry build.',
     },
   },
   backup: {

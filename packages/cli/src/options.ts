@@ -39,7 +39,8 @@ export type Command =
 
 export class UsageError extends Error {}
 
-const DOMAIN = /^(?=.{4,253}$)([a-z\d]([a-z\d-]{0,61}[a-z\d])?\.)+[a-z][a-z\d-]{0,61}[a-z\d]$/;
+export const DOMAIN =
+  /^(?=.{4,253}$)([a-z\d]([a-z\d-]{0,61}[a-z\d])?\.)+[a-z][a-z\d-]{0,61}[a-z\d]$/;
 /** Sem `+`: ele separa a etiqueta, em `nome+etiqueta@`. */
 const LOCAL_PART = /^[a-z\d]([a-z\d._-]{0,62}[a-z\d])?$/;
 /** O nome dos buckets e das filas ainda ganha um final. */
