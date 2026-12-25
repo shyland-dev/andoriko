@@ -72,7 +72,10 @@
           <shy-file-dropzone
             multiple
             [prompt]="messages().importMail.prompt"
-            [removeLabel]="messages().importMail.remove"
+            [removeLabel]="removeLabel"
+            [addedText]="messages().importMail.added"
+            [removedText]="removedText"
+            [formatSize]="formatSize"
             [(files)]="files"
           />
         </shy-form-field>

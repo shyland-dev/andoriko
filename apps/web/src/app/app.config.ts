@@ -170,11 +170,11 @@ export const appConfig: ApplicationConfig = {
     provideShyTheme({ storageKey: 'andoriko-theme' }),
     {
       provide: SHY_SNACKBAR_CONFIG,
-      // A lib lê o texto uma vez: ao trocar de idioma, ele muda na próxima visita.
-      useFactory: (): ShySnackbarConfig => ({
-        ...SHY_SNACKBAR_DEFAULTS,
-        dismissLabel: inject(I18n).messages().common.close,
-      }),
+      useFactory: (): ShySnackbarConfig => {
+        const { messages } = inject(I18n);
+        // Em função, para acompanhar a troca de idioma.
+        return { ...SHY_SNACKBAR_DEFAULTS, dismissLabel: () => messages().common.close };
+      },
     },
     { provide: TitleStrategy, useClass: PageTitle },
   ],

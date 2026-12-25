@@ -31,5 +31,6 @@
 - **F5, PR 3 pronto.** Em **Exportar mensagens**, cada pessoa baixa as caixas que acessa em `.mbox`. Conferido com o Worker local: o leitor de `.mbox` do Python abriu o arquivo, com as mesmas mensagens e o anexo idêntico.
 - **F5, PR 4 pronto.** Em **Importar mensagens**, cada pessoa traz arquivos `.mbox` e `.eml`, com pasta, leitura e estrela do Google Takeout. Conferido no Chromium com o Worker local, com um arquivo no formato do Takeout e com um exportado pelo próprio Andoriko. Falta um arquivo real do Takeout.
 - **F5, PR 5 pronto.** O filtro de spam soma motivos, mostra por que cada mensagem foi para o spam, aprende com a pessoa e tem nível por caixa. Conferido no Chromium com o Worker local. Os pontos de cada motivo são uma estimativa: falta uso real para ajustá-los.
+- **Biblioteca de interface na 1.10.0:** todos os textos dela podem ser trocados. Os avisos do campo de arquivos e o botão de fechar os avisos seguem o idioma.
 - **F5.5 criada:** os recursos extras do levantamento e as fotos de perfil ficam para depois da v0.1 ([plano](fases/F5.5-conforto.md)).
 - **Próximo passo:** o PR 6 da [F5](fases/F5-confiar.md), filtros e bloqueio.
