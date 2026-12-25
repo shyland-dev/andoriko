@@ -11,6 +11,7 @@ import {
   type MessageChangeRequest,
   type MessageChangeResult,
   type MessagePage,
+  type SpamLevel,
   type WrittenBody,
 } from '@andoriko/contracts';
 import { firstValueFrom, type Observable } from 'rxjs';
@@ -39,6 +40,10 @@ export class MailApi {
 
   async saveSignature(id: MailboxId, signature: WrittenBody): Promise<void> {
     await firstValueFrom(this.http.put(`/api/mailboxes/${id}/signature`, { signature }));
+  }
+
+  async saveSpamLevel(id: MailboxId, level: SpamLevel): Promise<void> {
+    await firstValueFrom(this.http.put(`/api/mailboxes/${id}/spam-level`, { level }));
   }
 
   async list(query: MailQuery, cursor?: string): Promise<MessagePage> {

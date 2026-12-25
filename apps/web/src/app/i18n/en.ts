@@ -53,7 +53,7 @@ export const en: Messages = {
   spam: {
     title: 'Spam',
     emptyHeading: 'No spam',
-    emptyDescription: 'What you mark as spam comes here.',
+    emptyDescription: 'What you or the filter mark as spam comes here.',
   },
   trash: {
     title: 'Trash',
@@ -1066,6 +1066,8 @@ export const en: Messages = {
       deleting: (mailbox: string) => `Marked the mailbox ${mailbox} for deletion`,
     },
     mailboxImportStarted: (mailbox) => `Imported messages into the mailbox ${mailbox}`,
+    mailboxSpamLevelChanged: (mailbox, level) =>
+      `Set the spam filter of the mailbox ${mailbox} to ${level.toLowerCase()}`,
     mailboxExported: (mailbox) => `Exported the mailbox ${mailbox}`,
     mailboxDeleted: (mailbox: string) =>
       `The mailbox ${mailbox} was erased at the end of the period`,
@@ -1076,6 +1078,39 @@ export const en: Messages = {
     memberAdded: (name: string, mailbox: string) => `Gave ${name} access to the mailbox ${mailbox}`,
     memberRemoved: (name: string, mailbox: string) =>
       `Removed access to the mailbox ${mailbox} from ${name}`,
+  },
+  spamNotice: {
+    automatic:
+      'Andoriko moved this message to spam. If that is wrong, use "Not spam" so it can learn.',
+    manual:
+      'Someone with access to the mailbox marked this message as spam, or it was imported that way.',
+    reasons: {
+      sender: 'Another message from this sender was marked as spam in this mailbox.',
+      own_address: 'It claims to come from an address on this installation, but does not prove it.',
+      failed_check: "The sender's domain denies that it sent this message.",
+      words: 'The text looks like messages marked as spam in this mailbox.',
+      hidden_address: 'The name shows a different address from the one that sent it.',
+      risky_file: 'An attachment may run something when opened.',
+      unverified: 'There is no way to confirm who sent it.',
+      reply_elsewhere: 'A reply would go to another domain.',
+    },
+  },
+  spamSettings: {
+    title: 'Spam filter',
+    description:
+      'Every message moved to spam says why. This filter never rejects or deletes anything.',
+    learning:
+      'It learns from "Mark as spam", "Not spam" and what you archive. What it learns applies only to the mailbox and never leaves this installation.',
+    shared: 'The level applies to everyone with access to the mailbox.',
+    level: (mailbox) => `Level for ${mailbox}`,
+    levels: { off: 'Off', low: 'Low', normal: 'Normal', high: 'High' },
+    hints: {
+      off: 'Nothing is moved to spam automatically.',
+      low: 'Only with many signs, or from a sender you already marked.',
+      normal: 'With strong signs or several weak ones.',
+      high: 'With few signs. Check the spam folder now and then.',
+    },
+    saved: (mailbox) => `Level for ${mailbox} saved.`,
   },
   importMail: {
     title: 'Import messages',

@@ -6,6 +6,7 @@ import { mailRouteSchema } from './domain';
 import { mailboxStatusSchema } from './managed-mailbox';
 import { personStatusSchema } from './person';
 import { sendProviderKindSchema } from './send-provider';
+import { spamLevelSchema } from './spam';
 import './zod-config';
 
 /** UUID v7: a ordem do id é a ordem do que aconteceu. */
@@ -42,6 +43,11 @@ export const activityEventSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.enum(['mailbox_deleted', 'mailbox_exported', 'mailbox_import_started']),
     mailbox: z.string(),
+  }),
+  z.strictObject({
+    kind: z.literal('mailbox_spam_level_changed'),
+    mailbox: z.string(),
+    level: spamLevelSchema,
   }),
   z.strictObject({
     kind: z.enum(['address_added', 'address_removed']),

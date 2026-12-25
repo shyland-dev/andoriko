@@ -156,6 +156,20 @@ describe('Conversation', () => {
     expect(conversation(app).textContent.includes('pode ser falsa')).toBe(dmarc === 'fail');
   });
 
+  it('no spam, diz por quê', async () => {
+    const spam = createMessage(1, { folder: 'spam', spamReasons: ['sender', 'unverified'] });
+    const app = await openWith([spam], { url: `/spam?thread=${ROW.threadId}` });
+    expect(conversation(app).textContent).toContain('Outra mensagem deste remetente');
+    expect(conversation(app).textContent).toContain('Não dá para confirmar quem enviou');
+  });
+
+  it('no spam por escolha de alguém, também diz', async () => {
+    const app = await openWith([createMessage(1, { folder: 'spam' })], {
+      url: `/spam?thread=${ROW.threadId}`,
+    });
+    expect(conversation(app).textContent).toContain('Alguém com acesso à caixa marcou');
+  });
+
   it('no spam, pergunta mesmo com o remetente liberado', async () => {
     const image = vi.fn<OpenedApp['image']>();
     const app = await openWith([createMessage(1, { folder: 'spam', isSenderTrusted: true })], {

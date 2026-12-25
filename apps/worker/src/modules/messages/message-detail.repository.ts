@@ -30,6 +30,7 @@ const summary = {
   isRead: messages.isRead,
   isStarred: messages.isStarred,
   isUnreadable: messages.isUnreadable,
+  spamReasons: messages.spamReasons,
   authentication: { spf: messages.spf, dkim: messages.dkim, dmarc: messages.dmarc },
 };
 
@@ -100,6 +101,7 @@ export async function findThread(
       const send = sendOf.get(message.id);
       return {
         ...message,
+        spamReasons: message.spamReasons ?? [],
         outgoing: send
           ? {
               status: send.status,

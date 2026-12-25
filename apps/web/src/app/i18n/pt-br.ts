@@ -51,7 +51,7 @@ export const ptBr = {
   spam: {
     title: 'Spam',
     emptyHeading: 'Nenhum spam',
-    emptyDescription: 'O que você marcar como spam vem para cá.',
+    emptyDescription: 'O que você ou o filtro marcar como spam vem para cá.',
   },
   trash: {
     title: 'Lixeira',
@@ -1082,6 +1082,8 @@ export const ptBr = {
       deleting: (mailbox: string) => `Marcou a caixa ${mailbox} para exclusão`,
     },
     mailboxImportStarted: (mailbox: string) => `Importou mensagens para a caixa ${mailbox}`,
+    mailboxSpamLevelChanged: (mailbox: string, level: string) =>
+      `Mudou o filtro de spam da caixa ${mailbox} para ${level.toLowerCase()}`,
     mailboxExported: (mailbox: string) => `Exportou a caixa ${mailbox}`,
     mailboxDeleted: (mailbox: string) => `A caixa ${mailbox} foi apagada no fim do prazo`,
     addressAdded: (address: string, mailbox: string) => `Incluiu ${address} na caixa ${mailbox}`,
@@ -1089,6 +1091,43 @@ export const ptBr = {
     memberAdded: (name: string, mailbox: string) => `Deu a ${name} acesso à caixa ${mailbox}`,
     memberRemoved: (name: string, mailbox: string) =>
       `Tirou de ${name} o acesso à caixa ${mailbox}`,
+  },
+  spamNotice: {
+    automatic:
+      'O Andoriko pôs esta mensagem no spam. Se errou, use "Não é spam" para ele aprender.',
+    manual: 'Alguém com acesso à caixa marcou esta mensagem como spam, ou ela foi importada assim.',
+    reasons: {
+      sender: 'Outra mensagem deste remetente foi marcada como spam nesta caixa.',
+      own_address: 'Ela diz vir de um endereço desta instalação, mas não prova.',
+      failed_check: 'O domínio do remetente nega que ela seja dele.',
+      words: 'O texto parece com o das mensagens marcadas como spam nesta caixa.',
+      hidden_address: 'O nome mostra um endereço diferente do que enviou.',
+      risky_file: 'Um anexo pode executar algo ao ser aberto.',
+      unverified: 'Não dá para confirmar quem enviou.',
+      reply_elsewhere: 'A resposta iria para outro domínio.',
+    },
+  },
+  spamSettings: {
+    title: 'Filtro de spam',
+    description:
+      'Toda mensagem que vai sozinha para o spam diz por quê. Nada é recusado nem apagado por este filtro.',
+    learning:
+      'Ele aprende com "Marcar como spam", "Não é spam" e com o que você arquiva. O que aprende vale só para a caixa e não sai desta instalação.',
+    shared: 'O nível vale para todas as pessoas que acessam a caixa.',
+    level: (mailbox: string) => `Nível em ${mailbox}`,
+    levels: {
+      off: 'Desligado',
+      low: 'Baixo',
+      normal: 'Normal',
+      high: 'Alto',
+    },
+    hints: {
+      off: 'Nada vai sozinho para o spam.',
+      low: 'Só com muitos sinais, ou de um remetente que você já marcou.',
+      normal: 'Com sinais fortes ou vários fracos.',
+      high: 'Com poucos sinais. Confira o spam de vez em quando.',
+    },
+    saved: (mailbox: string) => `Nível de ${mailbox} salvo.`,
   },
   importMail: {
     title: 'Importar mensagens',

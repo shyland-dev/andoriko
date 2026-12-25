@@ -12,4 +12,12 @@ export {
   type SearchTerm,
 } from './parse-search';
 export { isRiskyFile } from './risky-file';
+export {
+  judgeSpam,
+  listWords,
+  type SpamLesson,
+  type SpamLevel,
+  type SpamReason,
+  type SpamSignals,
+} from './spam';
 export { createUuidV7 } from './uuid-v7';

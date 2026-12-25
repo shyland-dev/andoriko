@@ -2,6 +2,7 @@ import * as z from 'zod';
 
 import { mailboxIdSchema } from './mailbox';
 import { deliverySchema, outgoingSchema, sendProblemSchema } from './outgoing';
+import { spamReasonSchema } from './spam';
 import './zod-config';
 
 export const messageIdSchema = z.uuid({ version: 'v7' }).brand<'MessageId'>();
@@ -134,6 +135,8 @@ export const messageSchema = z.strictObject({
     dkim: checkResultSchema,
     dmarc: checkResultSchema,
   }),
+  /** Vazio se ela não foi sozinha para o spam. */
+  spamReasons: z.array(spamReasonSchema),
   attachments: z.array(attachmentSchema),
   /** Mostrar as imagens remotas sem perguntar. Só com DMARC aprovado. */
   isSenderTrusted: z.boolean(),

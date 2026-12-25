@@ -72,6 +72,21 @@
         </li>
         <li>
           <a
+            #spamSettings="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/spam"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="spamSettings.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="exclamation-octagon" />{{ messages().spamSettings.title }}
+          </a>
+        </li>
+        <li>
+          <a
             #importMail="routerLinkActive"
             shyButton
             block

@@ -7,9 +7,15 @@ import { newId } from '../../ids';
 import { notifyMailboxes } from '../live/live.service';
 import { findAcceptedMailbox, findMailboxByAddress } from '../mailboxes/mailboxes.repository';
 import { storeFiles } from '../messages/message-files';
-import { findRelatedThreads, insertMessage, isDuplicate } from '../messages/messages.repository';
+import {
+  ARRIVED,
+  findRelatedThreads,
+  insertMessage,
+  isDuplicate,
+} from '../messages/messages.repository';
 import { readMessage } from '../messages/read-message';
 import { notifyDevices } from '../push/push.service';
+import { findSpamReasons } from '../spam/spam.service';
 import {
   findDeliveryStatus,
   insertDelivery,
@@ -96,12 +102,16 @@ async function processDelivery(env: Env, deliveryId: string): Promise<void> {
     : [];
   const threadId = oldest ?? (deliveryId as ThreadId);
   const { receivedAt, size } = delivery;
+  const spamReasons = content && (await findSpamReasons(env.DB, mailboxId, content));
   await insertMessage(
     env.DB,
     { id, mailboxId, threadId, mergedThreads, receivedAt, size },
     content,
+    spamReasons ? { ...ARRIVED, folder: 'spam', spamReasons } : ARRIVED,
   );
   await notifyMailboxes(env, [mailboxId]);
+  // O spam chega em silêncio.
+  if (spamReasons) return;
   const sender = content ? content.from.name || content.from.address : '';
   await notifyDevices(env, { id, mailboxId, threadId, sender, subject: content?.subject ?? '' });
 }

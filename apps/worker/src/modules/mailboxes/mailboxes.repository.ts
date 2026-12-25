@@ -63,6 +63,7 @@ export async function listMailboxes(database: D1Database, userId: UserId): Promi
       id: mailboxes.id,
       name: mailboxes.name,
       signature: mailboxMembers.signature,
+      spamLevel: mailboxes.spamLevel,
       addresses: sql<string>`(SELECT json_group_array(address) FROM
         (SELECT address FROM ${addresses} a WHERE a.mailbox_id = ${mailboxes}.id ORDER BY address))`,
       inbox: unreadIn('inbox'),

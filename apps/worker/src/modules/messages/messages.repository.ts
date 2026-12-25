@@ -1,4 +1,4 @@
-import type { MailboxId, MessageId, ThreadId } from '@andoriko/contracts';
+import type { MailboxId, MessageId, SpamReason, ThreadId } from '@andoriko/contracts';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
@@ -75,8 +75,9 @@ export interface MessageState {
   folder: 'inbox' | 'archive' | 'sent' | 'spam' | 'trash';
   isRead: boolean;
   isStarred: boolean;
+  spamReasons?: SpamReason[];
 }
-const ARRIVED: MessageState = { folder: 'inbox', isRead: false, isStarred: false };
+export const ARRIVED: MessageState = { folder: 'inbox', isRead: false, isStarred: false };
 
 const UNREADABLE = {
   rfcId: null,

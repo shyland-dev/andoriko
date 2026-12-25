@@ -20,6 +20,8 @@ import type {
   SendFailure,
   SendProviderSettings,
   SendStatus,
+  SpamLevel,
+  SpamReason,
   ThreadId,
   UserId,
   WrittenBody,
@@ -213,6 +215,7 @@ export const mailboxes = sqliteTable('mailboxes', {
   createdAt: integer('created_at').notNull(),
   /** Com data, a caixa está fechada: ninguém a abre, ela recusa e-mail, e o cron a apaga no dia. */
   deletesAt: integer('deletes_at'),
+  spamLevel: text('spam_level').$type<SpamLevel>().notNull().default('normal'),
 });
 
 /** Quem acessa cada caixa. Toda leitura de mensagem depende desta tabela. */
@@ -304,6 +307,8 @@ export const messages = sqliteTable(
     spf: check('spf'),
     dkim: check('dkim'),
     dmarc: check('dmarc'),
+    /** Só na que foi sozinha para o spam. */
+    spamReasons: text('spam_reasons', { mode: 'json' }).$type<SpamReason[]>(),
   },
   (table) => [
     index('messages_received_idx').on(table.mailboxId, table.receivedAt),
@@ -337,7 +342,10 @@ export const messageRecipients = sqliteTable(
     deliveryStatus: text('delivery_status').$type<DeliveryStatus>(),
     deliveryDetail: text('delivery_detail'),
   },
-  (table) => [primaryKey({ columns: [table.messageId, table.position] })],
+  (table) => [
+    primaryKey({ columns: [table.messageId, table.position] }),
+    index('message_recipients_address_idx').on(table.address),
+  ],
 );
 
 /** Mensagens citadas nos cabeçalhos. Ligam a conversa mesmo quando a resposta chega primeiro. */
@@ -414,6 +422,31 @@ export const trustedSenders = sqliteTable(
     createdAt: integer('created_at').notNull(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.address] })],
+);
+
+/**
+ * O que cada caixa aprendeu sobre spam. Sem chave estrangeira para a mensagem: o spam é apagado, e o
+ * ensinamento fica.
+ */
+export const spamLessons = sqliteTable(
+  'spam_lessons',
+  {
+    messageId: text('message_id').$type<MessageId>().primaryKey(),
+    mailboxId: text('mailbox_id')
+      .$type<MailboxId>()
+      .notNull()
+      .references(() => mailboxes.id, { onDelete: 'cascade' }),
+    /** `ham`: a pessoa tirou do spam. `kept`: ela arquivou, o que só ensina as palavras. */
+    verdict: text('verdict', { enum: ['spam', 'ham', 'kept'] }).notNull(),
+    sender: text('sender').notNull(),
+    /** Resumo de cada palavra: o texto não fica aqui. */
+    words: text('words', { mode: 'json' }).$type<string[]>().notNull(),
+    taughtAt: integer('taught_at').notNull(),
+  },
+  (table) => [
+    index('spam_lessons_verdict_idx').on(table.mailboxId, table.verdict, table.taughtAt),
+    index('spam_lessons_sender_idx').on(table.mailboxId, table.sender),
+  ],
 );
 
 /** Só quem escreve vê o rascunho, mesmo em uma caixa compartilhada. */

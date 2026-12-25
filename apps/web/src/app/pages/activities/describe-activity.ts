@@ -6,7 +6,7 @@ import { PROVIDER_NAMES } from '../sending/provider-names';
 
 export function describeActivity(
   event: ActivityEvent,
-  { activities, domains, people }: Messages,
+  { activities, domains, people, spamSettings }: Messages,
   locale: string,
 ): { icon: string; text: string } {
   const today = ({ from }: { from: MailRoute }) => describeRoute(from, domains.routes);
@@ -76,6 +76,13 @@ export function describeActivity(
       return { icon: 'download', text: activities.mailboxExported(event.mailbox) };
     case 'mailbox_import_started':
       return { icon: 'upload', text: activities.mailboxImportStarted(event.mailbox) };
+    case 'mailbox_spam_level_changed': {
+      const level = spamSettings.levels[event.level];
+      return {
+        icon: 'exclamation-octagon',
+        text: activities.mailboxSpamLevelChanged(event.mailbox, level),
+      };
+    }
     case 'address_added':
       return { icon: 'envelope', text: activities.addressAdded(event.address, event.mailbox) };
     case 'address_removed':

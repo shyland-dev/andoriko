@@ -1,5 +1,6 @@
 import {
   MAX_CHANGED_MESSAGES,
+  type Folder,
   type MailboxId,
   type MessageChange,
   type MessageChangeRequest,
@@ -51,13 +52,17 @@ function columnOf(change: MessageChange) {
 
 /**
  * Altera só o que está diferente, para o desfazer não mexer no que já estava assim. Diz também em
- * que caixas algo mudou.
+ * que caixas algo mudou e de que pasta cada mensagem saiu.
  */
 export async function changeMessages(
   database: D1Database,
   userId: UserId,
   { change, target }: MessageChangeRequest,
-): Promise<{ result: MessageChangeResult; mailboxIds: MailboxId[] }> {
+): Promise<{
+  result: MessageChangeResult;
+  mailboxIds: MailboxId[];
+  moved: { id: MessageId; from: Folder }[];
+}> {
   const db = drizzle(database);
   const { column, value, undo } = columnOf(change);
   // Uma agendada sairia mesmo na lixeira. Para ela não sair, é preciso cancelar o envio.
@@ -82,5 +87,9 @@ export async function changeMessages(
     })),
     hasMore: found.length > MAX_CHANGED_MESSAGES,
   };
-  return { result, mailboxIds: [...new Set(changed.map(({ mailboxId }) => mailboxId))] };
+  return {
+    result,
+    mailboxIds: [...new Set(changed.map(({ mailboxId }) => mailboxId))],
+    moved: 'folder' in change ? changed.map(({ id, old }) => ({ id, from: old as Folder })) : [],
+  };
 }
