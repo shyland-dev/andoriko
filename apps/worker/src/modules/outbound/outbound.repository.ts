@@ -9,7 +9,7 @@ import type {
   UserId,
 } from '@andoriko/contracts';
 import { and, asc, eq, inArray, lt, lte, or, sql, isNull } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/d1';
+import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1';
 
 import {
   addresses,
@@ -135,26 +135,9 @@ export interface PendingMessage extends Omit<OutgoingMessage, 'id' | 'html' | 'a
   attempts: number;
 }
 
-/** Uma mensagem que ainda não saiu. */
-export async function findPending(
-  database: D1Database,
-  id: MessageId,
-): Promise<PendingMessage | undefined> {
-  const db = drizzle(database);
-  const [[message], people, references, files] = await db.batch([
-    db
-      .select({
-        mailboxId: messages.mailboxId,
-        from: { name: messages.fromName, address: messages.fromAddress },
-        subject: messages.subject,
-        text: messages.text,
-        hasHtml: messages.hasHtml,
-        sendAt: outbox.sendAt,
-        attempts: outbox.attempts,
-      })
-      .from(outbox)
-      .innerJoin(messages, eq(messages.id, outbox.messageId))
-      .where(and(eq(outbox.messageId, id), eq(outbox.status, 'scheduled'))),
+/** Destinatários, mensagens citadas e arquivos, nesta ordem. */
+export const contentQueries = (db: DrizzleD1Database, id: MessageId) =>
+  [
     db
       .select()
       .from(messageRecipients)
@@ -177,18 +160,47 @@ export async function findPending(
       .from(attachments)
       .where(eq(attachments.messageId, id))
       .orderBy(asc(attachments.position)),
-  ]);
-  if (message === undefined) return undefined;
+  ] as const;
+
+export function toContent(
+  people: (Person & { kind: OutgoingRecipient['kind'] | 'reply_to' })[],
+  references: { rfcId: string }[],
+  files: PendingFile[],
+) {
   const peopleOf = (kind: OutgoingRecipient['kind']) =>
     people.filter((person) => person.kind === kind).map(({ name, address }) => ({ name, address }));
   return {
-    ...message,
     to: peopleOf('to'),
     cc: peopleOf('cc'),
     bcc: peopleOf('bcc'),
     references: references.map(({ rfcId }) => rfcId),
     files,
   };
+}
+
+/** Uma mensagem que ainda não saiu. */
+export async function findPending(
+  database: D1Database,
+  id: MessageId,
+): Promise<PendingMessage | undefined> {
+  const db = drizzle(database);
+  const [[message], ...content] = await db.batch([
+    db
+      .select({
+        mailboxId: messages.mailboxId,
+        from: { name: messages.fromName, address: messages.fromAddress },
+        subject: messages.subject,
+        text: messages.text,
+        hasHtml: messages.hasHtml,
+        sendAt: outbox.sendAt,
+        attempts: outbox.attempts,
+      })
+      .from(outbox)
+      .innerJoin(messages, eq(messages.id, outbox.messageId))
+      .where(and(eq(outbox.messageId, id), eq(outbox.status, 'scheduled'))),
+    ...contentQueries(db, id),
+  ]);
+  return message && { ...message, ...toContent(...content) };
 }
 
 /** Uma agendada passa para os enviados com a hora em que saiu, ou em que falhou. */

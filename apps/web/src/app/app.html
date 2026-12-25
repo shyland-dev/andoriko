@@ -70,6 +70,21 @@
             <shy-icon slot="start" name="pen" />{{ messages().signatures.title }}
           </a>
         </li>
+        <li>
+          <a
+            #exportMail="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/export"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="exportMail.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="download" />{{ messages().exportMail.title }}
+          </a>
+        </li>
         @if (can('owner')) {
           <li>
             <a

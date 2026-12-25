@@ -21,6 +21,7 @@ import {
 
 import { Compact } from '../../compact';
 import { injectRequest } from '../../forms/request';
+import { startDownload } from '../../forms/start-download';
 import { SettingsSection } from '../../forms/settings-section';
 import { I18n } from '../../i18n/i18n';
 import { describeMoment } from '../../mail/describe-date';
@@ -92,10 +93,7 @@ export class BackupPage {
   protected async download(id: BackupId): Promise<void> {
     const result = await this.downloading.run(() => this.api.prepareDownload(id));
     if (!result.ok) return;
-    const link = this.document.createElement('a');
-    link.href = result.value;
-    link.download = '';
-    link.click();
+    startDownload(this.document, result.value);
   }
 
   private describe({ id, startedAt, trigger, ...backup }: Backup) {

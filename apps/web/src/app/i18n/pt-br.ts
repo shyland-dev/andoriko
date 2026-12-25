@@ -1081,12 +1081,21 @@ export const ptBr = {
       active: (mailbox: string) => `Trouxe de volta a caixa ${mailbox}`,
       deleting: (mailbox: string) => `Marcou a caixa ${mailbox} para exclusão`,
     },
+    mailboxExported: (mailbox: string) => `Exportou a caixa ${mailbox}`,
     mailboxDeleted: (mailbox: string) => `A caixa ${mailbox} foi apagada no fim do prazo`,
     addressAdded: (address: string, mailbox: string) => `Incluiu ${address} na caixa ${mailbox}`,
     addressRemoved: (address: string, mailbox: string) => `Removeu ${address} da caixa ${mailbox}`,
     memberAdded: (name: string, mailbox: string) => `Deu a ${name} acesso à caixa ${mailbox}`,
     memberRemoved: (name: string, mailbox: string) =>
       `Tirou de ${name} o acesso à caixa ${mailbox}`,
+  },
+  exportMail: {
+    title: 'Exportar mensagens',
+    description:
+      'Baixe uma caixa inteira em um arquivo .mbox, que o Thunderbird, o Apple Mail e outros programas abrem. Vão as recebidas e as enviadas, com os anexos, inclusive as do spam e da lixeira.',
+    limits: 'Rascunhos, mensagens agendadas e quem estava em cópia oculta não vão.',
+    download: 'Exportar',
+    downloadOne: (mailbox: string) => `Exportar a caixa ${mailbox}`,
   },
   signatures: {
     title: 'Assinaturas',
