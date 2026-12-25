@@ -43,7 +43,7 @@ Cada fase termina em um **gate**: o dono testa e aprova antes da próxima.
 | [**F0 Provas**](fases/F0-provas.md)     | Medições e provas do que depende do Cloudflare                                            | Relatório com números e decisão sobre o plano Free           | 2         |
 | [**F1 Fundação**](fases/F1-fundacao.md) | Monorepo, CI, schema, instalação, login, layout, temas e idiomas                          | Instalar do zero e entrar                                    | 7         |
 | [**F2 Receber**](fases/F2-receber.md)   | Entrada, conversas, pastas, busca, leitura segura, anexos, tempo real                     | Receber e ler e-mails reais em endereços de teste            | 8         |
-| **F3 Enviar**                           | Editor, respostas, rascunhos, assinaturas, agendar, desfazer, falha visível               | Conversar com Gmail e Outlook sem cair no spam               | 6 a 8     |
+| [**F3 Enviar**](fases/F3-enviar.md)     | Editor, respostas, rascunhos, assinaturas, agendar, desfazer, falha visível               | Conversar com Gmail e Outlook sem cair no spam               | 9         |
 | **F4 Administrar**                      | Domínios, DNS com diagnóstico e reparo, caixas, aliases, usuários, registro de atividades | Conectar um segundo domínio sem abrir o painel do Cloudflare | 5 a 7     |
 | **F5 Confiar**                          | Backup e restauração, importar e exportar, spam, filtros, supressão                       | Restaurar um backup em instalação vazia                      | 5 a 7     |
 | **v0.1**                                | Documentação, instalação guiada, demonstração                                             | Outra pessoa instala só pelo guia                            | 2 a 3     |
