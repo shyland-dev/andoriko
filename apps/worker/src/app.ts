@@ -15,6 +15,7 @@ import {
 import { passkeyRoutes, passkeySessionRoutes } from './modules/auth/passkey.routes';
 import { securityRoutes } from './modules/auth/security.routes';
 import { backupRoutes } from './modules/backup/backup.routes';
+import { restoreRoutes } from './modules/backup/restore.routes';
 import { draftRoutes } from './modules/drafts/drafts.routes';
 import { healthRoutes } from './modules/health/health.routes';
 import { liveRoutes } from './modules/live/live.routes';
@@ -70,6 +71,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/cloudflare-token', cloudflareTokenRoutes);
   app.route('/api/domains', domainRoutes);
   app.route('/api/overview', overviewRoutes);
+  app.route('/api/restore', restoreRoutes);
   app.route('/api/sending-domains', sendingDomainRoutes);
   app.route('/api/session', sessionRoutes);
   app.route('/api/session/passkey', passkeySessionRoutes);

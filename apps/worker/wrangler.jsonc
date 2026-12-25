@@ -12,7 +12,11 @@
   },
   "observability": { "enabled": true },
   // Só o Workers Paid aceita: a publicação falha cedo em uma conta no plano Free.
-  "limits": { "cpu_ms": 30000 },
+  "limits": {
+    "cpu_ms": 30000,
+    // Baixar um backup lê um arquivo por vez, e o padrão pararia nos 10 mil.
+    "subrequests": 1000000,
+  },
   // Os ids reais são de cada instalação e não entram no repositório.
   "d1_databases": [
     { "binding": "DB", "database_name": "andoriko", "migrations_dir": "migrations" },

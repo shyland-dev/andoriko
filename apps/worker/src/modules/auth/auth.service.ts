@@ -9,6 +9,7 @@ import {
 import { clientNetwork, describeDevice } from '@andoriko/core';
 
 import { newId } from '../../ids';
+import { findRestore } from '../backup/restore.repository';
 import {
   clearAttempts,
   countAttempt,
@@ -172,7 +173,7 @@ export async function setUpOwner(
 ): Promise<SetupResult> {
   const blocked = await registerNetworkAttempt(database, 'setup', client.address);
   if (blocked) return blocked;
-  if (await hasUsers(database)) return { outcome: 'closed' };
+  if ((await hasUsers(database)) || (await findRestore(database))) return { outcome: 'closed' };
   if (expectedCode === undefined) {
     console.error('SETUP_CODE não configurado: a primeira configuração está bloqueada');
     return { outcome: 'invalid_code' };

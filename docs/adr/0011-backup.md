@@ -21,4 +21,4 @@ O D1 já volta no tempo por 30 dias, mas só dentro da mesma conta e sem os arqu
 - As partes são lidas em momentos diferentes. Uma mensagem apagada para sempre durante a cópia pode ficar sem o original, e a restauração descarta as ligações quebradas.
 - Uma mensagem apagada para sempre continua nas cópias por até 7 dias.
 - O backup leva os hashes das senhas e todas as mensagens sem cifra. Quem alcança o bucket lê tudo, como já acontece com o bucket dos originais.
-- Perder a conta do Cloudflare perde as cópias. Só a baixada protege disso, e ela vem no PR seguinte.
+- Perder a conta do Cloudflare perde as cópias. Só a baixada protege disso ([ADR 0012](0012-restaurar-backup.md)).

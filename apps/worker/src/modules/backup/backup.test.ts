@@ -7,7 +7,7 @@ import { call, cookieOf, resetDatabase, SETUP } from '../../../test/api';
 import { mail, receive } from '../../../test/mail';
 import worker from '../../index';
 import { rawKeyOf } from '../inbound/inbound.service';
-import { SKIPPED_TABLES, TABLES } from './backup-data.repository';
+import { COPIED_TABLES, SKIPPED_TABLES } from './backup-data.repository';
 import type { BackupJob } from './backup.service';
 
 const HOUR = 60 * 60_000;
@@ -106,15 +106,7 @@ describe('backup', () => {
          AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name NOT LIKE 'message\\_search\\_%' ESCAPE '\\'
          AND name <> 'd1_migrations'`,
     ).all<{ name: string }>();
-    const known = [
-      ...TABLES.map(({ name }) => name),
-      ...SKIPPED_TABLES,
-      'messages',
-      'message_recipients',
-      'message_references',
-      'attachments',
-      'outbox',
-    ];
+    const known = [...COPIED_TABLES, ...SKIPPED_TABLES];
     expect(results.map(({ name }) => name).sort()).toEqual(known.sort());
   });
 

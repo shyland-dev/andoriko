@@ -12,6 +12,7 @@ import { waitUntilHealthy } from './health.ts';
 import { install, InstallError, type Environment } from './install.ts';
 import { messagesFor } from './messages.ts';
 import { readCommand, UsageError } from './options.ts';
+import { restoreBackup } from './restore.ts';
 import { createWrangler } from './wrangler.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
@@ -83,7 +84,11 @@ try {
     console.log(messages.help);
   } else if (process.stdin.isTTY && process.stdout.isTTY) {
     if (command.name === 'install') await install(environment, command.options);
-    else if (command.name === 'enable-domain') await enableDomain(environment, command.options);
+    else if (command.name === 'restore') {
+      // O pnpm troca de pasta: o caminho vale a partir de onde a pessoa estava.
+      const file = path.resolve(process.env.INIT_CWD ?? '.', command.options.file);
+      await restoreBackup({ ...environment, fetch }, { ...command.options, file });
+    } else if (command.name === 'enable-domain') await enableDomain(environment, command.options);
     else await addAddress(environment, command.options);
   } else {
     // Sem terminal, o Wrangler troca registros DNS existentes sem perguntar.

@@ -56,6 +56,24 @@ Caixas, endereços e quem acessa também se mudam em **Gerenciar caixas**. Com u
 
 O Andoriko faz uma cópia por dia no bucket `andoriko-backup` e a guarda por 7 dias. Em **Backup**, dono e admin veem cada uma e pedem outra na hora. Se uma falha, a tela diz o motivo, e quem ligou as notificações recebe um aviso. As cópias ficam na mesma conta do Cloudflare: não protegem da perda dela.
 
+Para se proteger disso, o dono baixa uma cópia pelo botão **Baixar** e guarda o arquivo em outro lugar. Ele tem todas as mensagens de todas as caixas, sem cifra, e quem o tiver lê tudo.
+
+### Restaurar
+
+Uma cópia baixada volta em uma instalação nova, antes de criar a primeira conta:
+
+```bash
+pnpm andoriko install --domain mail.example.com
+pnpm andoriko restore andoriko-2026-12-25T12-00.tar --domain mail.example.com
+```
+
+O comando confere o arquivo inteiro, mostra o que há nele, pede o código de configuração que a instalação mostrou e envia tudo. Se a conexão cair, rode de novo com o mesmo arquivo: ele continua. No fim, entre com o e-mail e a senha de antes.
+
+- **A versão precisa ser a mesma.** Se o Andoriko mudou desde a cópia, instale a versão em que ela foi feita, restaure e só depois atualize.
+- **Não voltam:** a verificação em duas etapas, as credenciais do Resend e do SMTP e o token do Cloudflare. Passkeys só funcionam se o endereço for o mesmo.
+- **Mensagens agendadas voltam como não enviadas**, para não saírem duas vezes. Abra cada uma e envie de novo, se ainda for o caso.
+- **As regras de recebimento não mudam.** Em outra conta do Cloudflare, ative cada domínio e endereço de novo, como abaixo.
+
 ## Conferir os domínios pela tela
 
 Em **Domínios**, o dono pode guardar um token do Cloudflare. O botão abre a criação dele com as permissões marcadas: troque "All Domains" por "Specified Domains" e escolha só os que o Andoriko vai usar. A tela mostra o que falta em cada um, sem mudar nada.

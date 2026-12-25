@@ -548,7 +548,7 @@ export const ptBr = {
   },
   identity: {
     title: 'Confirme que é você',
-    description: 'Esta alteração mexe no acesso à conta.',
+    description: 'Por segurança, esta ação precisa de confirmação.',
     action: 'Confirmar',
     passkey: 'Usar passkey',
   },
@@ -897,6 +897,10 @@ export const ptBr = {
     secrets:
       'Não entram as credenciais de envio, o token do Cloudflare nem a verificação em duas etapas, que precisam ser refeitos depois de restaurar.',
     start: 'Fazer backup agora',
+    download: 'Baixar',
+    downloadOne: (date: string) => `Baixar a cópia de ${date}`,
+    downloadHint:
+      'O arquivo baixado tem as mensagens de todas as caixas, sem senha. Guarde-o em um lugar seguro. Para usá-lo, rode "pnpm andoriko restore".',
     listHeading: 'Cópias',
     emptyHeading: 'Nenhuma cópia ainda',
     emptyDescription: 'A primeira começa sozinha em até 15 minutos.',
@@ -1050,6 +1054,8 @@ export const ptBr = {
     },
     personDeleted: (name: string) => `A conta de ${name} foi apagada no fim do prazo`,
     backupRequested: 'Pediu um backup',
+    backupDownloaded: (date: string) => `Baixou o backup de ${date}`,
+    backupRestored: (date: string) => `A instalação foi restaurada do backup de ${date}`,
     backupFailed: {
       interrupted: 'O backup parou no meio',
       damaged: 'O backup não passou na conferência',

@@ -20,6 +20,13 @@ Uso: pnpm andoriko domain enable example.com
 
 Ativa o envio de e-mail em um domínio. Mostra os registros DNS antes de criar.
 
+  --name            O mesmo nome usado na instalação.
+
+Uso: pnpm andoriko restore andoriko-2026-12-25.tar
+
+Leva um backup baixado para uma instalação nova, antes de criar a primeira conta.
+
+  --domain          Endereço da instalação. Padrão: o da última feita neste computador.
   --name            O mesmo nome usado na instalação.`,
   usage: (detail: string) => `Opção inválida: ${detail}`,
   needsTerminal: 'Rode em um terminal: a instalação faz perguntas antes de alterar sua conta.',
@@ -84,6 +91,31 @@ Ativa o envio de e-mail em um domínio. Mostra os registros DNS antes de criar.
   deliveryEvents: 'Avisos de entrega',
   sendingReady: (domain: string) =>
     `Pronto: ${domain} envia pelo Andoriko. Um domínio novo pode levar alguns minutos.`,
+  restore: {
+    plan: (date: Date, messages: number, files: number) =>
+      `Backup de ${date.toLocaleString('pt-BR')}: ${messages.toLocaleString('pt-BR')} mensagens e ${files.toLocaleString('pt-BR')} arquivos.`,
+    missing:
+      'Não fazem parte do backup: a verificação em duas etapas, as credenciais de envio e o token do Cloudflare. As mensagens agendadas voltam como não enviadas.',
+    checking: 'Conferindo o arquivo',
+    askCode: 'Código de configuração desta instalação: ',
+    sendingData: 'Gravando mensagens, caixas e pessoas',
+    sendingFiles: (total: number) => `Enviando ${total.toLocaleString('pt-BR')} arquivos`,
+    done: (messages: number) =>
+      `Restaurado: ${messages.toLocaleString('pt-BR')} mensagens. Entre com o e-mail e a senha de antes. As passkeys só funcionam se o endereço for o mesmo.`,
+    discarded: (total: number) =>
+      `${total.toLocaleString('pt-BR')} mensagens foram descartadas, porque a caixa delas foi apagada durante o backup.`,
+    damaged: (detail: string) =>
+      `O arquivo não é um backup completo, ou foi alterado (${detail}). Baixe-o de novo. Nada foi gravado.`,
+    invalidCode: 'Código de configuração inválido. Nada foi gravado.',
+    tooManyAttempts: 'Muitas tentativas. Espere 15 minutos.',
+    incompatible:
+      'O backup é de outra versão do Andoriko. Instale a versão em que ele foi feito, restaure e só depois atualize. Nada foi gravado.',
+    notEmpty:
+      'Esta instalação já tem contas, caixas ou mensagens. Restaure em uma nova, antes de criar a primeira conta. Nada foi gravado.',
+    noAnswer: 'sem resposta da instalação',
+    stopped: (code: string) =>
+      `A restauração parou (${code}). Rode o mesmo comando para continuar: o que já foi não se repete.`,
+  },
   failed: (detail: string) => `O Cloudflare recusou a operação:\n${detail}`,
 };
 
@@ -111,6 +143,13 @@ Usage: pnpm andoriko domain enable example.com
 
 Turns on sending email for a domain. Shows the DNS records before creating them.
 
+  --name            The same name used in the installation.
+
+Usage: pnpm andoriko restore andoriko-2026-12-25.tar
+
+Brings a downloaded backup into a new installation, before the first account is created.
+
+  --domain          Address of the installation. Default: the last one made on this computer.
   --name            The same name used in the installation.`,
   usage: (detail) => `Invalid option: ${detail}`,
   needsTerminal: 'Run this in a terminal: it asks questions before changing your account.',
@@ -175,6 +214,31 @@ Turns on sending email for a domain. Shows the DNS records before creating them.
   deliveryEvents: 'Delivery notices',
   sendingReady: (domain) =>
     `Ready: ${domain} sends through Andoriko. A new domain can take a few minutes.`,
+  restore: {
+    plan: (date, messages, files) =>
+      `Backup from ${date.toLocaleString('en')}: ${messages.toLocaleString('en')} messages and ${files.toLocaleString('en')} files.`,
+    missing:
+      'Not part of the backup: two-step verification, sending credentials and the Cloudflare token. Scheduled messages come back as not sent.',
+    checking: 'Checking the file',
+    askCode: 'Setup code of this installation: ',
+    sendingData: 'Writing messages, mailboxes and people',
+    sendingFiles: (total) => `Sending ${total.toLocaleString('en')} files`,
+    done: (messages) =>
+      `Restored: ${messages.toLocaleString('en')} messages. Sign in with the same email and password as before. Passkeys only work if the address is the same.`,
+    discarded: (total) =>
+      `${total.toLocaleString('en')} messages were discarded, because their mailbox was deleted during the backup.`,
+    damaged: (detail) =>
+      `The file is not a complete backup, or was changed (${detail}). Download it again. Nothing was written.`,
+    invalidCode: 'Invalid setup code. Nothing was written.',
+    tooManyAttempts: 'Too many attempts. Wait 15 minutes.',
+    incompatible:
+      'The backup is from another version of Andoriko. Install the version it was made with, restore, and only then update. Nothing was written.',
+    notEmpty:
+      'This installation already has accounts, mailboxes or messages. Restore into a new one, before creating the first account. Nothing was written.',
+    noAnswer: 'no answer from the installation',
+    stopped: (code) =>
+      `The restore stopped (${code}). Run the same command to continue: what is done is not repeated.`,
+  },
   failed: (detail) => `Cloudflare refused the operation:\n${detail}`,
 };
 

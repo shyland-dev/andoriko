@@ -25,12 +25,21 @@ describe('readCommand', () => {
     ).toMatchObject({ options: { ...options, mailbox: 'Vendas' } });
   });
 
+  it('lê a restauração', () => {
+    expect(readCommand(['restore', 'copia.tar', '--domain', 'Mail.Example.com'])).toEqual({
+      name: 'restore',
+      options: { file: 'copia.tar', domain: 'mail.example.com', name: 'andoriko' },
+    });
+  });
+
   it.each([[[]], [['help']], [['--help']], [['install', '-h']]])('%j mostra a ajuda', (args) => {
     expect(readCommand(args)).toEqual({ name: 'help' });
   });
 
   it.each([
     [['remover']],
+    [['restore']],
+    [['restore', 'a.tar', 'b.tar']],
     [['install', 'mail.example.com']],
     [['install', '--domain', 'https://mail.example.com']],
     [['install', '--domain', 'localhost']],

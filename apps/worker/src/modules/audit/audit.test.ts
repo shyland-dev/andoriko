@@ -72,6 +72,8 @@ it.each([
   ['PUT', `/api/managed-mailboxes/${newId()}/members/${newId()}`, undefined],
   ['DELETE', `/api/managed-mailboxes/${newId()}/members/${newId()}`, undefined],
   ['POST', '/api/backups', undefined],
+  ['GET', `/api/backups/${newId()}/download`, undefined],
+  ['POST', `/api/backups/${newId()}/download`, undefined],
 ])('%s %s recusa um membro', async (method, path, body) => {
   expect((await call(method, path, { body })).status).toBe(401);
   expect((await call(method, path, { cookie: other, body })).status).toBe(403);

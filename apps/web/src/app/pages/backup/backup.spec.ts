@@ -1,6 +1,6 @@
 import type { Backup, BackupId } from '@andoriko/contracts';
 
-import { openApp, SIGNED_IN, USER } from '../../../testing/open-app';
+import { openApp, USER } from '../../../testing/open-app';
 
 const URL = '/api/backups';
 const BACKUP: Backup = {
@@ -17,8 +17,8 @@ const BACKUP: Backup = {
   bytes: 2048,
 };
 
-async function open(backups: Backup[]) {
-  const app = await openApp('/settings/appearance', SIGNED_IN);
+async function open(backups: Backup[], user = USER) {
+  const app = await openApp('/settings/appearance', { status: 'signed_in', user });
   void app.router.navigateByUrl('/settings/backup');
   const answer = async (list: Backup[]) => {
     await vi.waitFor(() => {
@@ -57,6 +57,30 @@ describe('BackupPage', () => {
     await app.answer([BACKUP]);
     expect(app.element.textContent).toContain('Pronta e conferida');
     expect(button?.disabled).toBe(false);
+  });
+
+  it('o dono baixa as que estão prontas, depois de conferir a identidade', async () => {
+    const failed = { ...BACKUP, status: 'failed', id: BACKUP.id.replace(/1$/, '2') as BackupId };
+    const app = await open([failed as Backup, BACKUP]);
+    const buttons = app.element.querySelectorAll<HTMLButtonElement>('app-backup shy-list button');
+    expect(buttons).toHaveLength(1);
+    const links: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      links.push(this.pathname);
+    });
+    buttons[0]?.click();
+    const url = `${URL}/${BACKUP.id}/download`;
+    app.http.expectOne({ method: 'POST', url }).flush(null);
+    await app.settle();
+    expect(links).toEqual([url]);
+  });
+
+  it('um admin vê as cópias, mas não baixa', async () => {
+    const app = await open([BACKUP], { ...USER, role: 'admin' });
+    expect(app.element.textContent).toContain('Pronta e conferida');
+    expect(app.element.querySelector('app-backup shy-list button')).toBeNull();
   });
 
   it('não abre para um membro', async () => {

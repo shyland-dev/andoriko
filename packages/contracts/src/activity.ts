@@ -74,6 +74,11 @@ export const activityEventSchema = z.discriminatedUnion('kind', [
     isOn: z.boolean(),
   }),
   z.strictObject({ kind: z.literal('backup_requested') }),
+  /** `startedAt`: de quando é a cópia. */
+  z.strictObject({
+    kind: z.enum(['backup_downloaded', 'backup_restored']),
+    startedAt: z.int(),
+  }),
   z.strictObject({ kind: z.literal('backup_failed'), failure: backupFailureSchema }),
 ]);
 export type ActivityEvent = z.infer<typeof activityEventSchema>;

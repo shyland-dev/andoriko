@@ -7,8 +7,11 @@ import { PROVIDER_NAMES } from '../sending/provider-names';
 export function describeActivity(
   event: ActivityEvent,
   { activities, domains, people }: Messages,
+  locale: string,
 ): { icon: string; text: string } {
   const today = ({ from }: { from: MailRoute }) => describeRoute(from, domains.routes);
+  const day = (time: number) =>
+    new Date(time).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
   switch (event.kind) {
     case 'sending_provider_changed': {
       const provider = PROVIDER_NAMES[event.provider];
@@ -31,6 +34,10 @@ export function describeActivity(
       return { icon: 'arrow-clockwise', text: activities.deliveryRetried(event.recipient) };
     case 'backup_requested':
       return { icon: 'database-check', text: activities.backupRequested };
+    case 'backup_downloaded':
+      return { icon: 'download', text: activities.backupDownloaded(day(event.startedAt)) };
+    case 'backup_restored':
+      return { icon: 'database-check', text: activities.backupRestored(day(event.startedAt)) };
     case 'backup_failed':
       return { icon: 'exclamation-triangle', text: activities.backupFailed[event.failure] };
     case 'person_invited':
