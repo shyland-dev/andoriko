@@ -1,5 +1,9 @@
 const ptBr = {
-  help: `Uso: pnpm andoriko install --domain mail.example.com
+  help: `Uso: pnpm andoriko demo
+
+Abre o Andoriko neste computador, com mensagens fictícias e sem conta no Cloudflare.
+
+Uso: pnpm andoriko install --domain mail.example.com
 
 Cria ou atualiza o Andoriko na sua conta do Cloudflare. Pode ser repetido: o que já existe é
 reaproveitado, e nada é apagado.
@@ -116,13 +120,33 @@ Leva um backup baixado para uma instalação nova, antes de criar a primeira con
     stopped: (code: string) =>
       `A restauração parou (${code}). Rode o mesmo comando para continuar: o que já foi não se repete.`,
   },
+  demo: {
+    buildFailed: 'A interface não foi montada. Corrija o erro acima e rode de novo.',
+    starting: 'Preparando a demonstração',
+    mailboxes: { personal: 'Pessoal', shop: 'Ateliê' },
+    ready: (url: string, email: string, password: string) => `
+Pronto. Abra no navegador deste computador:
+
+  Endereço:  ${url}
+  E-mail:    ${email}
+  Senha:     ${password}
+
+As pessoas e as mensagens são inventadas, e nenhum e-mail sai daqui.
+Para encerrar e apagar tudo, aperte Ctrl+C.`,
+    ended: 'Demonstração encerrada. Os dados dela foram apagados.',
+    failed: (detail: string) => `A demonstração não abriu:\n${detail}`,
+  },
   failed: (detail: string) => `O Cloudflare recusou a operação:\n${detail}`,
 };
 
 export type Messages = typeof ptBr;
 
 const en: Messages = {
-  help: `Usage: pnpm andoriko install --domain mail.example.com
+  help: `Usage: pnpm andoriko demo
+
+Opens Andoriko on this computer, with made-up messages and no Cloudflare account.
+
+Usage: pnpm andoriko install --domain mail.example.com
 
 Creates or updates Andoriko on your Cloudflare account. Safe to repeat: whatever already exists is
 reused, and nothing is deleted.
@@ -238,6 +262,22 @@ Brings a downloaded backup into a new installation, before the first account is 
     noAnswer: 'no answer from the installation',
     stopped: (code) =>
       `The restore stopped (${code}). Run the same command to continue: what is done is not repeated.`,
+  },
+  demo: {
+    buildFailed: 'The interface was not built. Fix the error above and run again.',
+    starting: 'Preparing the demo',
+    mailboxes: { personal: 'Personal', shop: 'Studio' },
+    ready: (url, email, password) => `
+Ready. Open it in the browser of this computer:
+
+  Address:   ${url}
+  Email:     ${email}
+  Password:  ${password}
+
+People and messages are made up, and no email leaves this computer.
+To stop and delete everything, press Ctrl+C.`,
+    ended: 'Demo stopped. Its data was deleted.',
+    failed: (detail) => `The demo did not open:\n${detail}`,
   },
   failed: (detail) => `Cloudflare refused the operation:\n${detail}`,
 };

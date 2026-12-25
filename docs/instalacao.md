@@ -2,6 +2,19 @@
 
 > Em desenvolvimento: já recebe, mostra e organiza e-mail, mas ainda não envia. Use só para testar.
 
+## Experimentar antes
+
+Com Git, Node 26.1 ou mais novo e pnpm 12, dá para abrir o Andoriko no próprio computador, sem conta no Cloudflare:
+
+```bash
+git clone https://github.com/shyland-dev/andoriko.git
+cd andoriko
+pnpm install
+pnpm andoriko demo
+```
+
+O comando mostra o endereço, o e-mail e a senha para entrar. As pessoas e as mensagens são inventadas, só este computador abre a página, e nenhum e-mail sai dele. O Ctrl+C encerra e apaga tudo.
+
 ## Antes de começar
 
 - Uma conta no Cloudflare com o plano **Workers Paid** e o **R2 ativado** (os dois pedem um cartão).

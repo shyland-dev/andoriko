@@ -6,6 +6,8 @@ import { createInterface } from 'node:readline/promises';
 
 import { addAddress } from './add-address.ts';
 import { CloudflareError } from './cloudflare.ts';
+import { findPort, startDemo } from './demo-worker.ts';
+import { runDemo } from './demo.ts';
 import { readDmarc } from './dmarc.ts';
 import { enableDomain } from './enable-sending.ts';
 import { waitUntilHealthy } from './health.ts';
@@ -20,7 +22,8 @@ const WORKER = path.join(ROOT, 'apps/worker');
 /** Ao lado do original, para os caminhos relativos valerem. Está no .gitignore. */
 const INSTALLED_CONFIG = path.join(WORKER, 'wrangler.install.json');
 
-const messages = messagesFor(Intl.DateTimeFormat().resolvedOptions().locale);
+const { locale } = Intl.DateTimeFormat().resolvedOptions();
+const messages = messagesFor(locale);
 
 const environment: Environment = {
   messages,
@@ -82,6 +85,14 @@ try {
   const command = readCommand(process.argv.slice(2));
   if (command.name === 'help') {
     console.log(messages.help);
+  } else if (command.name === 'demo') {
+    await runDemo({
+      ...environment,
+      locale: locale.startsWith('pt') ? 'pt-BR' : 'en',
+      fetch,
+      findPort,
+      start: (port, variables) => startDemo(WORKER, messages, port, variables),
+    });
   } else if (process.stdin.isTTY && process.stdout.isTTY) {
     if (command.name === 'install') await install(environment, command.options);
     else if (command.name === 'restore') {
