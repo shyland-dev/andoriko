@@ -37,4 +37,5 @@
 - **Gate da F5 aprovado** em 2026-12-25: um backup baixado foi restaurado em uma segunda instalação da conta real, vazia, em 17 segundos. As 24 mensagens e os 40 arquivos ficaram idênticos, a busca achou o mesmo, e o dono entrou com a senha de antes. A segunda instalação foi removida depois.
 - **Biblioteca de interface na 1.10.0:** todos os textos dela podem ser trocados. Os avisos do campo de arquivos e o botão de fechar os avisos seguem o idioma.
 - **F5.5 criada:** os recursos extras do levantamento e as fotos de perfil ficam para depois da v0.1 ([plano](fases/F5.5-conforto.md)).
-- **Próximo passo:** o PR 1 da [v0.1](fases/v0.1.md), a versão na tela e o aviso de versão nova.
+- **v0.1, PR 1 pronto.** Em **Visão geral**, dono e admin veem a versão instalada e o aviso de uma nova, com o que mudou e os comandos. A última versão é a do `package.json` da branch `prod`: enquanto nada for publicado, a tela diz que não deu para conferir. Conferido no Chromium com o Worker local.
+- **Próximo passo:** o PR 2 da [v0.1](fases/v0.1.md), a demonstração no próprio computador.

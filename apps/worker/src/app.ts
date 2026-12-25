@@ -31,6 +31,7 @@ import { overviewRoutes } from './modules/overview/overview.routes';
 import { peopleRoutes } from './modules/people/people.routes';
 import { pushRoutes } from './modules/push/push.routes';
 import { sharedFileRoutes } from './modules/shared-files/shared-files.routes';
+import { versionRoutes } from './modules/version/version.routes';
 
 export interface AppEnv {
   Bindings: Env;
@@ -77,6 +78,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/session/passkey', passkeySessionRoutes);
   app.route('/api/setup', setupRoutes);
   app.route('/api/threads', threadRoutes);
+  app.route('/api/version', versionRoutes);
 
   app.notFound(handleNotFound);
   app.onError(handleError);

@@ -20,6 +20,7 @@ import { describeMoment } from '../../mail/describe-date';
 import { formatSize } from '../../mail/format-size';
 import { DailyChart } from './daily-chart';
 import { OverviewApi } from './overview-api';
+import { VersionSection } from './version-section';
 
 const OUTCOMES = ['delivered', 'delayed', 'bounced', 'complained', 'unknown'] as const;
 
@@ -37,6 +38,7 @@ const OUTCOMES = ['delivered', 'delayed', 'bounced', 'complained', 'unknown'] as
     RouterLink,
     SettingsSection,
     SkeletonComponent,
+    VersionSection,
   ],
   templateUrl: './overview.html',
   styleUrl: './overview.scss',

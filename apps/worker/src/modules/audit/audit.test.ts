@@ -21,6 +21,7 @@ const ADMIN_ROUTES = [
   { method: 'GET', path: '/api/managed-mailboxes', minimum: 'admin' },
   { method: 'POST', path: '/api/managed-mailboxes', minimum: 'admin', body: { name: 'Nova' } },
   { method: 'GET', path: '/api/overview', minimum: 'admin' },
+  { method: 'GET', path: '/api/version', minimum: 'admin' },
   { method: 'GET', path: '/api/people', minimum: 'admin' },
   { method: 'POST', path: '/api/people/invites', minimum: 'admin', body: MEMBER },
   { method: 'GET', path: '/api/sending-domains', minimum: 'owner' },

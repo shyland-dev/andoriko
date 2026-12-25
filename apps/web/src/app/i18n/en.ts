@@ -885,6 +885,15 @@ export const en: Messages = {
       month: (sent: string, included: string) =>
         `Sent by Andoriko this month: ${sent}. The paid plan includes ${included} emails per month, across every system of the account.`,
     },
+    version: {
+      title: 'Version',
+      installed: (version: string) => `Andoriko ${version}.`,
+      upToDate: 'This is the latest one.',
+      unknown: 'Could not check for a new version right now.',
+      available: (version: string) => `Version ${version} is available.`,
+      notes: 'See what changed',
+      howTo: 'Nothing changes by itself. To update, run in the folder you installed from:',
+    },
   },
   backup: {
     title: 'Backup',

@@ -1,4 +1,4 @@
-import type { Overview } from '@andoriko/contracts';
+import type { Overview, VersionInfo } from '@andoriko/contracts';
 
 import { openApp, SIGNED_IN } from '../../../testing/open-app';
 
@@ -19,7 +19,9 @@ const OVERVIEW: Overview = {
   sentThisMonth: 12,
 };
 
-async function open(changes: Partial<Overview> = {}) {
+const VERSION: VersionInfo = { installed: '0.1.0', latest: '0.1.0', isOutdated: false };
+
+async function open(changes: Partial<Overview> = {}, version: VersionInfo | 'error' = VERSION) {
   const app = await openApp('/settings/appearance', SIGNED_IN);
   void app.router.navigateByUrl('/settings/overview');
   const answer = async (overview: Overview) => {
@@ -28,6 +30,11 @@ async function open(changes: Partial<Overview> = {}) {
     });
     await app.settle();
   };
+  await vi.waitFor(() => {
+    const request = app.http.expectOne('/api/version');
+    if (version === 'error') request.flush('', { status: 500, statusText: 'Erro' });
+    else request.flush(version);
+  });
   await answer({ ...OVERVIEW, ...changes });
   return { ...app, answer };
 }
@@ -85,5 +92,28 @@ describe('OverviewPage', () => {
       .flush(null, { status: 204, statusText: 'No Content' });
     await app.answer(OVERVIEW);
     expect(app.element.querySelector('app-overview shy-list')).toBeNull();
+  });
+
+  it('mostra a versão nova, com o que mudou e como atualizar', async () => {
+    const { element } = await open({}, { installed: '0.1.0', latest: '0.2.0', isOutdated: true });
+    const section = element.querySelector('app-version-section');
+    expect(section?.textContent).toContain('A versão 0.2.0 está disponível.');
+    expect(section?.textContent).toContain('pnpm andoriko install');
+    expect(section?.querySelector('a')?.getAttribute('href')).toBe(
+      'https://github.com/shyland-dev/andoriko/releases/tag/v0.2.0',
+    );
+  });
+
+  it('sem versão nova, ou sem saber, não avisa nem mostra comandos', async () => {
+    const { element } = await open();
+    const section = element.querySelector('app-version-section');
+    expect(section?.textContent).toContain('É a mais nova.');
+    expect(section?.querySelector('shy-alert, pre')).toBeNull();
+  });
+
+  it('a falha da versão não atrapalha o resto', async () => {
+    const { element } = await open({}, 'error');
+    expect(element.querySelector('app-version-section')?.textContent).toContain('Não deu para');
+    expect(element.textContent).toContain('1.234');
   });
 });
