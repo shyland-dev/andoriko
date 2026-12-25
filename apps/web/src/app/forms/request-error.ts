@@ -58,6 +58,12 @@ export function describeRequestError(error: RequestError, messages: Messages): s
       return messages.requestErrors.providerUnreachable;
     case 'email_taken':
       return messages.requestErrors.emailTaken;
+    case 'address_taken':
+      return messages.requestErrors.addressTaken;
+    case 'domain_unknown':
+      return messages.requestErrors.domainUnknown;
+    case 'mailbox_has_scheduled':
+      return messages.requestErrors.mailboxHasScheduled;
     case 'account_disabled':
       return messages.requestErrors.accountDisabled;
     case 'person_changed':

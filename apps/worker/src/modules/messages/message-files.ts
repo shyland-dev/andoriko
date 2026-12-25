@@ -20,11 +20,16 @@ export async function storeFiles(
   }
 }
 
+export async function listMessageFiles(bucket: R2Bucket, id: MessageId): Promise<string[]> {
+  const { objects } = await bucket.list({ prefix: prefixOf(id) });
+  return objects.map(({ key }) => key);
+}
+
 /** Só chamar com a mensagem fora do banco: um arquivo que sobra não aparece para ninguém. */
 export async function removeMessageFiles(bucket: R2Bucket, id: MessageId): Promise<void> {
   try {
-    const { objects } = await bucket.list({ prefix: prefixOf(id) });
-    if (objects.length > 0) await bucket.delete(objects.map(({ key }) => key));
+    const keys = await listMessageFiles(bucket, id);
+    if (keys.length > 0) await bucket.delete(keys);
   } catch (error) {
     console.error('Falha ao apagar os arquivos de uma mensagem', toLoggableError(error));
   }

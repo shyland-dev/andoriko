@@ -110,6 +110,12 @@ export class App {
       { path: 'sending', label: messages.sendingDomains.title, icon: 'send', minimum: 'owner' },
       { path: 'appearance', label: appearance.title, icon: 'palette' },
       { path: 'security', label: security.title, icon: 'shield-lock' },
+      {
+        path: 'mailboxes',
+        label: messages.managedMailboxes.title,
+        icon: 'mailbox',
+        minimum: 'admin',
+      },
       { path: 'people', label: messages.people.title, icon: 'people', minimum: 'admin' },
       {
         path: 'activities',

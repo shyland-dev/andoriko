@@ -33,5 +33,24 @@ export function describeActivity(
       };
     case 'person_deleted':
       return { icon: 'trash', text: activities.personDeleted(event.name) };
+    case 'mailbox_created':
+      return { icon: 'mailbox', text: activities.mailboxCreated(event.mailbox) };
+    case 'mailbox_renamed':
+      return { icon: 'mailbox', text: activities.mailboxRenamed(event.mailbox, event.name) };
+    case 'mailbox_status_changed':
+      return {
+        icon: event.status === 'active' ? 'mailbox' : 'trash',
+        text: activities.mailboxStatusChanged[event.status](event.mailbox),
+      };
+    case 'mailbox_deleted':
+      return { icon: 'trash', text: activities.mailboxDeleted(event.mailbox) };
+    case 'address_added':
+      return { icon: 'envelope', text: activities.addressAdded(event.address, event.mailbox) };
+    case 'address_removed':
+      return { icon: 'envelope', text: activities.addressRemoved(event.address, event.mailbox) };
+    case 'member_added':
+      return { icon: 'person-check', text: activities.memberAdded(event.name, event.mailbox) };
+    case 'member_removed':
+      return { icon: 'person-x', text: activities.memberRemoved(event.name, event.mailbox) };
   }
 }

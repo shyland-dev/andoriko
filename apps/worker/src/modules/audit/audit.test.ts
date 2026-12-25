@@ -17,6 +17,8 @@ const PROVIDER = '/api/sending-domains/example.com';
 /** Toda rota de administração, com o menor papel que a alcança. Rota nova entra aqui. */
 const ADMIN_ROUTES = [
   { method: 'GET', path: '/api/activities', minimum: 'admin' },
+  { method: 'GET', path: '/api/managed-mailboxes', minimum: 'admin' },
+  { method: 'POST', path: '/api/managed-mailboxes', minimum: 'admin', body: { name: 'Nova' } },
   { method: 'GET', path: '/api/people', minimum: 'admin' },
   { method: 'POST', path: '/api/people/invites', minimum: 'admin', body: MEMBER },
   { method: 'GET', path: '/api/sending-domains', minimum: 'owner' },
@@ -49,11 +51,17 @@ beforeEach(async () => {
   await run("INSERT INTO addresses (address, mailbox_id) VALUES ('ana@example.com', ?)", mailbox);
 });
 
-/** Dependem de quem é a pessoa: `people.test.ts` confere o resto. */
+/** Dependem do que já existe: os testes de cada módulo conferem o resto. */
 it.each([
   ['PUT', `/api/people/${newId()}/role`, { role: 'admin' }],
   ['PUT', `/api/people/${newId()}/status`, { status: 'disabled' }],
   ['DELETE', `/api/people/invites/${newId()}`, undefined],
+  ['PUT', `/api/managed-mailboxes/${newId()}/name`, { name: 'x' }],
+  ['PUT', `/api/managed-mailboxes/${newId()}/status`, { status: 'deleting' }],
+  ['POST', `/api/managed-mailboxes/${newId()}/addresses`, { address: 'a@example.com' }],
+  ['DELETE', `/api/managed-mailboxes/${newId()}/addresses/a@example.com`, undefined],
+  ['PUT', `/api/managed-mailboxes/${newId()}/members/${newId()}`, undefined],
+  ['DELETE', `/api/managed-mailboxes/${newId()}/members/${newId()}`, undefined],
 ])('%s %s recusa um membro', async (method, path, body) => {
   expect((await call(method, path, { body })).status).toBe(401);
   expect((await call(method, path, { cookie: other, body })).status).toBe(403);

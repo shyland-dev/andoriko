@@ -50,6 +50,8 @@ pnpm andoriko address add contato@example.com --mailbox "Contato"
 
 O comando mostra o que vai criar e pede confirmação. As outras regras e o catch-all do domínio não mudam. Se o endereço já tiver uma regra, ele para sem alterar nada.
 
+Caixas, endereços e quem acessa também se mudam em **Gerenciar caixas**. Um endereço incluído pela tela só recebe depois que o comando acima criar a regra dele no Cloudflare.
+
 ## Ativar o envio em um domínio
 
 O domínio precisa estar no Cloudflare com o Email Routing ativo, e o envio para qualquer destinatário exige o plano pago do Workers.

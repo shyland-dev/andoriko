@@ -64,7 +64,8 @@ export const en: Messages = {
     label: 'Mailboxes',
     all: 'All mailboxes',
     noneHeading: 'No mailboxes here yet',
-    noneDescription: 'Create the first one from the command line with "pnpm andoriko address add".',
+    noneDescription:
+      'Whoever manages Andoriko creates mailboxes and gives access in "Manage mailboxes".',
     unread: (total) => `${total.toLocaleString('en')} unread`,
     problems: (total) => `${total.toLocaleString('en')} with a problem`,
   },
@@ -563,6 +564,10 @@ export const en: Messages = {
     providerUnreachable:
       'The provider did not respond as expected. Check the server and the port. Nothing was saved.',
     emailTaken: 'This email is already used by another account.',
+    addressTaken: 'This address already belongs to a mailbox.',
+    domainUnknown: 'Only the owner can use a domain the installation does not have yet.',
+    mailboxHasScheduled:
+      'This mailbox has messages that have not gone out yet. Whoever scheduled them must cancel, or wait until they are sent.',
     accountDisabled: 'This account is disabled. Talk to whoever manages Andoriko.',
     personChanged: 'This account changed while you were deciding. Check the list and try again.',
     roleRequired: 'Your role does not allow this action.',
@@ -599,6 +604,57 @@ export const en: Messages = {
     },
     save: 'Save',
     saved: 'Provider saved.',
+  },
+  managedMailboxes: {
+    title: 'Manage mailboxes',
+    description:
+      'Every mailbox of the installation. Managing a mailbox does not show its messages: only people with access read them.',
+    emptyHeading: 'No mailbox yet',
+    emptyDescription: 'Create the first one below.',
+    nobody: 'Nobody has access',
+    noAddress: 'No address',
+    create: 'Create mailbox',
+    createDescription: 'After creating it, add the addresses and who will have access.',
+    createAction: 'Create and continue',
+    name: 'Mailbox name',
+    rename: 'Rename',
+    addresses: 'Addresses',
+    addressesDescription:
+      'An address only receives when its domain forwards to Andoriko. To create the forwarding, run "pnpm andoriko address add" with the same address.',
+    newAddress: 'New address',
+    addressInvalid: 'Enter a full address, without the + sign',
+    addAddress: 'Add address',
+    removeAddress: {
+      label: (address: string) => `Remove ${address}`,
+      title: (address: string) => `Remove ${address}?`,
+      warning:
+        'New messages to it will be refused, and the sender gets a notice. The ones already received stay in the mailbox.',
+      action: 'Remove',
+    },
+    access: 'Who has access',
+    accessDescription:
+      'Reads, organizes and sends from this mailbox. Every change goes to Activity.',
+    hasAccess: 'Has access',
+    include: 'Add',
+    includeOne: (name: string) => `Add ${name}`,
+    exclude: 'Remove access',
+    excludeOne: (name: string) => `Remove access from ${name}`,
+    includeSelf: {
+      title: 'Add yourself to this mailbox?',
+      warning: 'You will be able to read all of its messages. This is recorded in Activity.',
+    },
+    close: {
+      heading: 'Delete the mailbox',
+      title: (name: string) => `Delete ${name}?`,
+      warning:
+        'The mailbox disappears for everyone right away and starts refusing email. In 30 days its messages and files are erased; until then you can bring it back.',
+      action: 'Delete mailbox',
+    },
+    closed:
+      'Nobody can open this mailbox, and it refuses email. At the end of the period its messages and files are erased for good.',
+    reopen: 'Bring back',
+    missingHeading: 'Mailbox not found',
+    missingDescription: 'It may have been erased at the end of the period.',
   },
   people: {
     title: 'People',
@@ -670,6 +726,21 @@ export const en: Messages = {
       deleting: (name: string) => `Marked ${name} for deletion`,
     },
     personDeleted: (name: string) => `The account of ${name} was erased at the end of the period`,
+    mailboxCreated: (mailbox: string) => `Created the mailbox ${mailbox}`,
+    mailboxRenamed: (mailbox: string, name: string) => `Renamed the mailbox ${mailbox} to ${name}`,
+    mailboxStatusChanged: {
+      active: (mailbox: string) => `Brought back the mailbox ${mailbox}`,
+      deleting: (mailbox: string) => `Marked the mailbox ${mailbox} for deletion`,
+    },
+    mailboxDeleted: (mailbox: string) =>
+      `The mailbox ${mailbox} was erased at the end of the period`,
+    addressAdded: (address: string, mailbox: string) =>
+      `Added ${address} to the mailbox ${mailbox}`,
+    addressRemoved: (address: string, mailbox: string) =>
+      `Removed ${address} from the mailbox ${mailbox}`,
+    memberAdded: (name: string, mailbox: string) => `Gave ${name} access to the mailbox ${mailbox}`,
+    memberRemoved: (name: string, mailbox: string) =>
+      `Removed access to the mailbox ${mailbox} from ${name}`,
   },
   signatures: {
     title: 'Signatures',

@@ -176,6 +176,8 @@ export const mailboxes = sqliteTable('mailboxes', {
   id: text('id').$type<MailboxId>().primaryKey(),
   name: text('name').notNull(),
   createdAt: integer('created_at').notNull(),
+  /** Com data, a caixa está fechada: ninguém a abre, ela recusa e-mail, e o cron a apaga no dia. */
+  deletesAt: integer('deletes_at'),
 });
 
 /** Quem acessa cada caixa. Toda leitura de mensagem depende desta tabela. */

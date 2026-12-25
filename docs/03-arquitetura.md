@@ -255,6 +255,8 @@ Fontes: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [
 - **Confirmação de identidade:** mudar o acesso à conta (e-mail, senha, passkey, TOTP, códigos e chave) exige ter provado quem é nos últimos 15 minutos. Passado o prazo, a interface pede senha, com TOTP se ativo, ou passkey, e repete a ação. Vale só para a sessão que confirmou.
 - **Papéis:** membro, admin e dono, lidos do banco a cada pedido. Administrar não dá acesso a mensagem ([ADR 0009](adr/0009-papeis.md)).
 - **Pessoas:** `/api/people` lista, muda papel e situação e cria convites, para dono e admin. `/api/invitation` abre e aceita um convite, sem conta. Uma conta desativada não entra por senha, passkey nem chave de recuperação.
+- **Caixas:** `/api/managed-mailboxes` cria, renomeia, fecha e reabre caixas e muda endereços e quem acessa, para dono e admin, sem mostrar mensagem. Só o dono usa um domínio que a instalação ainda não tem.
+- **Exclusão de caixa:** com `deletes_at`, a caixa some para todos na hora e recusa e-mail. O que já tinha sido aceito ainda é guardado nela. Depois de 30 dias, o cron apaga os arquivos e as mensagens, 200 por vez, e por fim a caixa. Uma caixa com mensagem agendada ou saindo não pode ser excluída.
 - **Registro de atividades:** cada ação de administração grava quem, o quê e quando no mesmo lote da mudança. `GET /api/activities` lê, para dono e admin, e nenhuma rota altera ou apaga.
 - **Autorização:** toda leitura ou escrita de mensagem passa por uma única função de acesso, com teste negativo para cada rota.
 - **Links de redefinição:** montados com a URL configurada, nunca com o cabeçalho `Host`.

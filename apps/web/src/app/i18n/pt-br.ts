@@ -62,7 +62,7 @@ export const ptBr = {
     label: 'Caixas',
     all: 'Todas as caixas',
     noneHeading: 'Nenhuma caixa por aqui ainda',
-    noneDescription: 'Crie a primeira pela linha de comando, com "pnpm andoriko address add".',
+    noneDescription: 'Quem administra cria as caixas e dá acesso em "Gerenciar caixas".',
     unread: (total: number) =>
       total === 1 ? '1 não lida' : `${total.toLocaleString('pt-BR')} não lidas`,
     problems: (total: number) =>
@@ -577,6 +577,10 @@ export const ptBr = {
     providerUnreachable:
       'O provedor não respondeu como esperado. Confira o servidor e a porta. Nada foi salvo.',
     emailTaken: 'Este e-mail já é usado por outra conta.',
+    addressTaken: 'Este endereço já é de uma caixa.',
+    domainUnknown: 'Só o dono pode usar um domínio que a instalação ainda não tem.',
+    mailboxHasScheduled:
+      'Há mensagens desta caixa que ainda vão sair. Quem as agendou precisa cancelar, ou espere elas saírem.',
     accountDisabled: 'Esta conta está desativada. Fale com quem administra o Andoriko.',
     personChanged: 'Esta conta mudou enquanto você decidia. Confira a lista e tente de novo.',
     roleRequired: 'Seu papel não permite esta ação.',
@@ -614,6 +618,56 @@ export const ptBr = {
     },
     save: 'Salvar',
     saved: 'Provedor salvo.',
+  },
+  managedMailboxes: {
+    title: 'Gerenciar caixas',
+    description:
+      'Todas as caixas da instalação. Administrar uma caixa não mostra as mensagens: só quem tem acesso a ela lê.',
+    emptyHeading: 'Nenhuma caixa ainda',
+    emptyDescription: 'Crie a primeira abaixo.',
+    nobody: 'Ninguém acessa',
+    noAddress: 'Sem endereço',
+    create: 'Criar caixa',
+    createDescription: 'Depois de criar, inclua os endereços e quem vai acessar.',
+    createAction: 'Criar e continuar',
+    name: 'Nome da caixa',
+    rename: 'Renomear',
+    addresses: 'Endereços',
+    addressesDescription:
+      'O endereço só recebe quando o domínio encaminha para o Andoriko. Para criar o encaminhamento, use "pnpm andoriko address add" com o mesmo endereço.',
+    newAddress: 'Novo endereço',
+    addressInvalid: 'Digite um endereço completo, sem o sinal +',
+    addAddress: 'Incluir endereço',
+    removeAddress: {
+      label: (address: string) => `Remover ${address}`,
+      title: (address: string) => `Remover ${address}?`,
+      warning:
+        'As mensagens novas para ele serão recusadas, e quem enviar recebe um aviso. As que já chegaram continuam na caixa.',
+      action: 'Remover',
+    },
+    access: 'Quem acessa',
+    accessDescription: 'Lê, organiza e envia por esta caixa. Cada mudança fica em Atividades.',
+    hasAccess: 'Tem acesso',
+    include: 'Incluir',
+    includeOne: (name: string) => `Incluir ${name}`,
+    exclude: 'Tirar acesso',
+    excludeOne: (name: string) => `Tirar o acesso de ${name}`,
+    includeSelf: {
+      title: 'Incluir você nesta caixa?',
+      warning: 'Você passa a ler todas as mensagens dela. Isso fica registrado em Atividades.',
+    },
+    close: {
+      heading: 'Excluir a caixa',
+      title: (name: string) => `Excluir ${name}?`,
+      warning:
+        'A caixa some para todos na hora e passa a recusar e-mails. Em 30 dias, as mensagens e os arquivos são apagados; até lá, dá para trazer de volta.',
+      action: 'Excluir caixa',
+    },
+    closed:
+      'Ninguém abre esta caixa, e ela recusa e-mails. No fim do prazo, as mensagens e os arquivos são apagados de vez.',
+    reopen: 'Trazer de volta',
+    missingHeading: 'Caixa não encontrada',
+    missingDescription: 'Ela pode ter sido apagada no fim do prazo.',
   },
   people: {
     title: 'Pessoas',
@@ -685,6 +739,18 @@ export const ptBr = {
       deleting: (name: string) => `Marcou ${name} para exclusão`,
     },
     personDeleted: (name: string) => `A conta de ${name} foi apagada no fim do prazo`,
+    mailboxCreated: (mailbox: string) => `Criou a caixa ${mailbox}`,
+    mailboxRenamed: (mailbox: string, name: string) => `Renomeou a caixa ${mailbox} para ${name}`,
+    mailboxStatusChanged: {
+      active: (mailbox: string) => `Trouxe de volta a caixa ${mailbox}`,
+      deleting: (mailbox: string) => `Marcou a caixa ${mailbox} para exclusão`,
+    },
+    mailboxDeleted: (mailbox: string) => `A caixa ${mailbox} foi apagada no fim do prazo`,
+    addressAdded: (address: string, mailbox: string) => `Incluiu ${address} na caixa ${mailbox}`,
+    addressRemoved: (address: string, mailbox: string) => `Removeu ${address} da caixa ${mailbox}`,
+    memberAdded: (name: string, mailbox: string) => `Deu a ${name} acesso à caixa ${mailbox}`,
+    memberRemoved: (name: string, mailbox: string) =>
+      `Tirou de ${name} o acesso à caixa ${mailbox}`,
   },
   signatures: {
     title: 'Assinaturas',
