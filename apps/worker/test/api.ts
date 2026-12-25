@@ -70,6 +70,7 @@ export async function resetDatabase(): Promise<void> {
       'users',
       'access_attempts',
       'send_providers',
+      'audit_log',
     ].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
   );
 }

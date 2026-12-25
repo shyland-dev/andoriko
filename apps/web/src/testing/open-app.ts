@@ -23,6 +23,7 @@ export const USER: User = {
   id: '019b4d5e-0000-7000-8000-000000000001' as UserId,
   name: 'Ana',
   email: 'ana@example.com',
+  role: 'owner',
 };
 export const SIGNED_IN: SessionState = { status: 'signed_in', user: USER };
 

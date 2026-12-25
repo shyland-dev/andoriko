@@ -34,13 +34,13 @@ export const accountRoutes = new Hono<UserEnv>()
   .use(requireUser)
   .put('/profile', smallBody, async (context) => {
     const profile = await readJson(context, profileSchema);
-    const { id, email } = context.get('user');
+    const user = context.get('user');
     // O e-mail é usado para entrar. O nome não muda o acesso.
-    if (profile.email !== email) assertConfirmedIdentity(context.get('session'));
-    if (!(await updateProfile(context.env.DB, id, profile))) {
+    if (profile.email !== user.email) assertConfirmedIdentity(context.get('session'));
+    if (!(await updateProfile(context.env.DB, user.id, profile))) {
       throw new HttpError(409, 'email_taken', 'E-mail já usado por outra conta');
     }
-    return context.json({ id, ...profile } satisfies User);
+    return context.json({ ...user, ...profile } satisfies User);
   })
   .put('/password', requireConfirmedIdentity, smallBody, async (context) => {
     const { password } = await readJson(context, passwordChangeSchema);

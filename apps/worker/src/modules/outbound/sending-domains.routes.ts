@@ -3,26 +3,32 @@ import { Hono } from 'hono';
 
 import { HttpError } from '../../http/errors';
 import { readJson, smallBody } from '../../http/json';
-import { requireConfirmedIdentity, requireUser, type UserEnv } from '../auth/require-user';
+import {
+  requireConfirmedIdentity,
+  requireRole,
+  requireUser,
+  type UserEnv,
+} from '../auth/require-user';
 import { createCredentialProvider, sealCredential } from './open-provider';
-import { deleteProvider, listSendingDomains, saveProvider } from './sending-domains.repository';
+import { changeProvider, listSendingDomains } from './sending-domains.repository';
 
-/** Por onde sai o que cada domínio envia. */
+/** Por onde sai o que cada domínio envia. Só o dono vê e muda. */
 export const sendingDomainRoutes = new Hono<UserEnv>()
   .use(requireUser)
+  .use(requireRole('owner'))
   .get('/', async (context) => {
-    const domains = await listSendingDomains(context.env.DB, context.get('user').id);
+    const domains = await listSendingDomains(context.env.DB);
     return context.json({ domains } satisfies SendingDomainList);
   })
   .put('/:domain', requireConfirmedIdentity, smallBody, async (context) => {
     const domain = context.req.param('domain');
-    const domains = await listSendingDomains(context.env.DB, context.get('user').id);
+    const domains = await listSendingDomains(context.env.DB);
     if (!domains.some((item) => item.domain === domain)) {
       throw new HttpError(404, 'not_found', 'Domínio não encontrado');
     }
     const request = await readJson(context, sendProviderRequestSchema);
     if (request.kind === 'cloudflare') {
-      await deleteProvider(context.env.DB, domain);
+      await changeProvider(context.env.DB, domain, undefined, context.get('user'));
       return context.body(null, 204);
     }
     const { credential, ...settings } = request;
@@ -35,6 +41,7 @@ export const sendingDomainRoutes = new Hono<UserEnv>()
     }
     const { encryptionKey } = context.get('config');
     const sealed = await sealCredential(credential, encryptionKey, domain);
-    await saveProvider(context.env.DB, domain, { settings, credential: sealed }, Date.now());
+    const provider = { settings, credential: sealed };
+    await changeProvider(context.env.DB, domain, provider, context.get('user'));
     return context.body(null, 204);
   });

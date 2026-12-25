@@ -11,7 +11,13 @@ import {
   users,
 } from '../../db/schema';
 
-const publicUser = { id: users.id, name: users.name, email: users.email };
+/** O que a API mostra de uma pessoa. */
+export const publicUser = {
+  id: users.id,
+  name: users.name,
+  email: users.email,
+  role: users.role,
+};
 
 export async function hasUsers(database: D1Database): Promise<boolean> {
   const rows = await drizzle(database).select({ id: users.id }).from(users).limit(1);
@@ -26,10 +32,10 @@ export interface NewUser extends User {
 
 /** Cria o dono só se não houver ninguém. É um comando único: dois pedidos juntos não criam dois. */
 export async function insertFirstUser(database: D1Database, user: NewUser): Promise<boolean> {
-  const { id, name, email, passwordHash, recoveryKeyHash, createdAt } = user;
+  const { id, name, email, role, passwordHash, recoveryKeyHash, createdAt } = user;
   const result = await drizzle(database).run(sql`
-    INSERT INTO ${users} (id, name, email, password_hash, recovery_key_hash, created_at)
-    SELECT ${id}, ${name}, ${email}, ${passwordHash}, ${recoveryKeyHash}, ${createdAt}
+    INSERT INTO ${users} (id, name, email, role, password_hash, recovery_key_hash, created_at)
+    SELECT ${id}, ${name}, ${email}, ${role}, ${passwordHash}, ${recoveryKeyHash}, ${createdAt}
     WHERE NOT EXISTS (SELECT 1 FROM ${users})
   `);
   return result.meta.changes === 1;

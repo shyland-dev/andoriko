@@ -1,4 +1,4 @@
-import type { User } from '@andoriko/contracts';
+import { hasRole, type Role, type User } from '@andoriko/contracts';
 import { defineMiddleware } from 'hono/handler';
 
 import type { AppEnv } from '../../app';
@@ -22,6 +22,15 @@ export const requireUser = defineMiddleware<UserEnv>(async (context, next) => {
   context.set('session', session);
   await next();
 });
+
+/** Usado depois de `requireUser`, nas rotas de administração. */
+export const requireRole = (minimum: Role) =>
+  defineMiddleware<UserEnv>(async (context, next) => {
+    if (!hasRole(context.get('user'), minimum)) {
+      throw new HttpError(403, 'role_required', 'Seu papel não permite esta ação');
+    }
+    await next();
+  });
 
 export function assertConfirmedIdentity({ verifiedAt }: StoredSession): void {
   if (Date.now() - verifiedAt > CONFIRMATION_LIFETIME) {

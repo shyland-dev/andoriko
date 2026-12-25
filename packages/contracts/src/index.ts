@@ -16,6 +16,17 @@ export {
   type Profile,
   type SessionList,
 } from './account';
+export {
+  activityEventSchema,
+  activityIdSchema,
+  activityListQuerySchema,
+  activityPageSchema,
+  activitySchema,
+  type Activity,
+  type ActivityEvent,
+  type ActivityId,
+  type ActivityPage,
+} from './activity';
 export { apiErrorSchema, type ApiError } from './api-error';
 export { healthSchema, type Health } from './health';
 export {
@@ -95,6 +106,9 @@ export {
 } from './outgoing';
 export {
   accountOpenedSchema,
+  hasRole,
+  roleSchema,
+  type Role,
   recoveryCodesSchema,
   recoveryKeySchema,
   recoveryRequestSchema,
@@ -190,6 +204,7 @@ export {
   domainNameSchema,
   sendingDomainListSchema,
   sendingDomainSchema,
+  sendProviderKindSchema,
   sendProviderRequestSchema,
   sendProviderSchema,
   smtpPortSchema,

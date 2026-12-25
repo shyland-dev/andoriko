@@ -590,7 +590,7 @@ export const ptBr = {
     title: 'Envio',
     description:
       'Por onde sai o que cada domínio envia. A escolha vale para todas as caixas do domínio, inclusive para o que já está agendado.',
-    none: 'Nenhum domínio para configurar. Só aparece aqui o domínio em que você acessa todas as caixas.',
+    none: 'Nenhum domínio para configurar. O domínio aparece aqui quando tem um endereço.',
     provider: 'Provedor',
     apiKey: 'Chave de API',
     apiKeyHint:
@@ -611,6 +611,16 @@ export const ptBr = {
     },
     save: 'Salvar',
     saved: 'Provedor salvo.',
+  },
+  activities: {
+    title: 'Atividades',
+    description:
+      'Quem mudou o quê na administração. Nunca mostra assunto nem conteúdo de mensagens, e ninguém pode apagar.',
+    emptyHeading: 'Nenhuma atividade ainda',
+    emptyDescription: 'As mudanças feitas na administração aparecem aqui.',
+    older: 'Ver mais antigas',
+    sendingProviderChanged: (domain: string, provider: string) =>
+      `O envio de ${domain} passou para ${provider}`,
   },
   signatures: {
     title: 'Assinaturas',

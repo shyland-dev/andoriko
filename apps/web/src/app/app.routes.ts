@@ -42,8 +42,15 @@ export const routes: Routes = [
   {
     path: 'settings/sending',
     title: 'sendingDomains' satisfies PageKey,
-    canActivate: [requireStatus('signed_in')],
+    canActivate: [requireStatus('signed_in', 'owner')],
     loadComponent: () => import('./pages/sending/sending').then((module) => module.Sending),
+  },
+  {
+    path: 'settings/activities',
+    title: 'activities' satisfies PageKey,
+    canActivate: [requireStatus('signed_in', 'admin')],
+    loadComponent: () =>
+      import('./pages/activities/activities').then((module) => module.Activities),
   },
   {
     path: 'settings/security',

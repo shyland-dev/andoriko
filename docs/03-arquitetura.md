@@ -183,7 +183,7 @@ O provedor é uma interface com `send()`, que classifica o erro em temporário, 
 | Resend     | O id da mensagem vai como `Idempotency-Key`, e dá para repetir | Só no painel dele               |
 | SMTP       | Sem resposta depois de mandar tudo, fica em dúvida             | E-mail de devolução do servidor |
 
-`GET` e `PUT /api/sending-domains` leem e trocam a escolha. A credencial é conferida antes de ser guardada.
+`GET` e `PUT /api/sending-domains` leem e trocam a escolha, só para o dono. A credencial é conferida antes de ser guardada.
 
 ## Rascunhos
 
@@ -216,7 +216,7 @@ O provedor é uma interface com `send()`, que classifica o erro em temporário, 
 | `folders`, `labels`, `message_labels`                             | Organização                                         |
 | `drafts`, `draft_attachments`, `shared_files`, `outbox`           | Escrita e envio                                     |
 | `send_providers`                                                  | Configuração, com credenciais cifradas              |
-| `audit_log`                                                       | Ações sensíveis                                     |
+| `audit_log`                                                       | Ações de administração                              |
 | `settings`                                                        | Configuração da instalação                          |
 
 - Cada cópia entregue pertence a **uma** caixa. Isso deixa a autorização simples: quem acessa a caixa acessa a mensagem.
@@ -252,6 +252,8 @@ Fontes: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [
 - **Ações sensíveis:** mudar a segurança da conta exige ter entrado há menos de 15 minutos.
 - **Sessão:** cookie `HttpOnly`, `Secure` e `SameSite`, com checagem de origem em toda escrita. Dura 30 dias. No banco, só o hash. A sessão é lida a cada requisição, então encerrar vale na hora. Guarda navegador, sistema e último uso (gravado no máximo uma vez por hora), sem endereço IP.
 - **Confirmação de identidade:** mudar o acesso à conta (e-mail, senha, passkey, TOTP, códigos e chave) exige ter provado quem é nos últimos 15 minutos. Passado o prazo, a interface pede senha, com TOTP se ativo, ou passkey, e repete a ação. Vale só para a sessão que confirmou.
+- **Papéis:** membro, admin e dono, lidos do banco a cada pedido. Administrar não dá acesso a mensagem ([ADR 0009](adr/0009-papeis.md)).
+- **Registro de atividades:** cada ação de administração grava quem, o quê e quando no mesmo lote da mudança. `GET /api/activities` lê, para dono e admin, e nenhuma rota altera ou apaga.
 - **Autorização:** toda leitura ou escrita de mensagem passa por uma única função de acesso, com teste negativo para cada rota.
 - **Links de redefinição:** montados com a URL configurada, nunca com o cabeçalho `Host`.
 - **Requisições de saída:** só HTTPS e host público, com limite de tamanho, tempo e redirecionamentos.

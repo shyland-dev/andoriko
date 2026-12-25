@@ -14,7 +14,7 @@ O Cloudflare é o provedor padrão, mas quem já tem outro, ou ainda não pode e
 - **SMTP só em 465 e 587, sempre com TLS.** Na 587, sem `STARTTLS` a senha não é enviada.
 - A credencial é cifrada com a `ENCRYPTION_KEY` e presa ao domínio. Ela nunca volta da API, e qualquer mudança pede que seja digitada de novo: se a guardada valesse para outro servidor, trocar o servidor bastaria para descobri-la.
 - Antes de salvar, o Andoriko confere a credencial sem enviar nada.
-- Só muda o provedor quem acessa todas as caixas do domínio e confirmou a identidade há pouco.
+- Só muda o provedor o dono, com a identidade confirmada há pouco ([ADR 0009](0009-papeis.md)).
 - Um destinatário recusado no SMTP cancela o envio inteiro: entregar a uma parte pareceria um envio completo.
 
 ## Consequências
