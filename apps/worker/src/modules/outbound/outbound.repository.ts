@@ -5,6 +5,7 @@ import type {
   MessageId,
   SendFailure,
   SendStatus,
+  SuppressionReason,
   ThreadId,
   UserId,
 } from '@andoriko/contracts';
@@ -27,6 +28,7 @@ import { field, valuesOf } from '../messages/json-values';
 import { messageSearch } from '../messages/messages.repository';
 import type { Person } from '../messages/read-message';
 import type { OutgoingAttachment, OutgoingMessage } from './send-provider';
+import { suppressionChanges } from './suppression.repository';
 
 /** Um arquivo da mensagem. O conteúdo fica no R2. */
 export type PendingFile = Omit<OutgoingAttachment, 'content'> & { position: number; size: number };
@@ -418,7 +420,18 @@ const REPLACES: Record<DeliveryStatus, readonly DeliveryStatus[]> = {
 export async function recordDelivery(
   database: D1Database,
   providerId: string,
-  { address, status, detail }: { address: string; status: DeliveryStatus; detail: string },
+  {
+    address,
+    status,
+    detail,
+    suppression,
+  }: {
+    address: string;
+    status: DeliveryStatus;
+    detail: string;
+    /** O endereço entra na lista dos que avisam antes de enviar. */
+    suppression?: SuppressionReason | undefined;
+  },
 ): Promise<MailboxId | undefined> {
   const db = drizzle(database);
   const messageId = sql`(SELECT message_id FROM ${outbox} WHERE provider_id = ${providerId})`;
@@ -444,6 +457,7 @@ export async function recordDelivery(
       .update(messageRecipients)
       .set({ deliveryStatus: status, deliveryDetail: detail })
       .where(isChanging),
+    ...suppressionChanges(db, address, status, suppression),
   ]);
   return message?.mailboxId;
 }

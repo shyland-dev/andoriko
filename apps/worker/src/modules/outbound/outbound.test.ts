@@ -659,6 +659,54 @@ describe('avisos de entrega', () => {
     expect(JSON.stringify(error.mock.calls)).not.toContain('example.org');
   });
 
+  describe('endereços suprimidos', () => {
+    const HARD = { bounce: { type: 'hard', reason: '550 5.1.1 User unknown' } };
+    const suppressed = async () => {
+      const { results } = await env.DB.prepare(
+        'SELECT address, reason FROM suppressed_addresses ORDER BY address',
+      ).all();
+      return results.map(({ address, reason }) => `${String(address)} ${String(reason)}`);
+    };
+
+    it.each<[string, Event, object, string[]]>([
+      ['devolução definitiva', 'bounced', HARD, ['bia@example.org bounced']],
+      ['reclamação', 'complained', {}, ['bia@example.org complained']],
+      ['devolução temporária', 'bounced', { bounce: { type: 'soft' } }, []],
+      [
+        'recusa por política de quem recebe',
+        'bounced',
+        { ...HARD, delivery: { smtpEnhancedStatusCode: '5.7.26' } },
+        [],
+      ],
+      ['falha do provedor', 'failed', {}, []],
+      ['atraso', 'deferred', { bounce: { type: 'soft' } }, []],
+    ])('%s', async (_, event, body, expected) => {
+      await sendOne();
+      await report(event, { recipient: 'Bia@Example.org', body });
+      expect(await suppressed()).toEqual(expected);
+    });
+
+    it('um aviso repetido ou de outro sistema não põe ninguém na lista', async () => {
+      await sendOne();
+      await report('bounced', { body: HARD });
+      await run('DELETE FROM suppressed_addresses');
+      await report('bounced', { body: HARD });
+      await report('bounced', { messageId: '<outra@example.com>', age: 6 * MINUTE, body: HARD });
+      await report('bounced', { recipient: 'ninguem@example.org', body: HARD });
+      expect(await suppressed()).toEqual([]);
+    });
+
+    it('uma entrega tira quem devolveu, mas não quem reclamou', async () => {
+      await sendOne();
+      await run(
+        "INSERT INTO suppressed_addresses VALUES ('bia@example.org', 'bounced', 0), ('caio@example.org', 'complained', 0)",
+      );
+      await report('delivered');
+      await report('delivered', { recipient: 'caio@example.org' });
+      expect(await suppressed()).toEqual(['caio@example.org complained']);
+    });
+  });
+
   it('a entrega da cópia oculta só aparece para quem enviou', async () => {
     const id = await sendOne();
     await report('bounced', { recipient: 'oculta@example.org' });

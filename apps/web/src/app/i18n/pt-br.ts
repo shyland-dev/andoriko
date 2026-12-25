@@ -246,6 +246,20 @@ export const ptBr = {
       heading: (date: string) => `Arquivos por link, disponíveis até ${date}:`,
       lost: 'Os anexos e as imagens saíram junto com o outro rascunho. Inclua-os de novo.',
     },
+    suppressed: {
+      title: 'Enviar mesmo assim?',
+      bounced: (people: string[]) =>
+        people.length === 1
+          ? `Uma mensagem para ${people.join()} já foi devolvida: o endereço pode não existir mais.`
+          : `Mensagens para ${people.join(', ')} já foram devolvidas: os endereços podem não existir mais.`,
+      complained: (people: string[]) =>
+        people.length === 1
+          ? `${people.join()} já marcou uma mensagem sua como spam.`
+          : `${people.join(', ')} já marcaram mensagens suas como spam.`,
+      risk: 'Insistir pode levar os próximos e-mails do seu domínio para o spam.',
+      confirm: 'Enviar',
+      cancel: 'Voltar',
+    },
     keepMine: 'Salvar o meu como novo',
     useOther: 'Ver a outra versão',
     errors: {

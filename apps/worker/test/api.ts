@@ -64,6 +64,7 @@ export async function resetDatabase(): Promise<void> {
       'spam_lessons',
       'filters',
       'blocked_senders',
+      'suppressed_addresses',
       'mailboxes',
       'sessions',
       'passkeys',

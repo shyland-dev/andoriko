@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, DestroyRef, DOCUMENT, inject, Injectable, signal } from '@angular/core';
 import {
+  apiErrorSchema,
   listBodyImages,
   MAX_ATTACHMENTS_SIZE,
   MAX_DRAFT_ATTACHMENTS,
@@ -12,11 +13,13 @@ import {
   type DraftAttachmentId,
   type DraftContent,
   type DraftId,
+  type DraftSendRequest,
   type DraftSource,
   type Message,
   type MessageId,
+  type SuppressedAddress,
 } from '@andoriko/contracts';
-import { SnackbarService } from '@shyland-dev/ui';
+import { DialogService, SnackbarService } from '@shyland-dev/ui';
 
 import { Compact } from '../compact';
 import { readRequestError } from '../forms/request-error';
@@ -71,10 +74,17 @@ const SEND_ERRORS: Record<string, SendError> = {
   invalid_send_time: 'invalidSendTime',
 };
 
+/** Quem devolveu ou reclamou, se foi por isso que o envio parou. */
+function readSuppressed(cause: unknown): SuppressedAddress[] {
+  if (!(cause instanceof HttpErrorResponse)) return [];
+  return apiErrorSchema.safeParse(cause.error).data?.error.suppressed ?? [];
+}
+
 /** A mensagem que está sendo escrita. Uma por vez, salva enquanto a pessoa digita. */
 @Injectable({ providedIn: 'root' })
 export class Composer {
   private readonly api = inject(DraftApi);
+  private readonly dialog = inject(DialogService);
   private readonly document = inject(DOCUMENT);
   private readonly isCompact = inject(Compact).isCompact;
   private readonly i18n = inject(I18n);
@@ -520,6 +530,28 @@ export class Composer {
     return isEmpty(content) && attachments.length === 0 && this.allUploads.of(id).length === 0;
   }
 
+  /** Se alguém devolveu ou reclamou, pergunta antes. Sem resposta, a pessoa preferiu corrigir. */
+  private async submit(id: DraftId, request: DraftSendRequest): Promise<MessageId | undefined> {
+    try {
+      return await this.api.send(id, request);
+    } catch (cause) {
+      const suppressed = readSuppressed(cause);
+      if (suppressed.length === 0) throw cause;
+      const texts = this.messages().compose.suppressed;
+      const reasons = (['bounced', 'complained'] as const).flatMap((reason) => {
+        const people = suppressed.filter((person) => person.reason === reason);
+        return people.length === 0 ? [] : [texts[reason](people.map(({ address }) => address))];
+      });
+      const isAccepted = await this.dialog.confirm({
+        title: texts.title,
+        message: [...reasons, texts.risk].join(' '),
+        confirmLabel: texts.confirm,
+        cancelLabel: texts.cancel,
+      });
+      return isAccepted ? this.api.send(id, { ...request, ignoreSuppressed: true }) : undefined;
+    }
+  }
+
   private async sendSaved(sendAt: Date | undefined): Promise<void> {
     // Os campos ficam travados durante o envio, e se ele falhar o foco volta para onde estava.
     const focused = this.document.activeElement as HTMLElement | null;
@@ -537,11 +569,12 @@ export class Composer {
       const draft = this.draft();
       if (draft === undefined) return;
       ({ id } = draft);
-      const messageId = await this.api.send(id, {
+      const messageId = await this.submit(id, {
         revision: draft.revision,
         filesHeading: this.filesHeading(draft.attachments, sendAt),
         ...(sendAt && { sendAt: sendAt.getTime() }),
       });
+      if (messageId === undefined) return;
       undo = () => this.api.undoSend(messageId);
       this.hide();
       this.notify();

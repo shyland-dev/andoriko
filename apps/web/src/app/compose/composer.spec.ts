@@ -10,7 +10,7 @@ import {
   type Mailbox,
   type MessageId,
 } from '@andoriko/contracts';
-import { SnackbarService } from '@shyland-dev/ui';
+import { DialogService, SnackbarService } from '@shyland-dev/ui';
 
 import { createMessage, MAILBOX } from '../../testing/mail';
 import { I18n } from '../i18n/i18n';
@@ -317,6 +317,32 @@ describe('Composer', () => {
     expect([composer.isOpen(), composer.isSending()]).toEqual([true, false]);
     expect(composer.error()).toBeDefined();
   });
+
+  it.each([true, false])(
+    'quem devolveu ou reclamou: pergunta antes, e a resposta %s vale',
+    async (isAccepted) => {
+      const { api, composer } = setUp();
+      const confirm = vi
+        .spyOn(TestBed.inject(DialogService), 'confirm')
+        .mockResolvedValue(isAccepted);
+      const suppressed = [
+        { address: 'rafael@example.org', reason: 'bounced' },
+        { address: 'lia@example.org', reason: 'complained' },
+      ];
+      const error = { code: 'recipients_suppressed', message: 'Recusado', suppressed };
+      api.send.mockRejectedValueOnce(new HttpErrorResponse({ status: 409, error: { error } }));
+      await composer.open(SAVED);
+      void composer.send();
+      await vi.advanceTimersByTimeAsync(0);
+      const message = confirm.mock.lastCall?.[0].message;
+      expect(message).toContain('para rafael@example.org já foi devolvida');
+      expect(message).toContain('lia@example.org já marcou');
+      expect(composer.error()).toBeUndefined();
+      expect([composer.isOpen(), composer.isSending()]).toEqual([!isAccepted, false]);
+      expect(api.send).toHaveBeenCalledTimes(isAccepted ? 2 : 1);
+      if (isAccepted) expect(api.send.mock.lastCall?.[1]).toMatchObject({ ignoreSuppressed: true });
+    },
+  );
 
   it('excluir só apaga do servidor quando o prazo de desfazer acaba', async () => {
     const { api, composer, answer } = setUp();

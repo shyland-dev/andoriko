@@ -25,6 +25,7 @@ import type {
   SendStatus,
   SpamLevel,
   SpamReason,
+  SuppressionReason,
   ThreadId,
   UserId,
   WrittenBody,
@@ -479,6 +480,14 @@ export const blockedSenders = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.mailboxId, table.sender] })],
 );
+
+/** Vale para a instalação inteira: a reputação é do domínio, e não de uma caixa. */
+export const suppressedAddresses = sqliteTable('suppressed_addresses', {
+  /** Em minúsculas. */
+  address: text('address').primaryKey(),
+  reason: text('reason').$type<SuppressionReason>().notNull(),
+  createdAt: integer('created_at').notNull(),
+});
 
 /** Só quem escreve vê o rascunho, mesmo em uma caixa compartilhada. */
 export const drafts = sqliteTable(

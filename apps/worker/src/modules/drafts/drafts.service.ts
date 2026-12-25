@@ -23,6 +23,7 @@ import { notifyUser } from '../live/live.service';
 import { findSignature } from '../mailboxes/mailboxes.repository';
 import { findSourceAttachments } from '../messages/message-detail.repository';
 import { queueMessage } from '../outbound/outbound.service';
+import { findSuppressed } from '../outbound/suppression.repository';
 import {
   deleteSharedFile,
   insertSharedFile,
@@ -298,7 +299,13 @@ export async function sendDraft(
     revision,
     filesHeading,
     sendAt,
-  }: { revision: number; filesHeading: string; sendAt?: number | undefined },
+    ignoreSuppressed,
+  }: {
+    revision: number;
+    filesHeading: string;
+    sendAt?: number | undefined;
+    ignoreSuppressed: boolean;
+  },
 ): Promise<MessageId> {
   const draft = await findDraft(env.DB, user.id, id);
   if (draft === undefined) {
@@ -311,6 +318,16 @@ export async function sendDraft(
   }
   const { from, recipients, subject, body, source } = draft.content;
   const people = readRecipients(recipients);
+  if (!ignoreSuppressed) {
+    const suppressed = await findSuppressed(
+      env.DB,
+      people.map(({ address }) => address),
+    );
+    if (suppressed.length > 0) {
+      const message = 'Há destinatários que devolveram ou reclamaram';
+      throw new HttpError(409, 'recipients_suppressed', message, { suppressed });
+    }
+  }
   const own = renderText(body);
   const quote = await quoteSource(env, user.id, source);
   const files = await readFiles(env, id, body);

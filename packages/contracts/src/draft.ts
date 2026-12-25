@@ -131,6 +131,8 @@ export const draftSendRequestSchema = z.strictObject({
   filesHeading: z.string().max(500).default(''),
   /** Quando sair. Sem ele, sai assim que acabar o prazo de desfazer. */
   sendAt: z.int().optional(),
+  /** A pessoa já viu quem devolveu ou reclamou e quer enviar assim mesmo. */
+  ignoreSuppressed: z.boolean().default(false),
 });
 export type DraftSendRequest = z.input<typeof draftSendRequestSchema>;
 

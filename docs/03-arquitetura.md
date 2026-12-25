@@ -173,6 +173,7 @@ Entrega e devolução chegam depois, por eventos na fila `outbound-events`, e s�
 
 - **Repetido ou fora de ordem:** um estado só dá lugar a outro mais adiante. O primeiro fim (entregue ou devolvida) vence, e só a reclamação de spam o substitui.
 - **A mensagem é achada pelo id do provedor**, guardado em `outbox`. O aviso pode chegar antes desse registro: por 5 minutos ele volta para a fila, e depois é ignorado, porque outro sistema pode enviar pelo mesmo domínio.
+- **Endereços suprimidos:** a devolução definitiva e a reclamação põem o endereço em `suppressed_addresses`, que vale para a instalação inteira. A devolução temporária e a recusa por política (`5.7`) não contam. Uma entrega tira quem devolveu, mas não quem reclamou. Enviar a um deles responde `recipients_suppressed`, com os endereços, até o pedido trazer `ignoreSuppressed`. O Cloudflare tem uma lista própria, por domínio, e pode recusar mesmo assim: a recusa aparece como falha de envio.
 - **A assinatura dos eventos** é criada por domínio, com `pnpm andoriko domain enable`.
 
 O provedor é uma interface com `send()`, que classifica o erro em temporário, definitivo ou sem resposta clara. `openProvider` escolhe pelo domínio do remetente, na hora de enviar, e o resto do código não sabe qual é ([ADR 0007](adr/0007-provedores-de-envio.md)):
