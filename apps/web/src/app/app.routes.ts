@@ -14,6 +14,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/mail/mail').then((module) => module.Mail),
   })),
   {
+    path: 'drafts',
+    title: 'drafts' satisfies PageKey,
+    canActivate: [requireStatus('signed_in')],
+    loadComponent: () => import('./pages/drafts/drafts').then((module) => module.Drafts),
+  },
+  {
     path: 'settings/account',
     title: 'account' satisfies PageKey,
     canActivate: [requireStatus('signed_in')],

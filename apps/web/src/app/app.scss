@@ -26,6 +26,13 @@
   pointer-events: none;
 }
 
+.composer-failed {
+  position: fixed;
+  inset-block-end: var(--shy-space-6);
+  inset-inline-end: var(--shy-space-6);
+  z-index: var(--shy-z-sticky);
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
