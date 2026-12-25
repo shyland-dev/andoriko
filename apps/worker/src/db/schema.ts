@@ -1,4 +1,7 @@
 import type {
+  DraftAttachmentId,
+  DraftContent,
+  DraftId,
   DeliveryStatus,
   MailboxId,
   MessageId,
@@ -309,4 +312,39 @@ export const trustedSenders = sqliteTable(
     createdAt: integer('created_at').notNull(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.address] })],
+);
+
+/** Só quem escreve vê o rascunho, mesmo em uma caixa compartilhada. */
+export const drafts = sqliteTable(
+  'drafts',
+  {
+    id: text('id').$type<DraftId>().primaryKey(),
+    userId: text('user_id')
+      .$type<UserId>()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    fromAddress: text('from_address').notNull(),
+    recipients: text('recipients', { mode: 'json' }).$type<DraftContent['recipients']>().notNull(),
+    subject: text('subject').notNull(),
+    text: text('text').notNull(),
+    /** Aumenta a cada gravação. */
+    revision: integer('revision').notNull().default(1),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (table) => [index('drafts_user_idx').on(table.userId, table.updatedAt)],
+);
+
+export const draftAttachments = sqliteTable(
+  'draft_attachments',
+  {
+    id: text('id').$type<DraftAttachmentId>().primaryKey(),
+    draftId: text('draft_id')
+      .$type<DraftId>()
+      .notNull()
+      .references(() => drafts.id, { onDelete: 'cascade' }),
+    fileName: text('file_name').notNull(),
+    contentType: text('content_type').notNull(),
+    size: integer('size').notNull(),
+  },
+  (table) => [index('draft_attachments_draft_idx').on(table.draftId)],
 );

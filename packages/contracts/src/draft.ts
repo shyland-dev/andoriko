@@ -1,0 +1,93 @@
+import * as z from 'zod';
+
+import './zod-config';
+
+/** Criado pela interface: repetir uma gravação sem resposta não cria outro rascunho. */
+export const draftIdSchema = z.uuid({ version: 'v7' }).brand<'DraftId'>();
+export type DraftId = z.infer<typeof draftIdSchema>;
+
+export const draftAttachmentIdSchema = z.uuid({ version: 'v7' }).brand<'DraftAttachmentId'>();
+export type DraftAttachmentId = z.infer<typeof draftAttachmentIdSchema>;
+
+export const MAX_DRAFTS = 500;
+export const MAX_DRAFT_ATTACHMENTS = 100;
+/** A mensagem inteira tem até 25 MiB, e codificar os arquivos os aumenta em mais de um terço. */
+export const MAX_ATTACHMENTS_SIZE = 18 * 1024 * 1024;
+
+/** Uma quebra de linha criaria outro cabeçalho na mensagem. */
+const headerText = (length: number) =>
+  z
+    .string()
+    .max(length)
+    .regex(/^[^\r\n]*$/);
+
+/** O endereço pode estar incompleto: a pessoa ainda está escrevendo. */
+export const draftContentSchema = z.strictObject({
+  /** Vazio enquanto a pessoa não escolhe. */
+  from: headerText(320),
+  recipients: z
+    .array(
+      z.strictObject({
+        kind: z.enum(['to', 'cc', 'bcc']),
+        name: headerText(200),
+        address: headerText(320),
+      }),
+    )
+    .max(200),
+  subject: headerText(998),
+  text: z.string().max(400_000),
+});
+export type DraftContent = z.infer<typeof draftContentSchema>;
+
+/**
+ * `PUT /api/drafts/:id`. `revision` é a última que a tela leu, ou 0 em um rascunho novo. Se outra
+ * aba salvou depois, a resposta é `draft_changed` e nada é gravado.
+ */
+export const draftSaveRequestSchema = z.strictObject({
+  revision: z.int().min(0),
+  content: draftContentSchema,
+});
+export type DraftSaveRequest = z.infer<typeof draftSaveRequestSchema>;
+
+export const draftSaveResultSchema = z.strictObject({ revision: z.int().min(1) });
+export type DraftSaveResult = z.infer<typeof draftSaveResultSchema>;
+
+/**
+ * `POST /api/drafts/:id/attachments`, com o arquivo no corpo e o tipo em `Content-Type`. O nome vai
+ * neste cabeçalho, com `encodeURIComponent`, para não aparecer em endereço nem em log.
+ */
+export const FILE_NAME_HEADER = 'Andoriko-File-Name';
+
+export const draftAttachmentSchema = z.strictObject({
+  id: draftAttachmentIdSchema,
+  fileName: z.string(),
+  contentType: z.string(),
+  size: z.int().min(0),
+});
+export type DraftAttachment = z.infer<typeof draftAttachmentSchema>;
+
+/** `GET /api/drafts/:id` */
+export const draftSchema = z.strictObject({
+  id: draftIdSchema,
+  revision: z.int().min(1),
+  updatedAt: z.int(),
+  content: draftContentSchema,
+  attachments: z.array(draftAttachmentSchema),
+});
+export type Draft = z.infer<typeof draftSchema>;
+
+/** `GET /api/drafts`: do mais recente ao mais antigo. */
+export const draftListSchema = z.strictObject({
+  drafts: z.array(
+    z.strictObject({
+      id: draftIdSchema,
+      /** Nome ou endereço de quem vai receber. */
+      people: z.array(z.string()),
+      subject: z.string(),
+      snippet: z.string(),
+      updatedAt: z.int(),
+      hasAttachments: z.boolean(),
+    }),
+  ),
+});
+export type DraftList = z.infer<typeof draftListSchema>;

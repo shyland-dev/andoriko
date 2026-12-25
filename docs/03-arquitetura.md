@@ -62,7 +62,7 @@ core -> (nada)
 
 ### Dentro do Worker
 
-Um módulo por contexto: `auth`, `domains`, `mailboxes`, `messages`, `inbound`, `outbound`, `search`, `live`, `backup`, `audit`.
+Um módulo por contexto: `auth`, `domains`, `mailboxes`, `messages`, `inbound`, `outbound`, `drafts`, `search`, `live`, `backup`, `audit`.
 
 ```text
 modules/messages/
@@ -167,6 +167,13 @@ Entrega e devolução chegam depois, por eventos na fila `outbound-events`, e s�
 
 O provedor é uma interface com `send()` e uma classificação de erro em temporário ou definitivo.
 
+## Rascunhos
+
+- **Privados:** só quem escreve vê o rascunho, mesmo em uma caixa compartilhada.
+- **Duas abas:** cada gravação diz qual revisão leu. Se outra aba salvou depois, a API responde `draft_changed` e não grava nada.
+- **Sem duplicar:** o id nasce na interface, e repetir uma gravação cuja resposta se perdeu dá o mesmo resultado.
+- **Anexos** ficam em `drafts/<rascunho>/<anexo>` no R2, até 18 MiB somados. O arquivo é guardado antes do registro, então um anexo listado sempre existe.
+
 ## Modelo de dados
 
 | Tabela                                                            | Guarda                                              |
@@ -182,7 +189,7 @@ O provedor é uma interface com `send()` e uma classificação de erro em tempor
 | `attachments`                                                     | Metadados; o arquivo fica no R2                     |
 | `message_search`                                                  | Índice FTS5                                         |
 | `folders`, `labels`, `message_labels`                             | Organização                                         |
-| `drafts`, `outbox`                                                | Escrita e envio                                     |
+| `drafts`, `draft_attachments`, `outbox`                           | Escrita e envio                                     |
 | `send_providers`                                                  | Configuração, com credenciais cifradas              |
 | `audit_log`                                                       | Ações sensíveis                                     |
 | `settings`                                                        | Configuração da instalação                          |

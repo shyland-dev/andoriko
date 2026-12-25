@@ -8,6 +8,7 @@ import { accountRoutes, confirmationRoutes } from './modules/auth/account.routes
 import { recoveryRoutes, sessionRoutes, setupRoutes } from './modules/auth/auth.routes';
 import { passkeyRoutes, passkeySessionRoutes } from './modules/auth/passkey.routes';
 import { securityRoutes } from './modules/auth/security.routes';
+import { draftRoutes } from './modules/drafts/drafts.routes';
 import { healthRoutes } from './modules/health/health.routes';
 import { liveRoutes } from './modules/live/live.routes';
 import { mailboxRoutes } from './modules/mailboxes/mailboxes.routes';
@@ -32,6 +33,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/account/confirmation', confirmationRoutes);
   app.route('/api/account/passkeys', passkeyRoutes);
   app.route('/api/account', securityRoutes);
+  app.route('/api/drafts', draftRoutes);
   app.route('/api/health', healthRoutes);
   app.route('/api/live', liveRoutes);
   app.route('/api/mailboxes', mailboxRoutes);

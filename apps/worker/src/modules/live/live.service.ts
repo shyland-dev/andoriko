@@ -1,4 +1,4 @@
-import type { MailboxId } from '@andoriko/contracts';
+import type { MailboxId, UserId } from '@andoriko/contracts';
 
 import { toLoggableError } from '../../db/loggable-error';
 import type { Env } from '../../env';
@@ -17,6 +17,15 @@ export async function notifyMailboxes(
   try {
     const members = await listMembers(env.DB, mailboxIds);
     await Promise.all(members.map((userId) => env.LIVE.getByName(userId).notify(changedBy)));
+  } catch (error) {
+    console.error('Falha ao avisar as telas abertas', toLoggableError(error));
+  }
+}
+
+/** Avisa as telas de uma pessoa. Também nunca falha. */
+export async function notifyUser(env: Env, userId: UserId, changedBy?: string): Promise<void> {
+  try {
+    await env.LIVE.getByName(userId).notify(changedBy);
   } catch (error) {
     console.error('Falha ao avisar as telas abertas', toLoggableError(error));
   }
