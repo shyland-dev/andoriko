@@ -84,7 +84,8 @@ export const messageRoutes = new Hono<UserEnv>()
     const request = await readJson(context, messageChangeRequestSchema);
     const userId = context.get('user').id;
     const { result, mailboxIds, moved } = await changeMessages(context.env.DB, userId, request);
-    if ('folder' in request.change) {
+    // O que um filtro move não foi a pessoa que olhou: não ensina nada sobre spam.
+    if ('folder' in request.change && !('filterId' in request.target)) {
       await learnFromMove(context.env.DB, moved, request.change.folder);
     }
     const client = readClientId(context.req.header(CLIENT_HEADER));

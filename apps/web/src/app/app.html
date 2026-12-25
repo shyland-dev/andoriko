@@ -72,6 +72,21 @@
         </li>
         <li>
           <a
+            #filtersLink="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/filters"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="filtersLink.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="funnel" />{{ messages().filters.title }}
+          </a>
+        </li>
+        <li>
+          <a
             #spamSettings="routerLinkActive"
             shyButton
             block

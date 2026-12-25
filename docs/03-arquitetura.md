@@ -212,6 +212,7 @@ O provedor é uma interface com `send()`, que classifica o erro em temporário, 
 | `inbound_deliveries`                                                             | Cada entrega recebida, seu original e o resultado     |
 | `messages`, `message_recipients`, `message_references`                           | Mensagens, com a conversa de cada uma                 |
 | `spam_lessons`                                                                   | O que cada caixa aprendeu sobre spam                  |
+| `filters`, `blocked_senders`                                                     | O que cada caixa faz sozinha com o que chega          |
 | `trusted_senders`                                                                | Remetentes com imagens liberadas, por pessoa          |
 | `attachments`                                                                    | Metadados; o arquivo fica no R2                       |
 | `message_search`                                                                 | Índice FTS5                                           |
@@ -259,6 +260,18 @@ A cada mensagem que chega, o Worker soma os pontos de cada motivo (`judgeSpam`, 
 - **Aprende com o gesto da pessoa:** marcar como spam, tirar do spam e arquivar. Vale o último gesto, inclusive o de desfazer. A lixeira não ensina.
 - **`spam_lessons`** guarda o remetente e um resumo de até 60 palavras, sem o texto e sem ligação com a mensagem: o spam é apagado, e o ensinamento fica. As palavras só contam com 5 exemplos de cada lado, e o Worker lê os 150 mais recentes de cada um.
 - **O nível é da caixa,** e não da pessoa: em uma compartilhada, vale para todos. A mudança fica em Atividades.
+- **Remetente bloqueado** vai para o spam antes da pontuação, com o motivo `blocked`, mesmo com o nível desligado. Um domínio alcança os subdomínios.
+
+## Filtros
+
+Um filtro tem condições (de, para, assunto, texto e anexo) e ações (arquivar ou excluir, marcar como lida, marcar com estrela). Ele pertence a uma caixa e só mexe na mensagem dentro dela: não encaminha nem leva a outra caixa, então nunca dá acesso a quem não tinha.
+
+- **Usa o índice da busca** (`isCaughtBy`), na prévia e na chegada. A prévia mostra o mesmo que o filtro faria, e as regras de palavra e acento são as da busca.
+- **Na chegada**, todos os filtros da caixa viram um comando só, no lote que grava a mensagem (`applyFilters`). Ela nunca aparece antes no lugar errado, e repetir a entrega não refaz a mudança.
+- **A ordem não importa:** as ações se somam. Se um arquiva e outro exclui, ela é arquivada, porque a lixeira se esvazia.
+- **O spam fica de fora.** Um filtro não tira nada de lá: o endereço do remetente pode ser forjado.
+- **Aplicar ao que já chegou** usa a mesma rota das outras mudanças, com o filtro como alvo e com desfazer. Isso não ensina o filtro de spam.
+- **Atividades** registra a caixa e quem mudou, sem o que o filtro procura nem quem foi bloqueado: quem administra não lê as mensagens.
 
 ## Importar
 

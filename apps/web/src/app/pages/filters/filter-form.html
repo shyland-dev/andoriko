@@ -1,0 +1,84 @@
+<form
+  class="shy-stack"
+  [attr.aria-label]="filter() ? messages().filters.editFilter : messages().filters.newFilter"
+  (submit)="submit($event)"
+>
+  <p class="text">{{ messages().filters.matching }}</p>
+  @for (field of fields; track field) {
+    <shy-form-field
+      [label]="messages().filters.fields[field]"
+      [hint]="messages().filters.hints[field]"
+    >
+      <shy-chip-input
+        [value]="chips()[field]"
+        [parse]="parse"
+        [removeLabel]="removeLabel"
+        [addedText]="addedText"
+        [removedText]="removedText"
+        (valueChange)="setChips(field, $event)"
+      />
+    </shy-form-field>
+  }
+  <shy-checkbox [checked]="hasAttachment()" (checkedChange)="hasAttachment.set($event)">{{
+    messages().filters.hasAttachment
+  }}</shy-checkbox>
+
+  <shy-form-field
+    [label]="messages().filters.destination"
+    [hint]="messages().filters.destinationHint"
+  >
+    <shy-select
+      [options]="folders()"
+      [value]="actions().folder ?? ''"
+      (valueChange)="setFolder($event)"
+    />
+  </shy-form-field>
+  <shy-checkbox [checked]="actions().isRead" (checkedChange)="setAction('isRead', $event)">{{
+    messages().filters.markRead
+  }}</shy-checkbox>
+  <shy-checkbox [checked]="actions().isStarred" (checkedChange)="setAction('isStarred', $event)">{{
+    messages().filters.star
+  }}</shy-checkbox>
+
+  @if (wasTried() && problem(); as text) {
+    <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
+  }
+  @if (previewing.error() ?? saving.error(); as text) {
+    <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
+  }
+
+  <div class="shy-stack preview" role="status">
+    @if (seen(); as preview) {
+      <p class="total">{{ messages().filters.matched(preview.matched, preview.changed) }}</p>
+      @if (preview.examples.length > 0) {
+        <shy-list [attr.aria-label]="messages().filters.examples">
+          @for (example of preview.examples; track example.id) {
+            <shy-list-item>
+              <shy-icon slot="start" name="envelope" />
+              <span class="name">{{ example.subject }}</span>
+              <span slot="secondary" class="name"
+                >{{ example.sender }} · {{ example.date.short }}</span
+              >
+            </shy-list-item>
+          }
+        </shy-list>
+      }
+    }
+  </div>
+  @if (seen(); as preview) {
+    @if (preview.changed > 0) {
+      <shy-checkbox [checked]="appliesNow()" (checkedChange)="appliesNow.set($event)">{{
+        messages().filters.applyNow(preview.changed)
+      }}</shy-checkbox>
+    }
+  }
+
+  <div class="shy-cluster">
+    <button shyButton type="submit" [loading]="previewing.sending() || saving.sending()">
+      {{ seen() ? messages().filters.save : messages().filters.show }}
+    </button>
+    <button shyButton type="button" variant="ghost" intent="neutral" (click)="cancelled.emit()">
+      {{ messages().common.cancel }}
+    </button>
+  </div>
+</form>

@@ -4,6 +4,7 @@ import * as z from 'zod';
 import { toLoggableError } from '../../db/loggable-error';
 import type { Env } from '../../env';
 import { newId } from '../../ids';
+import { listFilters } from '../filters/filters.repository';
 import { notifyMailboxes } from '../live/live.service';
 import { findAcceptedMailbox, findMailboxByAddress } from '../mailboxes/mailboxes.repository';
 import { storeFiles } from '../messages/message-files';
@@ -12,6 +13,7 @@ import {
   findRelatedThreads,
   insertMessage,
   isDuplicate,
+  isWaiting,
 } from '../messages/messages.repository';
 import { readMessage } from '../messages/read-message';
 import { notifyDevices } from '../push/push.service';
@@ -103,15 +105,17 @@ async function processDelivery(env: Env, deliveryId: string): Promise<void> {
   const threadId = oldest ?? (deliveryId as ThreadId);
   const { receivedAt, size } = delivery;
   const spamReasons = content && (await findSpamReasons(env.DB, mailboxId, content));
+  const filters = spamReasons ? [] : await listFilters(env.DB, mailboxId);
   await insertMessage(
     env.DB,
     { id, mailboxId, threadId, mergedThreads, receivedAt, size },
     content,
     spamReasons ? { ...ARRIVED, folder: 'spam', spamReasons } : ARRIVED,
+    filters,
   );
   await notifyMailboxes(env, [mailboxId]);
-  // O spam chega em silêncio.
-  if (spamReasons) return;
+  // Chega em silêncio o que foi para o spam ou o que um filtro já tirou da frente.
+  if (spamReasons || (filters.length > 0 && !(await isWaiting(env.DB, id)))) return;
   const sender = content ? content.from.name || content.from.address : '';
   await notifyDevices(env, { id, mailboxId, threadId, sender, subject: content?.subject ?? '' });
 }

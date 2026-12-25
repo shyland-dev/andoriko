@@ -27,6 +27,30 @@ export {
   type ActivityId,
   type ActivityPage,
 } from './activity';
+export {
+  blockedSenderSchema,
+  blockRequestSchema,
+  filterActionsSchema,
+  filterConditionsSchema,
+  filterCreatedSchema,
+  filterIdSchema,
+  filterPreviewSchema,
+  filterRequestSchema,
+  filterSchema,
+  filterTermSchema,
+  mailboxRulesSchema,
+  MAX_BLOCKED_SENDERS,
+  MAX_FILTERS,
+  type BlockRequest,
+  type Filter,
+  type FilterActions,
+  type FilterConditions,
+  type FilterId,
+  type FilterPreview,
+  type FilterRequest,
+  type MailboxRules,
+} from './filter';
+export { messageIdSchema, type MessageId } from './message-id';
 export { apiErrorSchema, type ApiError } from './api-error';
 export { healthSchema, type Health } from './health';
 export {
@@ -59,7 +83,6 @@ export {
   messageChangeResultSchema,
   messageChangeSchema,
   messageCursorSchema,
-  messageIdSchema,
   messageListQuerySchema,
   messagePageSchema,
   messageRowSchema,
@@ -80,7 +103,6 @@ export {
   type MessageChange,
   type MessageChangeRequest,
   type MessageChangeResult,
-  type MessageId,
   type MessageListQuery,
   type MessagePage,
   type MessageRow,

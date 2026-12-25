@@ -8,6 +8,8 @@ export type SpamLevel = z.infer<typeof spamLevelSchema>;
 
 /** Por que ela foi, do motivo mais forte ao mais fraco. */
 export const spamReasonSchema = z.enum([
+  /** Vai mesmo com o filtro de spam desligado. */
+  'blocked',
   'sender',
   'own_address',
   'failed_check',

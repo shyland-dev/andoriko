@@ -1,12 +1,11 @@
 import * as z from 'zod';
 
+import { filterIdSchema } from './filter';
 import { mailboxIdSchema } from './mailbox';
+import { messageIdSchema } from './message-id';
 import { deliverySchema, outgoingSchema, sendProblemSchema } from './outgoing';
 import { spamReasonSchema } from './spam';
 import './zod-config';
-
-export const messageIdSchema = z.uuid({ version: 'v7' }).brand<'MessageId'>();
-export type MessageId = z.infer<typeof messageIdSchema>;
 
 export const threadIdSchema = z.uuid({ version: 'v7' }).brand<'ThreadId'>();
 export type ThreadId = z.infer<typeof threadIdSchema>;
@@ -188,6 +187,8 @@ export const messageTargetSchema = z.union([
   }),
   /** A lista inteira, sem o que chegou depois de `until`. */
   z.strictObject({ view: mailViewSchema, mailboxId: mailboxIdSchema.optional(), until: z.int() }),
+  /** O que já chegou e combina com um filtro salvo. */
+  z.strictObject({ filterId: filterIdSchema }),
 ]);
 export type MessageTarget = z.infer<typeof messageTargetSchema>;
 

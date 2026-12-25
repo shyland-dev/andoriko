@@ -78,6 +78,12 @@ O comando confere o arquivo inteiro, mostra o que há nele, pede o código de co
 
 O filtro vem ligado no nível normal. Em **Filtro de spam**, cada pessoa muda o nível das caixas que acessa ou o desliga. Toda mensagem no spam diz por que está lá, e **Não é spam** devolve a mensagem e ensina o filtro. Confira a pasta nos primeiros dias.
 
+## Filtros e bloqueios
+
+Em **Filtros e bloqueios**, cada pessoa diz o que as caixas que acessa fazem sozinhas com o que chega: arquivar, excluir, marcar como lida ou com estrela. Antes de salvar, a tela mostra quais mensagens já recebidas combinam, e dá para mudar essas também. Um filtro vale para todos os que acessam a caixa.
+
+Um endereço ou domínio bloqueado vai direto para o spam. Também dá para bloquear pelo botão nos detalhes de uma mensagem.
+
 ## Importar mensagens
 
 Em **Importar mensagens**, cada pessoa traz arquivos `.mbox` e `.eml` para uma caixa que acessa. Para sair do Gmail, peça só "E-mail" no [Google Takeout](https://takeout.google.com), extraia o arquivo compactado e escolha o `.mbox` de dentro. Do Outlook, é preciso converter antes para `.mbox`.

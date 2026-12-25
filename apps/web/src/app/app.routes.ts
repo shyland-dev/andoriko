@@ -47,6 +47,12 @@ export const routes: Routes = [
       import('./pages/spam-settings/spam-settings').then((module) => module.SpamSettings),
   },
   {
+    path: 'settings/filters',
+    title: 'filters' satisfies PageKey,
+    canActivate: [requireStatus('signed_in')],
+    loadComponent: () => import('./pages/filters/filters').then((module) => module.Filters),
+  },
+  {
     path: 'settings/import',
     title: 'importMail' satisfies PageKey,
     canActivate: [requireStatus('signed_in')],

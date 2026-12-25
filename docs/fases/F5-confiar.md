@@ -24,6 +24,7 @@ A ordem é a da tabela: o backup vem antes de tudo o que apaga ou move mensagens
 - **O backup não leva a `ENCRYPTION_KEY`.** Sem ela, as credenciais de envio, o token do Cloudflare e a verificação em duas etapas precisam ser refeitos. As mensagens não dependem dela.
 - **Restaurar só em instalação vazia.** Voltar o banco de uma instalação em uso continua sendo o Time Travel do D1.
 - **Spam nunca some.** A pontuação só escolhe a pasta. A pessoa vê o motivo e corrige com um botão.
+- **Um filtro só age dentro da caixa dele.** Ele não encaminha nem leva a outra caixa: assim, nunca mostra uma mensagem a quem não a acessa.
 - **O que a pessoa ensina vale para a caixa dela** e não sai da instalação.
 
 - **Uma cópia por dia, guardada por 7 dias.** A última boa nunca é apagada. Um original ou anexo é copiado uma vez só ([ADR 0011](../adr/0011-backup.md)).

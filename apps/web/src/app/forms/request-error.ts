@@ -78,6 +78,8 @@ export function describeRequestError(error: RequestError, messages: Messages): s
       return messages.requestErrors.addressTaken;
     case 'domain_unknown':
       return messages.requestErrors.domainUnknown;
+    case 'limit_reached':
+      return messages.requestErrors.limitReached;
     case 'mailbox_has_scheduled':
       return messages.requestErrors.mailboxHasScheduled;
     case 'account_disabled':

@@ -1,0 +1,22 @@
+.text,
+.total {
+  margin-block-start: 0;
+  margin-block-end: 0;
+}
+
+.text {
+  color: var(--shy-color-text-muted);
+}
+
+.total {
+  font-weight: var(--shy-weight-medium);
+}
+
+.preview:empty {
+  display: none;
+}
+
+// Um assunto ou endereço pode ser uma palavra só, maior que a tela.
+.name {
+  overflow-wrap: anywhere;
+}

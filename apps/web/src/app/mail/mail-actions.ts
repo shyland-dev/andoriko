@@ -1,6 +1,8 @@
 import { inject, Injectable } from '@angular/core';
 import {
   MAX_CHANGED_MESSAGES,
+  type FilterActions,
+  type FilterId,
   type MailView,
   type MessageChange,
   type MessageChangeResult,
@@ -62,6 +64,34 @@ export class MailActions {
   /** Muda a conversa aberta, esteja ela na lista ou não. */
   async changeThread(threadId: ThreadId, view: MailView, change: MessageChange): Promise<void> {
     await this.run(change, this.rowsOf(threadId), [{ threadIds: [threadId], view }], 1);
+  }
+
+  /** Muda também o que já chegou e combina com um filtro salvo. */
+  async applyFilter(
+    filterId: FilterId,
+    { folder, isRead, isStarred }: FilterActions,
+  ): Promise<void> {
+    // A pasta por último: na lixeira, o filtro não alcança mais a mensagem.
+    const changes: MessageChange[] = [
+      ...(isRead ? [{ isRead }] : []),
+      ...(isStarred ? [{ isStarred }] : []),
+      ...(folder === null ? [] : [{ folder }]),
+    ];
+    const undo: Undo = [];
+    let isDone = true;
+    this.list.startChange();
+    for (const change of changes) {
+      isDone = isDone && (await this.send(change, [{ filterId }], undo));
+    }
+    this.list.endChange();
+    void this.list.refresh();
+    void this.mailboxes.refresh();
+    const { filters, mailDone } = this.messages();
+    const answer = await this.snackbar.undo(isDone ? filters.applied : filters.partlyApplied, {
+      label: mailDone.undo,
+      intent: isDone ? 'neutral' : 'danger',
+    });
+    if (answer === 'undo') await this.revert(undo, [], Symbol('nenhuma lista'));
   }
 
   /** Ao abrir: sem aviso, porque a pessoa não pediu para mudar nada. */

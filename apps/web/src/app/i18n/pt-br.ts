@@ -635,6 +635,7 @@ export const ptBr = {
       'O link não saiu. Quem administra precisa conferir se algum domínio consegue enviar, em Envio.',
     addressTaken: 'Este endereço já é de uma caixa.',
     domainUnknown: 'Só o dono pode usar um domínio que a instalação ainda não tem.',
+    limitReached: 'Esta caixa chegou ao limite. Remova um para incluir outro.',
     mailboxHasScheduled:
       'Há mensagens desta caixa que ainda vão sair. Quem as agendou precisa cancelar, ou espere elas saírem.',
     accountDisabled: 'Esta conta está desativada. Fale com quem administra o Andoriko.',
@@ -1082,6 +1083,10 @@ export const ptBr = {
       deleting: (mailbox: string) => `Marcou a caixa ${mailbox} para exclusão`,
     },
     mailboxImportStarted: (mailbox: string) => `Importou mensagens para a caixa ${mailbox}`,
+    filterSaved: (mailbox: string) => `Salvou um filtro da caixa ${mailbox}`,
+    filterRemoved: (mailbox: string) => `Removeu um filtro da caixa ${mailbox}`,
+    senderBlocked: (mailbox: string) => `Bloqueou um remetente na caixa ${mailbox}`,
+    senderUnblocked: (mailbox: string) => `Desbloqueou um remetente na caixa ${mailbox}`,
     mailboxSpamLevelChanged: (mailbox: string, level: string) =>
       `Mudou o filtro de spam da caixa ${mailbox} para ${level.toLowerCase()}`,
     mailboxExported: (mailbox: string) => `Exportou a caixa ${mailbox}`,
@@ -1097,6 +1102,7 @@ export const ptBr = {
       'O Andoriko pôs esta mensagem no spam. Se errou, use "Não é spam" para ele aprender.',
     manual: 'Alguém com acesso à caixa marcou esta mensagem como spam, ou ela foi importada assim.',
     reasons: {
+      blocked: 'O remetente está bloqueado nesta caixa. Desbloqueie em Filtros e bloqueios.',
       sender: 'Outra mensagem deste remetente foi marcada como spam nesta caixa.',
       own_address: 'Ela diz vir de um endereço desta instalação, mas não prova.',
       failed_check: 'O domínio do remetente nega que ela seja dele.',
@@ -1106,6 +1112,77 @@ export const ptBr = {
       unverified: 'Não dá para confirmar quem enviou.',
       reply_elsewhere: 'A resposta iria para outro domínio.',
     },
+  },
+  filters: {
+    title: 'Filtros e bloqueios',
+    description:
+      'O que cada caixa faz sozinha com o que chega. Vale para todas as pessoas que acessam a caixa.',
+    mailbox: 'Caixa',
+    heading: 'Filtros',
+    explanation:
+      'Cada mensagem que chega passa por todos os filtros. Se um arquiva e outro exclui, ela é arquivada. O que vai para o spam fica de fora.',
+    none: 'Nenhum filtro nesta caixa.',
+    newFilter: 'Novo filtro',
+    editFilter: 'Editar filtro',
+    matching:
+      'A mensagem precisa combinar com todos os campos que você preencher. Em cada campo, basta um dos itens. Separe os itens com vírgula.',
+    fields: {
+      from: 'De',
+      to: 'Para',
+      subject: 'Assunto',
+      words: 'Contém',
+    },
+    hints: {
+      from: 'Nome, endereço ou domínio de quem envia.',
+      to: 'Inclui quem está em cópia.',
+      subject: 'Palavras inteiras, sem diferença de acento nem de maiúsculas.',
+      words: 'No assunto ou no texto.',
+    },
+    invalidTerm: 'Precisa ter uma letra ou um número, e até 200 caracteres',
+    hasAttachment: 'Tem anexo',
+    destination: 'O que fazer',
+    destinationHint: 'O que é arquivado, excluído ou marcado como lido chega sem notificação.',
+    keep: 'Manter na caixa de entrada',
+    folders: { archive: 'Arquivar', trash: 'Mover para a lixeira' },
+    markRead: 'Marcar como lida',
+    star: 'Marcar com estrela',
+    noConditions: 'Preencha ao menos um campo, sem itens inválidos.',
+    noActions: 'Escolha o que fazer com a mensagem.',
+    show: 'Ver o que muda',
+    matched: (matched: number, changed: number) => {
+      if (matched === 0) return 'Nenhuma mensagem que já chegou combina com este filtro.';
+      const found =
+        matched === 1
+          ? '1 mensagem combina'
+          : `${matched.toLocaleString('pt-BR')} mensagens combinam`;
+      if (changed === 0) return `${found}, e nenhuma mudaria.`;
+      return `${found}, e ${changed === 1 ? '1 mudaria' : `${changed.toLocaleString('pt-BR')} mudariam`}.`;
+    },
+    examples: 'Exemplos do que combina',
+    applyNow: (total: number) =>
+      total === 1
+        ? 'Mudar também a que já chegou'
+        : `Mudar também as ${total.toLocaleString('pt-BR')} que já chegaram`,
+    save: 'Salvar filtro',
+    saved: 'Filtro salvo.',
+    applied: 'Filtro salvo e aplicado ao que já chegou',
+    partlyApplied: 'Filtro salvo, mas só uma parte do que já chegou mudou',
+    removed: 'Filtro removido',
+    edit: (filter: string) => `Editar o filtro ${filter}`,
+    remove: (filter: string) => `Remover o filtro ${filter}`,
+  },
+  blocking: {
+    heading: 'Remetentes bloqueados',
+    explanation:
+      'O que eles enviarem vai direto para o spam, mesmo com o filtro de spam desligado. Quem enviou não fica sabendo.',
+    sender: 'Endereço ou domínio',
+    hint: 'Um domínio, como example.com, bloqueia todos os endereços dele e dos subdomínios.',
+    invalid: 'Digite um endereço ou um domínio, como example.com.',
+    action: 'Bloquear',
+    blockSender: 'Bloquear remetente',
+    unblock: (sender: string) => `Desbloquear ${sender}`,
+    done: (sender: string) => `${sender} bloqueado. As próximas mensagens vão para o spam.`,
+    undone: (sender: string) => `${sender} desbloqueado`,
   },
   spamSettings: {
     title: 'Filtro de spam',

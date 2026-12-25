@@ -1,5 +1,6 @@
 import {
   MAX_CHANGED_MESSAGES,
+  type FilterId,
   type Folder,
   type MailboxId,
   type MessageChange,
@@ -10,16 +11,27 @@ import {
   type TargetFolder,
   type UserId,
 } from '@andoriko/contracts';
-import { sql, type SQL } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/d1';
+import { eq, sql, type SQL } from 'drizzle-orm';
+import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1';
 
-import { messages, outbox } from '../../db/schema';
+import { filters, messages, outbox } from '../../db/schema';
+import { isCaughtBy } from '../filters/match-filter';
 import { isAccessibleTo } from './access';
 import { isInView } from './view';
 
 const listOf = (ids: string[]) => sql`(SELECT value FROM json_each(${JSON.stringify(ids)}))`;
 
-function isTarget(target: MessageTarget): SQL {
+type DirectTarget = Exclude<MessageTarget, { filterId: FilterId }>;
+
+/** Um filtro que não existe mais não alcança nada. O acesso é conferido na mudança. */
+async function findTarget(db: DrizzleD1Database, target: MessageTarget): Promise<SQL> {
+  if (!('filterId' in target)) return isTarget(target);
+  const [filter] = await db.select().from(filters).where(eq(filters.id, target.filterId));
+  if (filter === undefined) return sql`false`;
+  return sql`m.mailbox_id = ${filter.mailboxId} AND ${isCaughtBy(filter.conditions, 'm')}`;
+}
+
+function isTarget(target: DirectTarget): SQL {
   if ('messageIds' in target) return sql`m.id IN ${listOf(target.messageIds)}`;
   if ('threadIds' in target) {
     return sql`m.thread_id IN ${listOf(target.threadIds)} AND ${isInView(target.view, 'm')}`;
@@ -69,7 +81,7 @@ export async function changeMessages(
   const canChange = 'folder' in change ? sql`AND m.folder <> 'scheduled'` : sql``;
   const found = await db.all<{ id: MessageId; mailboxId: MailboxId; old: unknown }>(sql`
     SELECT m.id, m.mailbox_id AS mailboxId, m.${column} AS old FROM ${messages} m
-    WHERE ${isAccessibleTo(userId, 'm')} AND ${isTarget(target)} AND m.${column} <> ${value} ${canChange}
+    WHERE ${isAccessibleTo(userId, 'm')} AND ${await findTarget(db, target)} AND m.${column} <> ${value} ${canChange}
     LIMIT ${MAX_CHANGED_MESSAGES + 1}
   `);
   const changed = found.slice(0, MAX_CHANGED_MESSAGES);

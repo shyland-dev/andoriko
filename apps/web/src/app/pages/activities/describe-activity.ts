@@ -76,6 +76,14 @@ export function describeActivity(
       return { icon: 'download', text: activities.mailboxExported(event.mailbox) };
     case 'mailbox_import_started':
       return { icon: 'upload', text: activities.mailboxImportStarted(event.mailbox) };
+    case 'filter_saved':
+      return { icon: 'funnel', text: activities.filterSaved(event.mailbox) };
+    case 'filter_removed':
+      return { icon: 'funnel', text: activities.filterRemoved(event.mailbox) };
+    case 'sender_blocked':
+      return { icon: 'person-x', text: activities.senderBlocked(event.mailbox) };
+    case 'sender_unblocked':
+      return { icon: 'person-check', text: activities.senderUnblocked(event.mailbox) };
     case 'mailbox_spam_level_changed': {
       const level = spamSettings.levels[event.level];
       return {
