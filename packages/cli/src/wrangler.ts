@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -18,13 +18,26 @@ export interface Wrangler {
   attach(args: string[]): Promise<boolean>;
 }
 
-/** Usa o Wrangler que o Worker já fixa, sem depender do que estiver instalado no sistema. */
-export function createWrangler(workerDirectory: string, accountId?: string): Wrangler {
+/** O Wrangler que o Worker já fixa, sem depender do que estiver instalado no sistema. */
+function findScript(workerDirectory: string): string {
   const manifest = createRequire(path.join(workerDirectory, 'package.json')).resolve(
     'wrangler/package.json',
   );
   const { bin } = JSON.parse(readFileSync(manifest, 'utf8')) as { bin: { wrangler: string } };
-  const script = path.join(path.dirname(manifest), bin.wrangler);
+  return path.join(path.dirname(manifest), bin.wrangler);
+}
+
+/** Deixa rodando até ser encerrado. A saída vai para `log`, um arquivo já aberto. */
+export function startWrangler(workerDirectory: string, args: string[], log: number): ChildProcess {
+  return spawn(process.execPath, [findScript(workerDirectory), ...args], {
+    cwd: tmpdir(),
+    stdio: ['ignore', log, log],
+  });
+}
+
+/** Usa o Wrangler do Worker, com a conta pedida. */
+export function createWrangler(workerDirectory: string, accountId?: string): Wrangler {
+  const script = findScript(workerDirectory);
   const options = {
     // Fora do repositório, o Wrangler não acha o wrangler.jsonc e não tenta alterá-lo.
     cwd: tmpdir(),

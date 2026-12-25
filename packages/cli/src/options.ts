@@ -31,6 +31,7 @@ export interface RestoreOptions {
 
 export type Command =
   | { name: 'help' }
+  | { name: 'demo' }
   | { name: 'install'; options: InstallOptions }
   | { name: 'add-address'; options: AddressOptions }
   | { name: 'enable-domain'; options: DomainOptions }
@@ -80,6 +81,7 @@ export function readCommand(args: string[]): Command {
   const { values, positionals } = parse(args);
   const [command, ...rest] = positionals;
   if (values.help || command === undefined || command === 'help') return { name: 'help' };
+  if (command === 'demo' && rest.length === 0) return { name: 'demo' };
   if (!NAME.test(values.name)) throw new UsageError(`--name ${values.name}`);
   if (command === 'address' && rest[0] === 'add' && rest.length === 2) {
     return { name: 'add-address', options: readAddress(rest[1] ?? '', values) };

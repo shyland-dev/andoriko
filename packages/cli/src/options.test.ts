@@ -25,6 +25,11 @@ describe('readCommand', () => {
     ).toMatchObject({ options: { ...options, mailbox: 'Vendas' } });
   });
 
+  it('lê a demonstração, sem mais nada', () => {
+    expect(readCommand(['demo'])).toEqual({ name: 'demo' });
+    expect(() => readCommand(['demo', 'x'])).toThrow(UsageError);
+  });
+
   it('lê a restauração', () => {
     expect(readCommand(['restore', 'copia.tar', '--domain', 'Mail.Example.com'])).toEqual({
       name: 'restore',
