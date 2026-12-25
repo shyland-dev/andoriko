@@ -1087,6 +1087,16 @@ export const en: Messages = {
     senderUnblocked: (mailbox) => `Unblocked a sender in the mailbox ${mailbox}`,
     mailboxSpamLevelChanged: (mailbox, level) =>
       `Set the spam filter of the mailbox ${mailbox} to ${level.toLowerCase()}`,
+    mailboxRetentionChanged: {
+      trash: (mailbox, days) =>
+        days === null
+          ? `Turned off the trash cleanup of the mailbox ${mailbox}`
+          : `Set the trash cleanup of the mailbox ${mailbox} to ${days.toString()} days`,
+      spam: (mailbox, days) =>
+        days === null
+          ? `Turned off the spam cleanup of the mailbox ${mailbox}`
+          : `Set the spam cleanup of the mailbox ${mailbox} to ${days.toString()} days`,
+    },
     mailboxExported: (mailbox) => `Exported the mailbox ${mailbox}`,
     mailboxDeleted: (mailbox: string) =>
       `The mailbox ${mailbox} was erased at the end of the period`,
@@ -1194,6 +1204,25 @@ export const en: Messages = {
       high: 'With few signs. Check the spam folder now and then.',
     },
     saved: (mailbox) => `Level for ${mailbox} saved.`,
+  },
+  retention: {
+    title: 'Automatic cleanup',
+    description:
+      'Choose how long each mailbox keeps what is in the trash and spam. The period starts when the message enters the folder. Deleted messages only come back from a backup.',
+    shared: 'The period applies to everyone with access to the mailbox.',
+    folders: { trash: 'Delete what is in the trash', spam: 'Delete what is in spam' },
+    never: 'Never',
+    days: (total) => `After ${total.toString()} days`,
+    confirmTitle: (count) =>
+      count === 1 ? 'Delete 1 message?' : `Delete ${count.toLocaleString('en')} messages?`,
+    confirmMessage: {
+      trash: (count, mailbox, days) =>
+        `${count === 1 ? 'It has' : 'They have'} been in the trash of ${mailbox} for more than ${days.toString()} days. The cleanup starts in a few minutes and cannot be undone.`,
+      spam: (count, mailbox, days) =>
+        `${count === 1 ? 'It has' : 'They have'} been in the spam of ${mailbox} for more than ${days.toString()} days. The cleanup starts in a few minutes and cannot be undone.`,
+    },
+    confirm: 'Delete',
+    saved: (mailbox) => `Period for ${mailbox} saved.`,
   },
   importMail: {
     title: 'Import messages',

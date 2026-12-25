@@ -27,6 +27,7 @@ A ordem é a da tabela: o backup vem antes de tudo o que apaga ou move mensagens
 - **Spam nunca some.** A pontuação só escolhe a pasta. A pessoa vê o motivo e corrige com um botão.
 - **Um filtro só age dentro da caixa dele.** Ele não encaminha nem leva a outra caixa: assim, nunca mostra uma mensagem a quem não a acessa.
 - **Um endereço suprimido avisa, mas não impede.** Um endereço pode voltar a existir, e quem escreve sabe disso melhor do que a lista.
+- **A limpeza começa desligada.** Apagar de vez é uma escolha de quem usa a caixa, e a tela mostra antes quantas mensagens saem.
 - **O que a pessoa ensina vale para a caixa dela** e não sai da instalação.
 
 - **Uma cópia por dia, guardada por 7 dias.** A última boa nunca é apagada. Um original ou anexo é copiado uma vez só ([ADR 0011](../adr/0011-backup.md)).

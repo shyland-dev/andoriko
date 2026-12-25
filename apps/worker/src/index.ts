@@ -11,6 +11,7 @@ import { handleDeliveryBatch } from './modules/outbound/delivery.service';
 import { handleOutboundBatch } from './modules/outbound/outbound.service';
 import { recoverOutbox } from './modules/outbound/recover-outbox';
 import { removeExpiredPeople } from './modules/people/people.service';
+import { removeExpiredMessages } from './modules/retention/remove-expired-messages';
 import { removeUnusedFiles } from './modules/shared-files/shared-files.service';
 
 export { LiveUpdates } from './modules/live/live-updates';
@@ -39,6 +40,7 @@ async function recover(env: Env, now: number): Promise<void> {
     removeUnusedFiles(env, now),
     removeExpiredPeople(env, now),
     removeExpiredMailboxes(env, now),
+    removeExpiredMessages(env, now),
     maintainBackups(env, now),
   ]);
   const failure = results.find((result) => result.status === 'rejected');

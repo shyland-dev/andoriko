@@ -5,8 +5,9 @@ import type { ReadMessage } from './read-message';
 
 const prefixOf = (id: MessageId) => `messages/${id}/`;
 export const htmlKeyOf = (id: MessageId) => `${prefixOf(id)}body.html`;
+export const attachmentPrefixOf = (id: MessageId) => `${prefixOf(id)}attachments/`;
 export const attachmentKeyOf = (id: MessageId, position: number) =>
-  `${prefixOf(id)}attachments/${position.toString()}`;
+  `${attachmentPrefixOf(id)}${position.toString()}`;
 
 /** As chaves vêm do id da mensagem: repetir grava por cima, sem deixar sobras. */
 export async function storeFiles(

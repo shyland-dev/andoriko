@@ -5,6 +5,7 @@ import { backupFailureSchema } from './backup';
 import { mailRouteSchema } from './domain';
 import { mailboxStatusSchema } from './managed-mailbox';
 import { personStatusSchema } from './person';
+import { retentionDaysSchema, retentionFolderSchema } from './retention';
 import { sendProviderKindSchema } from './send-provider';
 import { spamLevelSchema } from './spam';
 import './zod-config';
@@ -53,6 +54,12 @@ export const activityEventSchema = z.discriminatedUnion('kind', [
     kind: z.literal('mailbox_spam_level_changed'),
     mailbox: z.string(),
     level: spamLevelSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('mailbox_retention_changed'),
+    mailbox: z.string(),
+    folder: retentionFolderSchema,
+    days: retentionDaysSchema,
   }),
   z.strictObject({
     kind: z.enum(['address_added', 'address_removed']),

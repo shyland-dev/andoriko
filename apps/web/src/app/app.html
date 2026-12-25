@@ -102,6 +102,21 @@
         </li>
         <li>
           <a
+            #retention="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/retention"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="retention.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="hourglass-split" />{{ messages().retention.title }}
+          </a>
+        </li>
+        <li>
+          <a
             #importMail="routerLinkActive"
             shyButton
             block

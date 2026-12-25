@@ -2,10 +2,12 @@ import {
   importQuerySchema,
   MAX_IMPORT_SIZE,
   mailboxIdSchema,
+  retentionRequestSchema,
   signatureRequestSchema,
   spamLevelRequestSchema,
   type ImportResult,
   type MailboxList,
+  type RetentionPreview,
 } from '@andoriko/contracts';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -19,6 +21,7 @@ import { recordExport } from '../export/export.repository';
 import { filterRoutes } from '../filters/filters.routes';
 import { importMessage } from '../import/import-message';
 import { recordImport } from '../import/import.repository';
+import { countExpired, saveRetention } from '../retention/retention.repository';
 import { saveSpamLevel } from '../spam/spam.repository';
 import { listMailboxes, updateSignature } from './mailboxes.repository';
 import { findOwnMailbox, mailboxNotFound } from './own-mailbox';
@@ -51,6 +54,18 @@ export const mailboxRoutes = new Hono<UserEnv>()
     const mailbox = await findOwnMailbox(context);
     const { level } = await readJson(context, spamLevelRequestSchema);
     await saveSpamLevel(context.env.DB, context.get('user'), mailbox, level);
+    return context.body(null, 204);
+  })
+  .post('/:id/retention-preview', smallBody, async (context) => {
+    const { id } = await findOwnMailbox(context);
+    const request = await readJson(context, retentionRequestSchema);
+    const count = await countExpired(context.env.DB, id, request, Date.now());
+    return context.json({ count } satisfies RetentionPreview);
+  })
+  .put('/:id/retention', smallBody, async (context) => {
+    const mailbox = await findOwnMailbox(context);
+    const request = await readJson(context, retentionRequestSchema);
+    await saveRetention(context.env.DB, context.get('user'), mailbox, request);
     return context.body(null, 204);
   })
   // Só registra o começo: a tela lê o arquivo e envia uma mensagem por vez.

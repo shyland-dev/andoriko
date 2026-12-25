@@ -19,6 +19,7 @@ import type {
   MailboxId,
   MessageId,
   PushLocale,
+  RetentionDays,
   Role,
   SendFailure,
   SendProviderSettings,
@@ -220,6 +221,9 @@ export const mailboxes = sqliteTable('mailboxes', {
   /** Com data, a caixa está fechada: ninguém a abre, ela recusa e-mail, e o cron a apaga no dia. */
   deletesAt: integer('deletes_at'),
   spamLevel: text('spam_level').$type<SpamLevel>().notNull().default('normal'),
+  /** Sem valor, a pasta não se esvazia sozinha. */
+  trashDays: integer('trash_days').$type<RetentionDays>(),
+  spamDays: integer('spam_days').$type<RetentionDays>(),
 });
 
 /** Quem acessa cada caixa. Toda leitura de mensagem depende desta tabela. */
@@ -313,6 +317,11 @@ export const messages = sqliteTable(
     dmarc: check('dmarc'),
     /** Só na que foi sozinha para o spam. */
     spamReasons: text('spam_reasons', { mode: 'json' }).$type<SpamReason[]>(),
+    /**
+     * Quando mudou de pasta. Os gatilhos da migration 0029 preenchem, para nenhum caminho esquecer: o
+     * prazo da lixeira e do spam conta daqui.
+     */
+    movedAt: integer('moved_at'),
   },
   (table) => [
     index('messages_received_idx').on(table.mailboxId, table.receivedAt),
@@ -325,8 +334,17 @@ export const messages = sqliteTable(
     index('messages_folder_idx').on(table.mailboxId, table.folder, table.receivedAt),
     index('messages_thread_idx').on(table.mailboxId, table.threadId, table.receivedAt),
     index('messages_rfc_id_idx').on(table.mailboxId, table.rfcId),
+    index('messages_moved_idx')
+      .on(table.mailboxId, table.folder, table.movedAt)
+      .where(sql`moved_at IS NOT NULL`),
   ],
 );
+
+/**
+ * Arquivos de mensagens que já saíram do banco. Só somem daqui depois de apagados do R2: uma parada no
+ * meio não deixa sobras.
+ */
+export const removedFiles = sqliteTable('removed_files', { key: text('key').primaryKey() });
 
 const messageId = () =>
   text('message_id')

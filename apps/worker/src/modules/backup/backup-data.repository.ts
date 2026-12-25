@@ -51,6 +51,7 @@ export const SKIPPED_TABLES = [
   'backups',
   'backup_parts',
   'backup_files',
+  'removed_files',
   'totp_secrets',
   'recovery_codes',
   'send_providers',

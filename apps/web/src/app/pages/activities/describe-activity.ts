@@ -91,6 +91,11 @@ export function describeActivity(
         text: activities.mailboxSpamLevelChanged(event.mailbox, level),
       };
     }
+    case 'mailbox_retention_changed':
+      return {
+        icon: 'hourglass-split',
+        text: activities.mailboxRetentionChanged[event.folder](event.mailbox, event.days),
+      };
     case 'address_added':
       return { icon: 'envelope', text: activities.addressAdded(event.address, event.mailbox) };
     case 'address_removed':

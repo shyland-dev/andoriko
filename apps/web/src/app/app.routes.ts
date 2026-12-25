@@ -47,6 +47,12 @@ export const routes: Routes = [
       import('./pages/spam-settings/spam-settings').then((module) => module.SpamSettings),
   },
   {
+    path: 'settings/retention',
+    title: 'retention' satisfies PageKey,
+    canActivate: [requireStatus('signed_in')],
+    loadComponent: () => import('./pages/retention/retention').then((module) => module.Retention),
+  },
+  {
     path: 'settings/filters',
     title: 'filters' satisfies PageKey,
     canActivate: [requireStatus('signed_in')],
