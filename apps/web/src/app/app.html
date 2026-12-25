@@ -261,6 +261,9 @@
   }
 
   <router-outlet />
+  @if (updates.isOffering()) {
+    <div class="notice-space"></div>
+  }
 </shy-app-shell>
 @if (user() && composer.isOpen()) {
   @for (session of [composer.session()]; track session) {

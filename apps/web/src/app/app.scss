@@ -26,6 +26,15 @@
   pointer-events: none;
 }
 
+// Deixa rolar o fim da página para fora do aviso de versão nova, que não fecha sozinho.
+.notice-space {
+  block-size: calc(var(--shy-responsive-unit) * 48);
+}
+
+:host:has(app-mail) .notice-space {
+  display: none;
+}
+
 .composer-failed {
   position: fixed;
   inset-block-end: var(--shy-space-6);
