@@ -39,3 +39,5 @@ O dono decidiu em 2026-12-25: R17, R18, O04, E11 (Amazon SES, Brevo e Mailjet), 
 ## Gate
 
 Restaurar um backup em uma instalação vazia e encontrar nela as mesmas mensagens, com os anexos.
+
+**Aprovado em 2026-12-25**, em uma conta real.
