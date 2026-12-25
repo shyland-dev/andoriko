@@ -244,7 +244,8 @@ Fontes: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [
 
 ## Segurança
 
-- **Token do Cloudflare:** só nas zonas escolhidas, com Zone Read, Zone Settings Edit, Email Routing Rules Edit e Email Sending Edit. DNS Edit não é necessária para ativar o envio e só entra se o reparo de DNS da F4 precisar. Banco, arquivos, filas e envio usam bindings.
+- **Token do Cloudflare:** opcional, cifrado com a `ENCRYPTION_KEY` na tabela `settings`, e nenhuma rota o devolve. Só alcança as zonas escolhidas, com Zone Read, Zone Settings Edit e Email Routing Rules Edit ([ADR 0010](adr/0010-token-do-cloudflare.md)). Banco, arquivos, filas e envio usam bindings.
+- **Diagnóstico de domínio:** `GET /api/domains/:domain`, só para o dono, lê as regras no Cloudflare e o MX, SPF, DKIM e DMARC no DNS público, por HTTPS. Uma falha de leitura sobe como erro, e nunca vira diagnóstico.
 - **Segredos:** chave de criptografia gerada pela CLI e gravada como secret do Worker. Credenciais de provedores em AES-GCM.
 - **Primeira configuração:** só abre enquanto não existe nenhuma conta e exige o `SETUP_CODE`, gerado na instalação. A criação do dono é um comando único no banco, então dois pedidos simultâneos não criam duas contas.
 - **Login:** passkey como caminho principal, senha com TOTP como alternativa. Hash em scrypt (N=2^15, r=8, p=3), com os parâmetros gravados junto para poder aumentar depois. Limite de tentativas por conta **e** por IP, inclusive no segundo fator: em 15 minutos, 10 por conta e 30 por rede (no IPv6, por /64). A tentativa é contada antes da conferência. Quem errar de propósito consegue bloquear a senha de uma conta por até 15 minutos; a passkey não entra nesse limite. A passkey exige biometria ou PIN, por isso vale por dois fatores e não pede TOTP. Ela fica presa ao domínio de `APP_URL`: trocar o domínio exige cadastrar de novo.

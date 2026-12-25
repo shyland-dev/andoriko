@@ -19,6 +19,8 @@ const configSchema = z.object({
     .string()
     .refine(isSecureOrLocal)
     .transform((value) => new URL(value).origin),
+  /** Nome do Worker no Cloudflare. Diz quais regras de e-mail são desta instalação. */
+  WORKER_NAME: z.string().min(1).default('andoriko'),
   /** Só é usado enquanto não existe nenhuma conta. Pode ser removido depois. */
   SETUP_CODE: setupCodeSchema.optional(),
   /** 32 bytes em base64. Cifra o que precisa ser lido de volta, como o segredo do TOTP. */
@@ -34,6 +36,7 @@ const configSchema = z.object({
 
 export interface Config {
   appUrl: string;
+  workerName: string;
   setupCode: string | undefined;
   encryptionKey: string;
   pushKey: { publicKey: string; privateKey: string };
@@ -46,9 +49,10 @@ export function loadConfig(env: Env): Config {
     const names = [...new Set(result.error.issues.map((issue) => issue.path.join('.')))];
     throw new Error(`Configuração inválida: ${names.join(', ')}`);
   }
-  const { APP_URL, SETUP_CODE, ENCRYPTION_KEY, PUSH_KEY } = result.data;
+  const { APP_URL, WORKER_NAME, SETUP_CODE, ENCRYPTION_KEY, PUSH_KEY } = result.data;
   return {
     appUrl: APP_URL,
+    workerName: WORKER_NAME,
     setupCode: SETUP_CODE,
     encryptionKey: ENCRYPTION_KEY,
     pushKey: PUSH_KEY,

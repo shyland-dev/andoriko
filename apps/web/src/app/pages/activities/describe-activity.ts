@@ -12,6 +12,8 @@ export function describeActivity(
       const provider = PROVIDER_NAMES[event.provider];
       return { icon: 'send', text: activities.sendingProviderChanged(event.domain, provider) };
     }
+    case 'cloudflare_token_changed':
+      return { icon: 'globe', text: activities.cloudflareTokenChanged[event.change] };
     case 'person_invited':
       return {
         icon: 'person-plus',

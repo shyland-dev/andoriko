@@ -107,6 +107,7 @@ export class App {
     const pages: { path: string; label: string; icon: string; minimum?: Role }[] = [
       { path: 'account', label: account.title, icon: 'person' },
       { path: 'signatures', label: signatures.title, icon: 'pen' },
+      { path: 'domains', label: messages.domains.title, icon: 'globe', minimum: 'owner' },
       { path: 'sending', label: messages.sendingDomains.title, icon: 'send', minimum: 'owner' },
       { path: 'appearance', label: appearance.title, icon: 'palette' },
       { path: 'security', label: security.title, icon: 'shield-lock' },
