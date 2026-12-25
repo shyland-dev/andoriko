@@ -6,13 +6,16 @@ import type {
   BackupPhase,
   BackupStatus,
   BackupTrigger,
+  DeliveryStatus,
   DraftAttachmentId,
   DraftContent,
   DraftId,
   DraftSource,
-  DeliveryStatus,
-  InvitedRole,
+  FilterActions,
+  FilterConditions,
+  FilterId,
   InviteId,
+  InvitedRole,
   MailboxId,
   MessageId,
   PushLocale,
@@ -447,6 +450,34 @@ export const spamLessons = sqliteTable(
     index('spam_lessons_verdict_idx').on(table.mailboxId, table.verdict, table.taughtAt),
     index('spam_lessons_sender_idx').on(table.mailboxId, table.sender),
   ],
+);
+
+/** Valem para todos os que acessam a caixa. */
+export const filters = sqliteTable(
+  'filters',
+  {
+    id: text('id').$type<FilterId>().primaryKey(),
+    mailboxId: text('mailbox_id')
+      .$type<MailboxId>()
+      .notNull()
+      .references(() => mailboxes.id, { onDelete: 'cascade' }),
+    conditions: text('conditions', { mode: 'json' }).$type<FilterConditions>().notNull(),
+    actions: text('actions', { mode: 'json' }).$type<FilterActions>().notNull(),
+  },
+  (table) => [index('filters_mailbox_idx').on(table.mailboxId)],
+);
+
+export const blockedSenders = sqliteTable(
+  'blocked_senders',
+  {
+    mailboxId: text('mailbox_id')
+      .$type<MailboxId>()
+      .notNull()
+      .references(() => mailboxes.id, { onDelete: 'cascade' }),
+    /** Um endereço ou um domínio, em minúsculas. */
+    sender: text('sender').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.mailboxId, table.sender] })],
 );
 
 /** Só quem escreve vê o rascunho, mesmo em uma caixa compartilhada. */

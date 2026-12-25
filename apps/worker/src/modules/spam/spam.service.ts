@@ -12,7 +12,12 @@ export async function findSpamReasons(
   message: ReadMessage,
 ): Promise<SpamReason[] | undefined> {
   const { from, recipients, attachments, spf, dkim, dmarc, subject, text } = message;
-  const { level, ...history } = await findSenderHistory(database, mailboxId, from.address);
+  const { level, isBlocked, ...history } = await findSenderHistory(
+    database,
+    mailboxId,
+    from.address,
+  );
+  if (isBlocked) return ['blocked'];
   if (level === 'off') return undefined;
   const signals = {
     ...history,

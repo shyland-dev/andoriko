@@ -19,6 +19,8 @@ export const TABLES = [
   { name: 'addresses', limit: 500 },
   { name: 'trusted_senders', limit: 500 },
   { name: 'spam_lessons', limit: 500 },
+  { name: 'filters', limit: 100 },
+  { name: 'blocked_senders', limit: 500 },
   { name: 'drafts', limit: 10 },
   { name: 'draft_attachments', limit: 500 },
   { name: 'shared_files', limit: 500 },

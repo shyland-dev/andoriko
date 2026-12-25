@@ -1,7 +1,8 @@
 import * as z from 'zod';
 
 import { draftIdSchema } from './draft-id';
-import { attachmentSchema, messageIdSchema } from './message';
+import { attachmentSchema } from './message';
+import { messageIdSchema } from './message-id';
 import { draftAttachmentIdSchema, writtenBodySchema } from './written-body';
 import './zod-config';
 

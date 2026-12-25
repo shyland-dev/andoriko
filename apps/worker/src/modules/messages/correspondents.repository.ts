@@ -4,7 +4,7 @@ import { drizzle } from 'drizzle-orm/d1';
 
 import { mailboxMembers, messageRecipients, messages, outbox } from '../../db/schema';
 import { isAccessibleTo } from './access';
-import { valuesOf } from './messages.repository';
+import { valuesOf } from './json-values';
 
 const FOLDERS = ['inbox', 'archive', 'sent'];
 /** Por pasta de cada caixa. O bastante para sugerir, sem ler anos de mensagens. */

@@ -1,0 +1,152 @@
+<div class="shy-container shy-stack page">
+  <header class="shy-stack">
+    <h1 class="shy-h2">{{ messages().filters.title }}</h1>
+    <p class="text">{{ messages().filters.description }}</p>
+  </header>
+  @if (mailbox(); as mailbox) {
+    @if (options().length > 1) {
+      <shy-form-field [label]="messages().filters.mailbox">
+        <shy-select [options]="options()" [value]="mailbox.id" (valueChange)="choose($event)" />
+      </shy-form-field>
+    }
+    @if (data.error()) {
+      <shy-alert intent="danger">
+        {{ messages().requestErrors.unknown }}
+        <button
+          shyButton
+          slot="action"
+          type="button"
+          size="sm"
+          variant="outline"
+          intent="neutral"
+          (click)="data.reload()"
+        >
+          {{ messages().common.retry }}
+        </button>
+      </shy-alert>
+    } @else if (data.hasValue()) {
+      <app-settings-section
+        [heading]="messages().filters.heading"
+        [description]="messages().filters.explanation"
+        [error]="changing.error()"
+      >
+        @if (editing()) {
+          <app-filter-form
+            [mailboxId]="mailbox.id"
+            [filter]="edited()"
+            (saved)="finish($event)"
+            (cancelled)="editing.set(undefined)"
+          />
+        } @else {
+          @if (filters().length > 0) {
+            <shy-list [attr.aria-label]="messages().filters.heading">
+              @for (item of filters(); track item.filter.id) {
+                <shy-list-item>
+                  <shy-icon slot="start" name="funnel" />
+                  <span class="name">{{ item.conditions }}</span>
+                  <span slot="secondary" class="name">{{ item.actions }}</span>
+                  <div slot="end" class="buttons">
+                    <button
+                      shyIconButton
+                      type="button"
+                      size="sm"
+                      [label]="messages().filters.edit(item.conditions)"
+                      [disabled]="changing.sending()"
+                      (click)="editing.set(item.filter)"
+                    >
+                      <shy-icon name="pen" />
+                    </button>
+                    <button
+                      shyIconButton
+                      type="button"
+                      size="sm"
+                      [label]="messages().filters.remove(item.conditions)"
+                      [disabled]="changing.sending()"
+                      (click)="remove(mailbox.id, item.filter)"
+                    >
+                      <shy-icon name="trash" />
+                    </button>
+                  </div>
+                </shy-list-item>
+              }
+            </shy-list>
+          } @else {
+            <p class="text">{{ messages().filters.none }}</p>
+          }
+          <div class="shy-cluster">
+            <button shyButton type="button" (click)="editing.set('new')">
+              <shy-icon slot="start" name="plus-circle" />{{ messages().filters.newFilter }}
+            </button>
+          </div>
+        }
+      </app-settings-section>
+      <app-settings-section
+        [heading]="messages().blocking.heading"
+        [description]="messages().blocking.explanation"
+        [error]="blocking.error()"
+      >
+        @if (rules().blockedSenders.length > 0) {
+          <shy-list [attr.aria-label]="messages().blocking.heading">
+            @for (sender of rules().blockedSenders; track sender) {
+              <shy-list-item>
+                <shy-icon slot="start" name="person-x" />
+                <span class="name">{{ sender }}</span>
+                <button
+                  shyIconButton
+                  slot="end"
+                  type="button"
+                  size="sm"
+                  [label]="messages().blocking.unblock(sender)"
+                  [disabled]="blocking.sending()"
+                  (click)="unblock(mailbox.id, sender)"
+                >
+                  <shy-icon name="trash" />
+                </button>
+              </shy-list-item>
+            }
+          </shy-list>
+        }
+        <form
+          class="shy-stack"
+          #sent="ngForm"
+          [formGroup]="blockForm"
+          (ngSubmit)="block(mailbox.id, sent)"
+        >
+          <shy-form-field
+            [label]="messages().blocking.sender"
+            [hint]="messages().blocking.hint"
+            [error]="messages().blocking.invalid"
+          >
+            <input
+              shyInput
+              required
+              type="text"
+              inputmode="email"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              [formControl]="blockForm.controls.sender"
+            />
+          </shy-form-field>
+          <div class="shy-cluster">
+            <button
+              shyButton
+              type="submit"
+              variant="outline"
+              intent="neutral"
+              [loading]="blocking.sending()"
+            >
+              {{ messages().blocking.action }}
+            </button>
+          </div>
+        </form>
+      </app-settings-section>
+    } @else {
+      <shy-skeleton [lines]="6" />
+    }
+  } @else if (mailboxes()) {
+    <p class="text">{{ messages().mailboxes.noneDescription }}</p>
+  } @else {
+    <shy-skeleton [lines]="6" />
+  }
+</div>

@@ -5,6 +5,7 @@ import { drizzle } from 'drizzle-orm/d1';
 
 import {
   addresses,
+  blockedSenders,
   mailboxes,
   messageRecipients,
   messages,
@@ -12,12 +13,18 @@ import {
   spamLessons,
 } from '../../db/schema';
 import { activityRecordIfChanged } from '../audit/audit.repository';
-import { field, valuesOf } from '../messages/messages.repository';
+import { field, valuesOf } from '../messages/json-values';
 
 /** Os mais recentes de cada lado. O que a caixa recebe muda com o tempo. */
 const MAX_LESSONS = 150;
 /** De um pedido que muda mil mensagens, as mais recentes já ensinam o bastante. */
 const MAX_TAUGHT = 100;
+
+/** O endereço, o domínio dele e os domínios acima: o que, bloqueado, alcança este remetente. */
+function listBlockable(address: string): string[] {
+  const labels = address.slice(address.lastIndexOf('@') + 1).split('.');
+  return [address, ...labels.map((_, index) => labels.slice(index).join('.'))];
+}
 
 export type Verdict = 'spam' | 'ham' | 'kept';
 
@@ -28,6 +35,7 @@ export async function findSenderHistory(
   sender: string,
 ): Promise<{
   level: SpamLevel;
+  isBlocked: boolean;
   isOwnAddress: boolean;
   lesson: 'spam' | 'ham' | null;
   isKnown: boolean;
@@ -35,6 +43,9 @@ export async function findSenderHistory(
   const [row] = await drizzle(database)
     .select({
       level: mailboxes.spamLevel,
+      isBlocked: sql<number>`EXISTS (SELECT 1 FROM ${blockedSenders} b
+        WHERE b.mailbox_id = ${mailboxId}
+          AND b.sender IN (SELECT value FROM ${valuesOf(listBlockable(sender))}))`,
       isOwnAddress: sql<number>`EXISTS (SELECT 1 FROM ${addresses} a WHERE a.address = ${sender})`,
       lesson: sql<'spam' | 'ham' | null>`(SELECT l.verdict FROM ${spamLessons} l
         WHERE l.mailbox_id = ${mailboxId} AND l.sender = ${sender} AND l.verdict <> 'kept'
@@ -47,7 +58,12 @@ export async function findSenderHistory(
     .from(mailboxes)
     .where(eq(mailboxes.id, mailboxId));
   if (row === undefined) throw new Error('A caixa não existe mais');
-  return { ...row, isOwnAddress: row.isOwnAddress === 1, isKnown: row.isKnown === 1 };
+  return {
+    ...row,
+    isBlocked: row.isBlocked === 1,
+    isOwnAddress: row.isOwnAddress === 1,
+    isKnown: row.isKnown === 1,
+  };
 }
 
 export async function listLessons(

@@ -12,7 +12,13 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import type { Attachment, Delivery, Message, MessageBody } from '@andoriko/contracts';
+import {
+  blockedSenderSchema,
+  type Attachment,
+  type Delivery,
+  type Message,
+  type MessageBody,
+} from '@andoriko/contracts';
 import {
   AlertComponent,
   AvatarComponent,
@@ -29,6 +35,7 @@ import { I18n } from '../i18n/i18n';
 import type { AnswerKind } from '../compose/answer';
 import { Compact } from '../compact';
 import { describeDate, describeMoment } from '../mail/describe-date';
+import { FiltersApi } from '../mail/filters-api';
 import { formatSize } from '../mail/format-size';
 import { cleanMessage, type ImageSource } from '../mail/message-html';
 import { splitLinks, splitQuote } from '../mail/message-text';
@@ -72,6 +79,7 @@ export class MessageView {
   readonly message = input.required<Message>();
   readonly startsOpen = input(false, { transform: booleanAttribute });
   /** Vale para as outras mensagens da mesma pessoa. */
+  private readonly filters = inject(FiltersApi);
   readonly trustChanged = output<boolean>();
   readonly opened = output();
   /** Mostra "Responder a todos". */
@@ -205,6 +213,9 @@ export class MessageView {
       },
     ].filter(({ isShown }) => isShown) as { kind: AnswerKind; icon: string; label: string }[];
   });
+  protected readonly canBlock = computed(
+    () => blockedSenderSchema.safeParse(this.message().from.address).success,
+  );
   protected readonly originalUrl = computed(() => this.api.originalUrl(this.message().id));
 
   protected readonly body = computed(() => {
@@ -287,6 +298,21 @@ export class MessageView {
       this.trustChanged.emit(isTrusted);
     } catch {
       this.snackbar.show(this.messages().images.trustFailed, { intent: 'danger' });
+    }
+  }
+
+  /** Só vale para o que ainda vai chegar: esta mensagem fica onde está. */
+  protected async block(): Promise<void> {
+    const { mailboxId, from } = this.message();
+    const texts = this.messages();
+    try {
+      await this.filters.setBlocked(mailboxId, from.address, true);
+      const answer = await this.snackbar.undo(texts.blocking.done(from.address), {
+        label: texts.mailDone.undo,
+      });
+      if (answer === 'undo') await this.filters.setBlocked(mailboxId, from.address, false);
+    } catch {
+      this.snackbar.show(texts.requestErrors.unknown, { intent: 'danger' });
     }
   }
 

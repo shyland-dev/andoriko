@@ -623,6 +623,7 @@ export const en: Messages = {
       'The link was not sent. An administrator needs to check, in Sending, that a domain can send.',
     addressTaken: 'This address already belongs to a mailbox.',
     domainUnknown: 'Only the owner can use a domain the installation does not have yet.',
+    limitReached: 'This mailbox reached its limit. Remove one to add another.',
     mailboxHasScheduled:
       'This mailbox has messages that have not gone out yet. Whoever scheduled them must cancel, or wait until they are sent.',
     accountDisabled: 'This account is disabled. Talk to whoever manages Andoriko.',
@@ -1066,6 +1067,10 @@ export const en: Messages = {
       deleting: (mailbox: string) => `Marked the mailbox ${mailbox} for deletion`,
     },
     mailboxImportStarted: (mailbox) => `Imported messages into the mailbox ${mailbox}`,
+    filterSaved: (mailbox) => `Saved a filter in the mailbox ${mailbox}`,
+    filterRemoved: (mailbox) => `Removed a filter from the mailbox ${mailbox}`,
+    senderBlocked: (mailbox) => `Blocked a sender in the mailbox ${mailbox}`,
+    senderUnblocked: (mailbox) => `Unblocked a sender in the mailbox ${mailbox}`,
     mailboxSpamLevelChanged: (mailbox, level) =>
       `Set the spam filter of the mailbox ${mailbox} to ${level.toLowerCase()}`,
     mailboxExported: (mailbox) => `Exported the mailbox ${mailbox}`,
@@ -1085,6 +1090,7 @@ export const en: Messages = {
     manual:
       'Someone with access to the mailbox marked this message as spam, or it was imported that way.',
     reasons: {
+      blocked: 'The sender is blocked in this mailbox. Unblock it in Filters and blocking.',
       sender: 'Another message from this sender was marked as spam in this mailbox.',
       own_address: 'It claims to come from an address on this installation, but does not prove it.',
       failed_check: "The sender's domain denies that it sent this message.",
@@ -1094,6 +1100,69 @@ export const en: Messages = {
       unverified: 'There is no way to confirm who sent it.',
       reply_elsewhere: 'A reply would go to another domain.',
     },
+  },
+  filters: {
+    title: 'Filters and blocking',
+    description:
+      'What each mailbox does by itself with new messages. It applies to everyone with access to the mailbox.',
+    mailbox: 'Mailbox',
+    heading: 'Filters',
+    explanation:
+      'Every new message goes through all filters. If one archives and another deletes, it is archived. Messages moved to spam are left out.',
+    none: 'No filters in this mailbox.',
+    newFilter: 'New filter',
+    editFilter: 'Edit filter',
+    matching:
+      'A message has to match every field you fill in. Within a field, any one item is enough. Separate items with commas.',
+    fields: { from: 'From', to: 'To', subject: 'Subject', words: 'Contains' },
+    hints: {
+      from: 'Name, address or domain of the sender.',
+      to: 'Includes people in copy.',
+      subject: 'Whole words, ignoring accents and case.',
+      words: 'In the subject or the text.',
+    },
+    invalidTerm: 'It needs a letter or a number, and up to 200 characters',
+    hasAttachment: 'Has an attachment',
+    destination: 'What to do',
+    destinationHint: 'Messages archived, deleted or marked as read arrive without a notification.',
+    keep: 'Keep in the inbox',
+    folders: { archive: 'Archive', trash: 'Move to trash' },
+    markRead: 'Mark as read',
+    star: 'Star',
+    noConditions: 'Fill in at least one field, with no invalid items.',
+    noActions: 'Choose what to do with the message.',
+    show: 'See what changes',
+    matched: (matched, changed) => {
+      if (matched === 0) return 'No message you already have matches this filter.';
+      const found =
+        matched === 1 ? '1 message matches' : `${matched.toLocaleString('en')} messages match`;
+      return `${found}, and ${changed === 0 ? 'none' : changed.toLocaleString('en')} would change.`;
+    },
+    examples: 'Examples of what matches',
+    applyNow: (total) =>
+      total === 1
+        ? 'Also change the one already here'
+        : `Also change the ${total.toLocaleString('en')} already here`,
+    save: 'Save filter',
+    saved: 'Filter saved.',
+    applied: 'Filter saved and applied to the messages already here',
+    partlyApplied: 'Filter saved, but only some of the messages already here changed',
+    removed: 'Filter removed',
+    edit: (filter) => `Edit the filter ${filter}`,
+    remove: (filter) => `Remove the filter ${filter}`,
+  },
+  blocking: {
+    heading: 'Blocked senders',
+    explanation:
+      'What they send goes straight to spam, even with the spam filter off. The sender is not told.',
+    sender: 'Address or domain',
+    hint: 'A domain, such as example.com, blocks all of its addresses and subdomains.',
+    invalid: 'Enter an address or a domain, such as example.com.',
+    action: 'Block',
+    blockSender: 'Block sender',
+    unblock: (sender) => `Unblock ${sender}`,
+    done: (sender) => `${sender} blocked. New messages will go to spam.`,
+    undone: (sender) => `${sender} unblocked`,
   },
   spamSettings: {
     title: 'Spam filter',

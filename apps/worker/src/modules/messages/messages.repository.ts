@@ -1,4 +1,4 @@
-import type { MailboxId, MessageId, SpamReason, ThreadId } from '@andoriko/contracts';
+import type { Filter, MailboxId, MessageId, SpamReason, ThreadId } from '@andoriko/contracts';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
@@ -10,6 +10,8 @@ import {
   messageReferences,
   messages,
 } from '../../db/schema';
+import { applyFilters } from '../filters/match-filter';
+import { field, valuesOf } from './json-values';
 import type { ReadMessage } from './read-message';
 
 /** Fora do `schema.ts` porque o Drizzle não gera tabela virtual: ela nasce na migration 0009. */
@@ -21,10 +23,6 @@ export const messageSearch = sqliteTable('message_search', {
   body: text('body'),
   files: text('files'),
 });
-
-/** Uma lista inteira em um parâmetro só: o D1 aceita até 100 por consulta. */
-export const valuesOf = (list: unknown[]) => sql`json_each(${JSON.stringify(list)})`;
-export const field = (name: string) => sql.raw(`value ->> '$.${name}'`);
 
 export async function isDuplicate(
   database: D1Database,
@@ -90,13 +88,15 @@ const UNREADABLE = {
 
 /**
  * Grava tudo de uma vez e conclui a entrega. Nos `select`, a ordem das colunas é a da tabela.
- * Sem `content`, a mensagem aparece como ilegível.
+ * Sem `content`, a mensagem aparece como ilegível. Os filtros vão no mesmo lote: ela nunca fica pela
+ * metade nem aparece antes no lugar errado.
  */
 export async function insertMessage(
   database: D1Database,
   { mergedThreads, ...message }: NewMessage,
   content: ReadMessage | undefined,
   state = ARRIVED,
+  filters: readonly Filter[] = [],
 ): Promise<void> {
   const db = drizzle(database);
   const { id, mailboxId, threadId } = message;
@@ -160,7 +160,17 @@ export async function insertMessage(
       .update(inboundDeliveries)
       .set({ status: 'processed' })
       .where(and(eq(inboundDeliveries.id, id), ne(inboundDeliveries.status, 'imported'))),
+    ...(filters.length > 0 ? [applyFilters(db, id, filters)] : []),
   ]);
+}
+
+/** Ainda está na caixa de entrada, sem ler. */
+export async function isWaiting(database: D1Database, id: MessageId): Promise<boolean> {
+  const rows = await drizzle(database)
+    .select({ id: messages.id })
+    .from(messages)
+    .where(and(eq(messages.id, id), eq(messages.folder, 'inbox'), eq(messages.isRead, false)));
+  return rows.length > 0;
 }
 
 const sizeOf = (content: string | ArrayBuffer | Uint8Array) =>

@@ -115,6 +115,18 @@
           >
             <shy-icon slot="start" name="download" />{{ messages().message.downloadOriginal }}
           </a>
+          @if (canBlock()) {
+            <button
+              shyButton
+              type="button"
+              size="sm"
+              variant="outline"
+              intent="neutral"
+              (click)="block()"
+            >
+              <shy-icon slot="start" name="person-x" />{{ messages().blocking.blockSender }}
+            </button>
+          }
         }
       </div>
     }

@@ -23,7 +23,8 @@ import {
   outbox,
 } from '../../db/schema';
 import { isAccessibleTo } from '../messages/access';
-import { field, messageSearch, valuesOf } from '../messages/messages.repository';
+import { field, valuesOf } from '../messages/json-values';
+import { messageSearch } from '../messages/messages.repository';
 import type { Person } from '../messages/read-message';
 import type { OutgoingAttachment, OutgoingMessage } from './send-provider';
 

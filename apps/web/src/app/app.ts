@@ -107,6 +107,7 @@ export class App {
     const pages: { path: string; label: string; icon: string; minimum?: Role }[] = [
       { path: 'account', label: account.title, icon: 'person' },
       { path: 'signatures', label: signatures.title, icon: 'pen' },
+      { path: 'filters', label: messages.filters.title, icon: 'funnel' },
       { path: 'spam', label: messages.spamSettings.title, icon: 'exclamation-octagon' },
       { path: 'import', label: messages.importMail.title, icon: 'upload' },
       { path: 'export', label: messages.exportMail.title, icon: 'download' },
