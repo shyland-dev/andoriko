@@ -902,6 +902,15 @@ export const ptBr = {
       month: (sent: string, included: string) =>
         `Enviadas pelo Andoriko neste mês: ${sent}. O plano pago inclui ${included} e-mails por mês, somando todos os sistemas da conta.`,
     },
+    version: {
+      title: 'Versão',
+      installed: (version: string) => `Andoriko ${version}.`,
+      upToDate: 'É a mais nova.',
+      unknown: 'Não deu para conferir agora se há uma versão nova.',
+      available: (version: string) => `A versão ${version} está disponível.`,
+      notes: 'Ver o que mudou',
+      howTo: 'Nada muda sozinho. Para atualizar, rode na pasta em que você instalou:',
+    },
   },
   backup: {
     title: 'Backup',

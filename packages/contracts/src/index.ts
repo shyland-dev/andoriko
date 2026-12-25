@@ -402,3 +402,4 @@ export {
   type SuppressedAddress,
   type SuppressionReason,
 } from './suppressed-address';
+export { versionInfoSchema, type VersionInfo } from './version';

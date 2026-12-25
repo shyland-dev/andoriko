@@ -131,7 +131,9 @@ pnpm install
 pnpm andoriko install
 ```
 
-É o mesmo comando. O que já existe é reaproveitado, e os segredos não mudam. Se a versão nova precisar de um segredo que ainda não existe, ele é criado. Em outro computador, informe o `--domain` de novo.
+Em **Visão geral**, dono e admin veem a versão instalada e se há uma nova. Para saber, o Worker lê um arquivo público do GitHub, no máximo uma vez por dia, sem enviar nada sobre a instalação. Nada é atualizado sozinho.
+
+É o mesmo comando da instalação. O que já existe é reaproveitado, e os segredos não mudam. Se a versão nova precisar de um segredo que ainda não existe, ele é criado. Em outro computador, informe o `--domain` de novo.
 
 ## Se algo falhar
 
