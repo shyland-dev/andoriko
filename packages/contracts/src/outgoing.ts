@@ -14,6 +14,24 @@ export const sendStatusSchema = z.enum([
 ]);
 export type SendStatus = z.infer<typeof sendStatusSchema>;
 
+/** O que aconteceu com a cópia de cada destinatário, depois de `sent`. */
+export const deliveryStatusSchema = z.enum([
+  /** O servidor de destino pediu para esperar. O provedor continua tentando. */
+  'delayed',
+  'delivered',
+  'bounced',
+  /** Entregue, e marcada como spam por quem recebeu. */
+  'complained',
+]);
+export type DeliveryStatus = z.infer<typeof deliveryStatusSchema>;
+
+export const deliverySchema = z.strictObject({
+  status: deliveryStatusSchema,
+  /** Resposta do servidor de destino, como ela veio. */
+  detail: z.string(),
+});
+export type Delivery = z.infer<typeof deliverySchema>;
+
 export const sendFailureSchema = z.enum([
   'sender_not_configured',
   'recipient_refused',

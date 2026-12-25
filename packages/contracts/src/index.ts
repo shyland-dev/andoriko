@@ -63,9 +63,13 @@ export {
   type ThreadId,
 } from './message';
 export {
+  deliverySchema,
+  deliveryStatusSchema,
   outgoingSchema,
   sendFailureSchema,
   sendStatusSchema,
+  type Delivery,
+  type DeliveryStatus,
   type Outgoing,
   type SendFailure,
   type SendStatus,

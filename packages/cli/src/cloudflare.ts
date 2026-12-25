@@ -132,3 +132,62 @@ export async function createWorkerRule(
     ]),
   );
 }
+
+const ZONE = /^│\s*(\S+)\s*│\s*([\da-f]{32})\s*│/gm;
+
+/** Id da zona do domínio ou do domínio acima dele. O Wrangler só o mostra nesta lista. */
+export async function findZoneId(wrangler: Wrangler, domain: string): Promise<string | undefined> {
+  const output = requireOk(await wrangler.capture(['email', 'routing', 'list']));
+  return [...output.stdout.matchAll(ZONE)]
+    .map(([, zone = '', id = '']) => ({ zone, id }))
+    .filter(({ zone }) => domain === zone || domain.endsWith(`.${zone}`))
+    .toSorted((a, b) => b.zone.length - a.zone.length)[0]?.id;
+}
+
+export async function isSendingReady(wrangler: Wrangler, domain: string): Promise<boolean> {
+  const output = await wrangler.capture(['email', 'sending', 'settings', domain]);
+  if (!output.ok && output.text.includes('No sending subdomain found')) return false;
+  const enabled = /^\s*Enabled:\s+(true|false)\s*$/m.exec(requireOk(output).stdout)?.[1];
+  // Supor que está desativado mostraria um plano errado.
+  if (enabled === undefined) throw new CloudflareError(output.text.trim());
+  return enabled === 'true';
+}
+
+export async function enableSending(wrangler: Wrangler, domain: string): Promise<void> {
+  requireOk(await wrangler.capture(['email', 'sending', 'enable', domain]));
+}
+
+const EVENT_SOURCE = 'email.sending';
+const EVENTS = ['delivered', 'deferred', 'bounced', 'failed', 'rejected', 'complained'];
+
+/** Domínios que já avisam a fila, ou `undefined` se ela não existe. */
+export async function listEventDomains(
+  wrangler: Wrangler,
+  queue: string,
+): Promise<string[] | undefined> {
+  const output = await wrangler.capture([
+    ...['queues', 'subscription', 'list', queue, '--json', '--per-page', '100'],
+  ]);
+  if (!output.ok && output.text.includes(`Queue "${queue}" does not exist`)) return undefined;
+  const subscriptions = JSON.parse(requireOk(output).stdout) as {
+    source: { type: string; domain?: string };
+  }[];
+  return subscriptions.flatMap(({ source }) =>
+    source.type === EVENT_SOURCE && source.domain !== undefined ? [source.domain] : [],
+  );
+}
+
+export async function subscribeToEvents(
+  wrangler: Wrangler,
+  queue: string,
+  zoneId: string,
+  domain: string,
+): Promise<void> {
+  requireOk(
+    await wrangler.capture([
+      ...['queues', 'subscription', 'create', queue, '--source', EVENT_SOURCE],
+      ...['--events', EVENTS.map((event) => `message.${event}`).join(',')],
+      ...['--zone-id', zoneId, '--domain', domain, '--name', `${queue} ${domain}`],
+    ]),
+  );
+}

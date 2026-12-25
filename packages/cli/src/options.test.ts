@@ -11,6 +11,10 @@ describe('readCommand', () => {
   });
 
   it('lê o endereço, com o nome da caixa opcional', () => {
+    expect(readCommand(['domain', 'enable', 'Example.com'])).toEqual({
+      name: 'enable-domain',
+      options: { domain: 'example.com', name: 'andoriko' },
+    });
     const options = { address: 'contato@example.com', name: 'andoriko' };
     expect(readCommand(['address', 'add', 'Contato@Example.com'])).toEqual({
       name: 'add-address',
@@ -34,6 +38,9 @@ describe('readCommand', () => {
     [['install', '--name', 'Com Espaço']],
     [['install', '--name', '-x']],
     [['install', '--force']],
+    [['domain', 'enable']],
+    [['domain', 'disable', 'example.com']],
+    [['domain', 'enable', 'exemplo']],
     [['address', 'add']],
     [['address', 'remove', 'a@example.com']],
     [['address', 'add', 'example.com']],

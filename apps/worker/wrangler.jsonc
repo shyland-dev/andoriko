@@ -46,6 +46,8 @@
         "max_retries": 10,
         "retry_delay": 60,
       },
+      // Avisos de entrega do Cloudflare. A assinatura é criada por domínio, pela CLI.
+      { "queue": "andoriko-outbound-events", "max_retries": 20, "retry_delay": 60 },
     ],
   },
 }

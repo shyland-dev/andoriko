@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
 import { mailboxIdSchema } from './mailbox';
-import { outgoingSchema } from './outgoing';
+import { deliverySchema, outgoingSchema } from './outgoing';
 import './zod-config';
 
 export const messageIdSchema = z.uuid({ version: 'v7' }).brand<'MessageId'>();
@@ -106,7 +106,13 @@ export const messageSchema = z.strictObject({
   folder: folderSchema,
   from: personSchema,
   /** `bcc` só vem para quem enviou. */
-  recipients: z.array(personSchema.extend({ kind: z.enum(['to', 'cc', 'bcc', 'reply_to']) })),
+  recipients: z.array(
+    personSchema.extend({
+      kind: z.enum(['to', 'cc', 'bcc', 'reply_to']),
+      /** Vazio na recebida e enquanto não há notícia. */
+      delivery: deliverySchema.nullable(),
+    }),
+  ),
   subject: z.string(),
   snippet: z.string(),
   size: z.int().min(0),

@@ -203,6 +203,14 @@ export const ptBr = {
       rejected: 'Não foi enviada: o provedor recusou a mensagem.',
       unavailable: 'Não foi enviada: o provedor de envio não respondeu.',
     },
+    bounced: (people: string) => `Não chegou a ${people}. O motivo está nos detalhes.`,
+    delivery: {
+      delayed: 'atrasada, ainda tentando',
+      delivered: 'entregue',
+      bounced: 'devolvida',
+      complained: 'marcada como spam por quem recebeu',
+    },
+    deliveryLabel: 'Entrega',
   },
   images: {
     blocked: 'As imagens de fora estão bloqueadas, porque podem avisar que você abriu a mensagem.',

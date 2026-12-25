@@ -1,4 +1,5 @@
 import type {
+  DeliveryStatus,
   MailboxId,
   MessageId,
   SendFailure,
@@ -66,7 +67,7 @@ export async function insertOutgoing(database: D1Database, message: NewOutgoing)
       isRead: true,
     }),
     db.insert(messageRecipients).select(sql`
-      SELECT ${id}, key, ${field('kind')}, ${field('name')}, ${field('address')}
+      SELECT ${id}, key, ${field('kind')}, ${field('name')}, ${field('address')}, NULL, NULL
       FROM ${valuesOf(recipients)}
     `),
     db.insert(messageSearch).select(sql`
@@ -141,7 +142,10 @@ export async function markSent(
   const db = drizzle(database);
   await db.batch([
     db.update(messages).set({ rfcId, sentAt: now }).where(eq(messages.id, id)),
-    db.update(outbox).set({ status: 'sent', failure: null, changedAt: now }).where(isSending(id)),
+    db
+      .update(outbox)
+      .set({ status: 'sent', failure: null, providerId: rfcId, changedAt: now })
+      .where(isSending(id)),
   ]);
 }
 
@@ -246,4 +250,48 @@ export async function listOverdue(
     .orderBy(outbox.sendAt)
     .limit(limit);
   return rows.map(({ id }) => id);
+}
+
+export async function isKnownSend(database: D1Database, providerId: string): Promise<boolean> {
+  const rows = await drizzle(database)
+    .select({ id: outbox.messageId })
+    .from(outbox)
+    .where(eq(outbox.providerId, providerId));
+  return rows.length > 0;
+}
+
+/** Um estado só dá lugar a outro mais adiante: aviso repetido ou atrasado não muda o fim. */
+const REPLACES: Record<DeliveryStatus, readonly DeliveryStatus[]> = {
+  delayed: [],
+  delivered: ['delayed'],
+  bounced: ['delayed'],
+  complained: ['delayed', 'delivered', 'bounced'],
+};
+
+/** Devolve a caixa, se algo mudou. */
+export async function recordDelivery(
+  database: D1Database,
+  providerId: string,
+  { address, status, detail }: { address: string; status: DeliveryStatus; detail: string },
+): Promise<MailboxId | undefined> {
+  const db = drizzle(database);
+  const [row] = await db
+    .update(messageRecipients)
+    .set({ deliveryStatus: status, deliveryDetail: detail })
+    .where(
+      and(
+        sql`${messageRecipients.messageId} =
+          (SELECT message_id FROM ${outbox} WHERE provider_id = ${providerId})`,
+        sql`lower(${messageRecipients.address}) = lower(${address})`,
+        sql`(${messageRecipients.deliveryStatus} IS NULL OR ${messageRecipients.deliveryStatus} IN
+          (SELECT value FROM ${valuesOf([...REPLACES[status]])}))`,
+      ),
+    )
+    .returning({ messageId: messageRecipients.messageId });
+  if (row === undefined) return undefined;
+  const [message] = await db
+    .select({ mailboxId: messages.mailboxId })
+    .from(messages)
+    .where(eq(messages.id, row.messageId));
+  return message?.mailboxId;
 }

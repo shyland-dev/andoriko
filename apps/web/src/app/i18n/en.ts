@@ -195,6 +195,14 @@ export const en: Messages = {
       rejected: 'Not sent: the provider refused the message.',
       unavailable: 'Not sent: the sending provider did not respond.',
     },
+    bounced: (people) => `Did not reach ${people}. The reason is in the details.`,
+    delivery: {
+      delayed: 'delayed, still trying',
+      delivered: 'delivered',
+      bounced: 'returned',
+      complained: 'marked as spam by the recipient',
+    },
+    deliveryLabel: 'Delivery',
   },
   images: {
     blocked: 'Outside images are blocked because they can reveal that you opened the message.',

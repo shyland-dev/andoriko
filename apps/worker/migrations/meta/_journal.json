@@ -85,6 +85,13 @@
       "when": 1798163528777,
       "tag": "0011_outbox",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798164329396,
+      "tag": "0012_deliveries",
+      "breakpoints": true
     }
   ]
 }

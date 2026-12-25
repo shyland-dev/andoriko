@@ -7,10 +7,12 @@ export interface Installation {
 }
 
 export const bucketOf = (name: string) => `${name}-raw`;
+export const eventQueueOf = (name: string) => `${name}-outbound-events`;
 export const queuesOf = (name: string) => [
   `${name}-inbound`,
   `${name}-inbound-failed`,
   `${name}-outbound`,
+  eventQueueOf(name),
 ];
 
 type Json = Record<string, unknown>;
