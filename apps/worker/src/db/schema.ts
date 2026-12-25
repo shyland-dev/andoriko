@@ -257,7 +257,9 @@ export const inboundDeliveries = sqliteTable(
     recipient: text('recipient').notNull(),
     size: integer('size').notNull(),
     receivedAt: integer('received_at').notNull(),
-    status: text('status', { enum: ['pending', 'processed', 'duplicate', 'failed'] }).notNull(),
+    status: text('status', {
+      enum: ['pending', 'processed', 'duplicate', 'failed', 'imported'],
+    }).notNull(),
   },
   (table) => [index('inbound_deliveries_status_idx').on(table.status, table.receivedAt)],
 );

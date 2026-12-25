@@ -1,0 +1,87 @@
+<div class="shy-container shy-stack page">
+  <header class="shy-stack">
+    <h1 class="shy-h2">{{ messages().importMail.title }}</h1>
+    <p class="text">{{ messages().importMail.description }}</p>
+    <p class="text">{{ messages().importMail.takeout }}</p>
+  </header>
+  @if (request.error(); as text) {
+    <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
+  }
+  @if (progress(); as current) {
+    <section class="shy-stack progress">
+      <h2 class="shy-h4" role="status">{{ current.heading }}</h2>
+      @if (current.reason) {
+        <shy-alert intent="warning" urgent>{{ current.reason }}</shy-alert>
+      }
+      @if (current.status === 'running') {
+        <shy-progress [value]="current.percent" [label]="messages().importMail.progressLabel" />
+        <p class="text">{{ messages().importMail.keepOpen }}</p>
+      }
+      <ul class="counts">
+        @for (count of current.counts; track $index) {
+          <li>{{ count }}</li>
+        }
+      </ul>
+      @if (current.problems.length > 0) {
+        <details>
+          <summary>{{ messages().importMail.problemsHeading }}</summary>
+          <ul class="counts">
+            @for (problem of current.problems; track $index) {
+              <li>{{ problem }}</li>
+            }
+          </ul>
+        </details>
+      }
+      @if (current.status === 'running') {
+        <button
+          shyButton
+          type="button"
+          class="action"
+          variant="outline"
+          intent="neutral"
+          (click)="cancel()"
+        >
+          {{ messages().importMail.stop }}
+        </button>
+      }
+    </section>
+  }
+  @if (mailboxes(); as list) {
+    @if (list.length === 0) {
+      <p class="text">{{ messages().mailboxes.noneDescription }}</p>
+    } @else if (!isRunning()) {
+      <form class="shy-stack form" (submit)="$event.preventDefault(); start()">
+        <shy-form-field [label]="messages().importMail.mailbox">
+          <shy-select
+            [options]="mailboxOptions()"
+            [value]="mailbox()?.id"
+            (valueChange)="setMailbox($event)"
+          />
+        </shy-form-field>
+        <shy-form-field
+          [label]="messages().importMail.folder"
+          [hint]="messages().importMail.folderHint"
+        >
+          <shy-select
+            [options]="folderOptions()"
+            [value]="folder()"
+            (valueChange)="setFolder($event)"
+          />
+        </shy-form-field>
+        <shy-form-field [label]="messages().importMail.files">
+          <shy-file-dropzone
+            multiple
+            [prompt]="messages().importMail.prompt"
+            [removeLabel]="messages().importMail.remove"
+            [(files)]="files"
+          />
+        </shy-form-field>
+        <button shyButton type="submit" class="action" [disabled]="files().length === 0">
+          <shy-icon slot="start" name="upload" />{{ messages().importMail.start }}
+        </button>
+      </form>
+    }
+  } @else {
+    <shy-skeleton [lines]="4" />
+  }
+</div>

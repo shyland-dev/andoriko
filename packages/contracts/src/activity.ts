@@ -40,7 +40,7 @@ export const activityEventSchema = z.discriminatedUnion('kind', [
     status: mailboxStatusSchema,
   }),
   z.strictObject({
-    kind: z.enum(['mailbox_deleted', 'mailbox_exported']),
+    kind: z.enum(['mailbox_deleted', 'mailbox_exported', 'mailbox_import_started']),
     mailbox: z.string(),
   }),
   z.strictObject({

@@ -249,6 +249,15 @@ Uma cópia por dia vai para o bucket `andoriko-backup`, em passos pela fila `bac
 
 O dono, com a identidade confirmada, baixa uma cópia em `GET /api/backups/:id/download`: um `.tar` montado durante o envio, com o `manifest.json` por último. A restauração é feita pela CLI, em `/api/restore`, só em uma instalação sem contas, com o código de configuração e o mesmo schema. Enquanto ela anda, o cron espera e ninguém cria a primeira conta ([ADR 0012](adr/0012-restaurar-backup.md)).
 
+## Importar
+
+O navegador lê o `.mbox` no computador da pessoa e envia cada mensagem em `POST /api/mailboxes/:id/messages`, até 4 por vez. Assim, o tamanho do arquivo não importa, e uma mensagem ruim não para as outras. O Worker guarda o original e grava a mensagem na hora, sem passar pela fila de entrada nem avisar os aparelhos.
+
+- **Repetir não duplica:** uma mensagem com o mesmo `Message-ID`, remetente e assunto na caixa, ou com o mesmo conteúdo, não entra de novo. O navegador guarda até onde foi, sem o nome do arquivo, e o mesmo arquivo continua dali.
+- **Pasta, leitura e estrela** vêm do primeiro `X-Gmail-Labels`, em português ou inglês. Sem ele, a pessoa escolhe a pasta, e o que saiu de um endereço da caixa vai para os enviados. Rascunhos ficam de fora.
+- **Uma importada nunca aparece como verificada.** O resultado de SPF, DKIM e DMARC que ela traz pode ter sido escrito por quem a enviou.
+- O registro em `inbound_deliveries` fica como `imported`: não conta nas recebidas do dia, e o cron não a entrega de novo.
+
 ## Exportar
 
 `GET /api/mailboxes/:id/export` escreve a caixa em um `.mbox` durante o envio, da mais antiga à mais nova. Só quem acessa a caixa exporta, com a identidade confirmada, e isso fica em **Atividades**. As recebidas saem do original, sem mudança. As enviadas não têm original e são montadas do banco e do R2, como no envio por SMTP. Cada uma leva a pasta, a estrela e o estado de leitura em `X-Gmail-Labels`, como no Google Takeout. O formato é o `mboxrd`, que marca com `>` as linhas que começam com `From `. Se algo falha, a resposta é cortada, e o navegador mostra que o arquivo não veio inteiro.

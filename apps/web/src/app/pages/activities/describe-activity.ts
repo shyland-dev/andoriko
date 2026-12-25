@@ -74,6 +74,8 @@ export function describeActivity(
       return { icon: 'trash', text: activities.mailboxDeleted(event.mailbox) };
     case 'mailbox_exported':
       return { icon: 'download', text: activities.mailboxExported(event.mailbox) };
+    case 'mailbox_import_started':
+      return { icon: 'upload', text: activities.mailboxImportStarted(event.mailbox) };
     case 'address_added':
       return { icon: 'envelope', text: activities.addressAdded(event.address, event.mailbox) };
     case 'address_removed':

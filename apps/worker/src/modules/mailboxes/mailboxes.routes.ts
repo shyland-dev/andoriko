@@ -1,10 +1,14 @@
 import {
+  importQuerySchema,
+  MAX_IMPORT_SIZE,
   mailboxIdSchema,
   signatureRequestSchema,
+  type ImportResult,
   type MailboxId,
   type MailboxList,
 } from '@andoriko/contracts';
 import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 
 import { HttpError } from '../../http/errors';
 import { readJson, smallBody } from '../../http/json';
@@ -12,9 +16,18 @@ import { attachmentHeader } from '../../http/send-file';
 import { requireConfirmedIdentity, requireUser, type UserEnv } from '../auth/require-user';
 import { streamMailbox } from '../export/export-mailbox';
 import { findMailboxName, recordExport } from '../export/export.repository';
+import { importMessage } from '../import/import-message';
+import { recordImport } from '../import/import.repository';
 import { listMailboxes, updateSignature } from './mailboxes.repository';
 
 const notFound = () => new HttpError(404, 'not_found', 'Caixa não encontrada');
+
+const importBody = bodyLimit({
+  maxSize: MAX_IMPORT_SIZE,
+  onError: () => {
+    throw new HttpError(413, 'request_too_large', 'Mensagem grande demais');
+  },
+});
 
 /** Igual para a que não existe e para a de outra pessoa. */
 async function findOwnMailbox(context: Context<UserEnv>): Promise<{ id: MailboxId; name: string }> {
@@ -38,6 +51,23 @@ export const mailboxRoutes = new Hono<UserEnv>()
     const userId = context.get('user').id;
     if (!(await updateSignature(context.env.DB, userId, id.data, signature))) throw notFound();
     return context.body(null, 204);
+  })
+  // Só registra o começo: a tela lê o arquivo e envia uma mensagem por vez.
+  .post('/:id/imports', async (context) => {
+    const { name } = await findOwnMailbox(context);
+    await recordImport(context.env.DB, context.get('user'), name);
+    return context.body(null, 204);
+  })
+  .post('/:id/messages', importBody, async (context) => {
+    const { id } = await findOwnMailbox(context);
+    const query = importQuerySchema.safeParse(context.req.query());
+    if (!query.success) throw new HttpError(400, 'invalid_request', 'Dados inválidos');
+    const bytes = await context.req.arrayBuffer();
+    const outcome = await importMessage(context.env, id, bytes, query.data.folder);
+    if (outcome === undefined) {
+      throw new HttpError(422, 'message_unreadable', 'A mensagem não pode ser lida');
+    }
+    return context.json({ outcome } satisfies ImportResult);
   })
   // Leva a caixa inteira de uma vez: uma tela esquecida aberta não basta.
   .use('/:id/export', requireConfirmedIdentity)
