@@ -153,7 +153,7 @@
     <ul class="files" [attr.aria-label]="messages().compose.files.label">
       @for (file of files(); track file.id) {
         <li class="file">
-          <shy-icon [name]="file.hasFailed ? 'exclamation-triangle' : 'paperclip'" />
+          <shy-icon [name]="file.icon" />
           @if (file.url) {
             <a class="file-name" [href]="file.url" [download]="file.name">{{ file.name }}</a>
           } @else {

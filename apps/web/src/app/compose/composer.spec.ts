@@ -3,6 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import {
   MAX_ATTACHMENTS_SIZE,
+  MAX_SHARED_FILE_SIZE,
   type DraftAttachment,
   type DraftContent,
   type DraftId,
@@ -44,6 +45,7 @@ const toAttachment = (id: DraftAttachment['id'], { name, type, size }: File, isI
   contentType: type,
   size,
   isInline,
+  isShared: false,
 });
 
 const settle = () => vi.advanceTimersByTimeAsync(0);
@@ -235,7 +237,7 @@ describe('Composer', () => {
     composer.update({ subject: 'Viagem de abril' });
     const sending = composer.send();
     await vi.advanceTimersByTimeAsync(0);
-    expect(api.send).toHaveBeenCalledWith(SAVED, 4);
+    expect(api.send).toHaveBeenCalledWith(SAVED, 4, '');
     expect(composer.isOpen()).toBe(false);
 
     await answer('undo');
@@ -335,7 +337,7 @@ describe('Composer', () => {
       void composer.send();
       await vi.advanceTimersByTimeAsync(0);
       expect(api.save).toHaveBeenCalledTimes(1);
-      expect(api.send).toHaveBeenCalledExactlyOnceWith(expect.anything(), 1);
+      expect(api.send).toHaveBeenCalledExactlyOnceWith(expect.anything(), 1, '');
     });
 
     it('guarda o que estava aberto', async () => {
@@ -371,14 +373,37 @@ describe('Composer', () => {
       expect(api.remove).not.toHaveBeenCalled();
     });
 
-    it('não passa do limite, e diz qual arquivo não coube', async () => {
+    it('o que passa do limite da mensagem vai como link, com a validade no texto', async () => {
+      const { api, composer } = setUp();
+      api.attach.mockImplementation((_, { id, file, isShared }) =>
+        Promise.resolve({ ...toAttachment(id, file), isShared }),
+      );
+      composer.write();
+      composer.update({ recipients: [TO] });
+      composer.attach([
+        createFile('video.mov', MAX_ATTACHMENTS_SIZE + 1),
+        createFile('a.pdf', MAX_ATTACHMENTS_SIZE),
+      ]);
+      await settle();
+      expect(composer.attachments().map(({ isShared }) => isShared)).toEqual([true, false]);
+      const sending = composer.send();
+      await settle();
+      expect(api.send.mock.lastCall?.[2]).toMatch(/^Arquivos por link, .*\d{4}/);
+      void sending;
+    });
+
+    it('não passa do limite do link nem do corpo, e diz qual arquivo não coube', async () => {
       const { api, composer } = setUp();
       composer.write();
-      composer.attach([createFile('a.pdf', MAX_ATTACHMENTS_SIZE), createFile('b.pdf')]);
+      composer.attach([createFile('a.pdf'), createFile('b.pdf', MAX_SHARED_FILE_SIZE + 1)]);
       await settle();
       expect(api.attach).toHaveBeenCalledTimes(1);
       expect(composer.fileError()).toContain('b.pdf');
       expect(composer.fileError()).not.toContain('a.pdf');
+
+      composer.attach([createFile('c.png', MAX_ATTACHMENTS_SIZE + 1)], true);
+      expect(composer.fileError()).toContain('c.png');
+      expect(api.attach).toHaveBeenCalledTimes(1);
     });
 
     it('uma imagem tirada do corpo dá lugar a outro arquivo', async () => {

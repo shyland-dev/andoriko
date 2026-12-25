@@ -4,6 +4,9 @@ import {
   listBodyImages,
   MAX_ATTACHMENTS_SIZE,
   MAX_DRAFT_ATTACHMENTS,
+  MAX_SHARED_FILE_SIZE,
+  MAX_SHARED_FILES,
+  SHARED_FILE_DAYS,
   type Draft,
   type DraftAttachment,
   type DraftAttachmentId,
@@ -173,7 +176,10 @@ export class Composer {
     return draftId !== undefined && isKnown ? attachmentUrl(draftId, id) : undefined;
   }
 
-  /** Inclui os arquivos que cabem e diz quais não couberam. Devolve o id de cada um. */
+  /**
+   * Inclui os arquivos e diz quais não couberam. O que passa do limite da mensagem vai como link,
+   * menos uma imagem do corpo. Devolve o id de cada um.
+   */
   attach(files: readonly File[], isInline = false): (DraftAttachmentId | undefined)[] {
     this.fileErrorState.set(undefined);
     const refused: string[] = [];
@@ -181,17 +187,19 @@ export class Composer {
       const draft = this.draft();
       if (draft === undefined) return undefined;
       if (!this.fits(file)) this.dropUnusedImages();
-      if (!this.fits(file)) {
+      const isShared = !this.fits(file);
+      if (isShared && (isInline || !this.canShare(file))) {
         refused.push(file.name);
         return undefined;
       }
       const id = newAttachmentId();
       if (draft.revision === 0) this.isDirty = true;
-      void this.upload(draft.id, { id, file, isInline });
+      void this.upload(draft.id, { id, file, isInline, isShared });
       return id;
     });
     if (refused.length > 0) {
-      this.fileErrorState.set(this.messages().compose.files.tooLarge(refused));
+      const { imageTooLarge, tooLarge } = this.messages().compose.files;
+      this.fileErrorState.set((isInline ? imageTooLarge : tooLarge)(refused));
     }
     return ids;
   }
@@ -379,7 +387,7 @@ export class Composer {
 
   private async upload(
     draftId: DraftId,
-    file: Pick<Upload, 'id' | 'file' | 'isInline'>,
+    file: Pick<Upload, 'id' | 'file' | 'isInline' | 'isShared'>,
   ): Promise<void> {
     this.errorState.set(undefined);
     const attachment = await this.allUploads.send(draftId, file, () =>
@@ -421,15 +429,28 @@ export class Composer {
     const source = this.content()?.source;
     const quoted = source?.hasQuote ? this.sourceAttachments().filter(isBodyImage) : [];
     const original = new Set([...this.keptAttachments(), ...quoted]);
-    const uploading = this.uploads();
+    const attached = this.attachments().filter(({ isShared }) => !isShared);
+    const uploading = this.uploads().filter(({ isShared }) => !isShared);
     const used =
-      sizeOf(this.attachments()) +
-      sizeOf([...original]) +
-      sizeOf(uploading.map((item) => item.file));
+      sizeOf(attached) + sizeOf([...original]) + sizeOf(uploading.map((item) => item.file));
     return (
       used + file.size <= MAX_ATTACHMENTS_SIZE &&
-      this.attachments().length + uploading.length < MAX_DRAFT_ATTACHMENTS
+      attached.length + uploading.length < MAX_DRAFT_ATTACHMENTS
     );
+  }
+
+  private canShare({ size }: File): boolean {
+    const shared = [...this.attachments(), ...this.uploads()].filter(({ isShared }) => isShared);
+    return size <= MAX_SHARED_FILE_SIZE && shared.length < MAX_SHARED_FILES;
+  }
+
+  /** Apresenta os links na mensagem. */
+  private filesHeading(files: readonly DraftAttachment[]): string {
+    if (!files.some(({ isShared }) => isShared)) return '';
+    const date = new Date();
+    date.setDate(date.getDate() + SHARED_FILE_DAYS);
+    const until = date.toLocaleDateString(this.i18n.locale(), { dateStyle: 'long' });
+    return this.messages().compose.files.heading(until);
   }
 
   /** As imagens tiradas do corpo ficam guardadas para o desfazer, até faltar espaço. */
@@ -461,7 +482,11 @@ export class Composer {
       const draft = this.draft();
       if (draft === undefined) return;
       ({ id } = draft);
-      const messageId = await this.api.send(id, draft.revision);
+      const messageId = await this.api.send(
+        id,
+        draft.revision,
+        this.filesHeading(draft.attachments),
+      );
       undo = () => this.api.undoSend(messageId);
       this.hide();
       this.notify();

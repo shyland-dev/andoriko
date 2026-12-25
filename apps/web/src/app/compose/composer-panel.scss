@@ -140,14 +140,14 @@
 }
 
 .file-name {
-  min-inline-size: 0;
+  flex-shrink: 1;
+  min-inline-size: calc(var(--shy-responsive-unit) * 60);
   overflow-wrap: anywhere;
   unicode-bidi: isolate;
 }
 
 .file-size {
   flex-grow: 1;
-  flex-shrink: 0;
   color: var(--shy-color-text-muted);
   font-size: var(--shy-text-sm);
 }

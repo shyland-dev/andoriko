@@ -14,6 +14,7 @@ import { liveRoutes } from './modules/live/live.routes';
 import { mailboxRoutes } from './modules/mailboxes/mailboxes.routes';
 import { messageRoutes, threadRoutes } from './modules/messages/messages.routes';
 import { outboxRoutes } from './modules/outbound/outbound.routes';
+import { sharedFileRoutes } from './modules/shared-files/shared-files.routes';
 
 export interface AppEnv {
   Bindings: Env;
@@ -28,6 +29,7 @@ export function createApp(): Hono<AppEnv> {
     context.header('Cache-Control', 'no-store');
     await next();
   });
+  app.route('/api/shared-files', sharedFileRoutes);
   app.use('/api/*', requireSameOrigin);
   app.route('/api/account', accountRoutes);
   app.route('/api/account/confirmation', confirmationRoutes);

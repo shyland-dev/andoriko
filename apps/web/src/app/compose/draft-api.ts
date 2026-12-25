@@ -32,6 +32,8 @@ export interface NewAttachment {
   id: DraftAttachmentId;
   file: File;
   isInline: boolean;
+  /** Grande demais para a mensagem: vai como link. */
+  isShared: boolean;
 }
 
 export const attachmentUrl = (draftId: DraftId, id: DraftAttachmentId) =>
@@ -67,10 +69,12 @@ export class DraftApi {
   /** O rascunho já precisa estar salvo. Repetir com o mesmo id não duplica. */
   async attach(
     draftId: DraftId,
-    { id, file, isInline }: NewAttachment,
+    { id, file, isInline, isShared }: NewAttachment,
     options: Omit<UploadOptions, 'headers'>,
   ): Promise<DraftAttachment> {
-    const url = `${attachmentUrl(draftId, id)}${isInline ? '?inline=true' : ''}`;
+    const url = isShared
+      ? `/api/drafts/${draftId}/shared-files/${id}`
+      : `${attachmentUrl(draftId, id)}${isInline ? '?inline=true' : ''}`;
     const headers = {
       'Content-Type': MEDIA_TYPE.test(file.type) ? file.type : 'application/octet-stream',
       [FILE_NAME_HEADER]: encodeURIComponent(file.name.toWellFormed()),
@@ -88,8 +92,8 @@ export class DraftApi {
     return draftAttachmentListSchema.parse(await firstValueFrom(response)).attachments;
   }
 
-  async send(id: DraftId, revision: number): Promise<MessageId> {
-    const response = this.http.post<unknown>(`/api/drafts/${id}/send`, { revision });
+  async send(id: DraftId, revision: number, filesHeading: string): Promise<MessageId> {
+    const response = this.http.post<unknown>(`/api/drafts/${id}/send`, { revision, filesHeading });
     return draftSendResultSchema.parse(await firstValueFrom(response)).messageId;
   }
 

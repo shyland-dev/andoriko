@@ -10,7 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import type { DraftAttachmentId } from '@andoriko/contracts';
+import { SHARED_FILE_DAYS, type DraftAttachmentId } from '@andoriko/contracts';
 import {
   AlertComponent,
   ButtonComponent,
@@ -122,15 +122,18 @@ export class ComposerPanel {
   /** As imagens do corpo só aparecem aqui enquanto sobem, ou se falharem. */
   protected readonly files = computed(() => {
     const locale = this.i18n.locale();
-    const { unnamed, failed } = this.messages().compose.files;
+    const { unnamed, failed, asLink } = this.messages().compose.files;
     return [
       ...this.composer
         .attachments()
         .filter(({ isInline }) => !isInline)
-        .map(({ id, fileName, size }) => ({
+        .map(({ id, fileName, size, isShared }) => ({
           id,
           name: fileName,
-          detail: formatSize(size, locale),
+          detail: [formatSize(size, locale), ...(isShared ? [asLink(SHARED_FILE_DAYS)] : [])].join(
+            ' · ',
+          ),
+          icon: isShared ? 'link-45deg' : 'paperclip',
           url: this.composer.attachmentUrl(id),
           hasFailed: false,
         })),
@@ -140,6 +143,7 @@ export class ComposerPanel {
         detail: hasFailed
           ? failed
           : progress.toLocaleString(locale, { style: 'percent', maximumFractionDigits: 0 }),
+        icon: hasFailed ? 'exclamation-triangle' : 'paperclip',
         url: undefined,
         hasFailed,
       })),

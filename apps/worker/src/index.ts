@@ -6,6 +6,7 @@ import { recoverDeliveries } from './modules/inbound/recover-deliveries';
 import { handleDeliveryBatch } from './modules/outbound/delivery.service';
 import { handleOutboundBatch } from './modules/outbound/outbound.service';
 import { recoverOutbox } from './modules/outbound/recover-outbox';
+import { removeUnusedFiles } from './modules/shared-files/shared-files.service';
 
 export { LiveUpdates } from './modules/live/live-updates';
 
@@ -23,9 +24,13 @@ function handleBatch(batch: MessageBatch, env: Env): Promise<void> {
   return handle(batch, env);
 }
 
-/** Uma tarefa que falha não impede a outra. */
+/** Uma tarefa que falha não impede as outras. */
 async function recover(env: Env, now: number): Promise<void> {
-  const results = await Promise.allSettled([recoverDeliveries(env, now), recoverOutbox(env, now)]);
+  const results = await Promise.allSettled([
+    recoverDeliveries(env, now),
+    recoverOutbox(env, now),
+    removeUnusedFiles(env, now),
+  ]);
   const failure = results.find((result) => result.status === 'rejected');
   if (failure !== undefined) throw toLoggableError(failure.reason);
 }

@@ -64,6 +64,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/setup/setup').then((module) => module.Setup),
   },
   {
+    // Para quem recebeu um link: abre sem conta.
+    path: 'file/:id',
+    title: 'sharedFile' satisfies PageKey,
+    loadComponent: () =>
+      import('./pages/shared-file/shared-file').then((module) => module.SharedFilePage),
+  },
+  {
     path: 'unavailable',
     title: 'unavailable' satisfies PageKey,
     loadComponent: () =>

@@ -176,6 +176,7 @@ O provedor é uma interface com `send()` e uma classificação de erro em tempor
 - **Enviar** (`POST /api/drafts/:id/send`) cria a mensagem e esconde o rascunho. Desfazer apaga a mensagem, e o rascunho volta sozinho. Ele só é apagado quando o provedor aceita o envio. Repetir o pedido devolve a mesma mensagem.
 - **Anexos** ficam em `drafts/<rascunho>/<anexo>` no R2, até 18 MiB somados. O arquivo é guardado antes do registro, então um anexo listado sempre existe.
 - **Imagens no corpo** são anexos marcados como `is_inline`. O corpo guarda só o id, e o Worker troca por `cid:` ao enviar. A que o corpo não usa mais não sai. O id é criado pela tela e só não se repete no mesmo rascunho: separar um rascunho de outro copia os anexos sem mexer no corpo.
+- **Arquivos grandes** ficam em `shared/<rascunho>/<arquivo>` e em `shared_files`, passam direto para o R2 sem ficar na memória e saem como link ([ADR 0006](adr/0006-link-para-arquivo-grande.md)). O registro sobrevive ao rascunho e some quando vence.
 
 ## Modelo de dados
 
@@ -192,7 +193,7 @@ O provedor é uma interface com `send()` e uma classificação de erro em tempor
 | `attachments`                                                     | Metadados; o arquivo fica no R2                     |
 | `message_search`                                                  | Índice FTS5                                         |
 | `folders`, `labels`, `message_labels`                             | Organização                                         |
-| `drafts`, `draft_attachments`, `outbox`                           | Escrita e envio                                     |
+| `drafts`, `draft_attachments`, `shared_files`, `outbox`           | Escrita e envio                                     |
 | `send_providers`                                                  | Configuração, com credenciais cifradas              |
 | `audit_log`                                                       | Ações sensíveis                                     |
 | `settings`                                                        | Configuração da instalação                          |

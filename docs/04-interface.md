@@ -88,7 +88,8 @@ O modo compacto usa os mixins da lib ou `@media (max-aspect-ratio: 3/5)`.
 
 - O clipe anexa arquivos, e o botão de imagem as põe no texto. Também dá para colar e arrastar: uma imagem solta no texto entra nele, e o resto vira anexo.
 - Os arquivos sobem um por vez, com a porcentagem ao lado, e seguem subindo se a mensagem for fechada. O que falha fica na lista, com "Tentar de novo".
-- Só dá para enviar depois que tudo subiu. O limite de 18 MB conta também o que segue da mensagem original, e é conferido antes de subir.
+- Só dá para enviar depois que tudo subiu. A mensagem leva até 18 MB, contando o que segue da original. O arquivo que passa disso vai como link, por 30 dias, e a lista diz isso antes do envio. O limite do link é de 95 MB.
+- Quem recebe abre o link em uma página com nome, tamanho e validade, sem precisar de conta ([ADR 0006](adr/0006-link-para-arquivo-grande.md)).
 - Tocar em uma imagem abre o campo da descrição, para quem não a vê. Ela sai com até 640 pontos de largura.
 - Uma imagem tirada do texto não sai na mensagem, mas fica guardada para o desfazer, até faltar espaço.
 

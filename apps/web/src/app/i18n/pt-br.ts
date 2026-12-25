@@ -215,7 +215,11 @@ export const ptBr = {
       uploadFailed: (name: string) => `“${name}” não foi anexado. Abra o rascunho e tente de novo.`,
       removeFailed: (name: string) => `Não foi possível remover “${name}”.`,
       tooLarge: (names: string[]) =>
+        `Não coube: ${names.join(', ')}. Um arquivo que vai como link pode ter até 95 MB.`,
+      imageTooLarge: (names: string[]) =>
         `Não coube: ${names.join(', ')}. Os anexos e as imagens somam até 18 MB por mensagem.`,
+      asLink: (days: number) => `vai como link, por ${days.toString()} dias`,
+      heading: (date: string) => `Arquivos por link, disponíveis até ${date}:`,
       lost: 'Os anexos e as imagens saíram junto com o outro rascunho. Inclua-os de novo.',
     },
     keepMine: 'Salvar o meu como novo',
@@ -531,6 +535,17 @@ export const ptBr = {
     shortcuts: 'Atalhos de uma tecla',
     shortcutsHint:
       'Por exemplo, E arquiva e / busca. Aperte ? para ver todos. Ctrl+K continua valendo com esta opção desligada.',
+  },
+  sharedFile: {
+    title: 'Arquivo enviado por e-mail',
+    loading: 'Abrindo o link',
+    details: (size: string, date: string) =>
+      `${size}. Disponível até ${date}. Só baixe se você conhece quem enviou.`,
+    download: 'Baixar arquivo',
+    invalidHeading: 'Link vencido ou incompleto',
+    invalidDescription: 'Confira se o endereço foi copiado inteiro ou peça outro a quem enviou.',
+    failedHeading: 'Não foi possível abrir o link',
+    failedDescription: 'Verifique sua conexão e tente novamente.',
   },
   notFound: {
     title: 'Página não encontrada',

@@ -350,6 +350,27 @@ export const drafts = sqliteTable(
   ],
 );
 
+/**
+ * Arquivos grandes, que saem como link. Sobrevivem ao rascunho, que some depois do envio: por isso
+ * `draftId` não é chave estrangeira. Sem rascunho e sem validade, o cron apaga.
+ */
+export const sharedFiles = sqliteTable(
+  'shared_files',
+  {
+    id: text('id').$type<DraftAttachmentId>().primaryKey(),
+    draftId: text('draft_id').$type<DraftId>().notNull(),
+    fileName: text('file_name').notNull(),
+    contentType: text('content_type').notNull(),
+    size: integer('size').notNull(),
+    /** Vazio até a mensagem ser enviada. */
+    expiresAt: integer('expires_at'),
+  },
+  (table) => [
+    index('shared_files_draft_idx').on(table.draftId),
+    index('shared_files_expiry_idx').on(table.expiresAt),
+  ],
+);
+
 /** O id só não se repete no mesmo rascunho: copiar um rascunho mantém os ids que o corpo usa. */
 export const draftAttachments = sqliteTable(
   'draft_attachments',

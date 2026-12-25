@@ -208,7 +208,11 @@ export const en: Messages = {
       uploadFailed: (name) => `“${name}” was not attached. Open the draft and try again.`,
       removeFailed: (name) => `Could not remove “${name}”.`,
       tooLarge: (names) =>
+        `Did not fit: ${names.join(', ')}. A file sent as a link can have up to 95 MB.`,
+      imageTooLarge: (names) =>
         `Did not fit: ${names.join(', ')}. Attachments and images can add up to 18 MB per message.`,
+      asLink: (days) => `goes as a link, for ${days.toString()} days`,
+      heading: (date) => `Files by link, available until ${date}:`,
       lost: 'The attachments and images left with the other draft. Add them again.',
     },
     keepMine: 'Save mine as new',
@@ -518,6 +522,17 @@ export const en: Messages = {
     shortcuts: 'Single-key shortcuts',
     shortcutsHint:
       'For example, E archives and / searches. Press ? to see them all. Ctrl+K still works with this option off.',
+  },
+  sharedFile: {
+    title: 'File sent by email',
+    loading: 'Opening the link',
+    details: (size, date) =>
+      `${size}. Available until ${date}. Only download it if you know who sent it.`,
+    download: 'Download file',
+    invalidHeading: 'Expired or incomplete link',
+    invalidDescription: 'Check that the whole address was copied, or ask the sender for a new one.',
+    failedHeading: 'Could not open the link',
+    failedDescription: 'Check your connection and try again.',
   },
   notFound: {
     title: 'Page not found',

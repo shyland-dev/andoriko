@@ -157,3 +157,12 @@ export {
   type WrittenBody,
   type WrittenInline,
 } from './written-body';
+export {
+  MAX_SHARED_FILE_SIZE,
+  MAX_SHARED_FILES,
+  SHARED_FILE_DAYS,
+  sharedFileRequestSchema,
+  sharedFileSchema,
+  type SharedFile,
+  type SharedFileRequest,
+} from './shared-file';
