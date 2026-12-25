@@ -35,6 +35,11 @@ export const en: Messages = {
     emptyHeading: 'Nothing sent yet',
     emptyDescription: 'What you send shows up here.',
   },
+  scheduled: {
+    title: 'Scheduled',
+    emptyHeading: 'Nothing scheduled',
+    emptyDescription: 'What you schedule waits here until it is time to go out.',
+  },
   archive: {
     title: 'Archive',
     emptyHeading: 'Nothing archived',
@@ -43,7 +48,7 @@ export const en: Messages = {
   all: {
     title: 'All mail',
     emptyHeading: 'No messages yet',
-    emptyDescription: 'Messages from every folder except spam and trash show up here.',
+    emptyDescription: 'Messages from every folder except scheduled, spam and trash show up here.',
   },
   spam: {
     title: 'Spam',
@@ -61,6 +66,7 @@ export const en: Messages = {
     noneHeading: 'No mailboxes here yet',
     noneDescription: 'Create the first one from the command line with "pnpm andoriko address add".',
     unread: (total) => `${total.toLocaleString('en')} unread`,
+    problems: (total) => `${total.toLocaleString('en')} with a problem`,
   },
   mailList: {
     label: (folder) => `Conversations in ${folder}`,
@@ -88,6 +94,7 @@ export const en: Messages = {
     unreadable: 'This message could not be read.',
     star: 'Star',
     select: (subject) => `Select ${subject}`,
+    problem: { failed: 'Not sent', unknown: 'May not be sent', bounced: 'Not delivered' },
   },
   mailSearch: {
     label: 'Search mail',
@@ -173,6 +180,18 @@ export const en: Messages = {
     sent: 'Message sent',
     undo: 'Undo',
     undone: 'Sending undone',
+    scheduled: (moment) => `Scheduled for ${moment}`,
+    schedule: {
+      action: 'Schedule send',
+      title: 'Schedule send',
+      tomorrow: (time) => `Tomorrow, ${time}`,
+      monday: (time) => `Monday, ${time}`,
+      time: 'Time',
+      previous: 'Previous month',
+      next: 'Next month',
+      outOfRange: 'Pick a time from now on, within a year.',
+      confirm: 'Schedule',
+    },
     undoLate: 'Too late to undo: the message is already out.',
     undoFailed: 'Could not undo. Check Sent to see if the message went out.',
     invalidAddress: 'Incomplete or invalid address',
@@ -231,6 +250,7 @@ export const en: Messages = {
       uploadFailed: 'A file was not uploaded. Try again or remove it to send.',
       sourceMissing:
         'The original message is no longer available. Remove its quoted text and attachments to send.',
+      invalidSendTime: 'That time has passed. Pick another one.',
       unknown: 'Could not send. Your text is still here: try again.',
     },
   },
@@ -308,6 +328,15 @@ export const en: Messages = {
     retrying: 'Not sent yet. We will try again.',
     unknown:
       'We do not know if this message was sent. Check with the recipient before sending it again.',
+    scheduled: (moment) => `Goes out on ${moment}.`,
+    now: 'Send now',
+    again: 'Send again',
+    edit: 'Edit',
+    cancel: 'Cancel and edit',
+    requested: 'Sending the message',
+    requestFailed: 'Could not send. Try again.',
+    alreadySent: 'The message is already out.',
+    editFailed: 'Could not open the message for editing. Try again.',
     failed: {
       sender_not_configured: 'Not sent: the domain of your address is not ready for sending.',
       recipient_refused: 'Not sent: one of the recipients was refused.',

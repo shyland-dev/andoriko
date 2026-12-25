@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { Message, MessageBody } from '@andoriko/contracts';
+import type { DraftId, Message, MessageBody } from '@andoriko/contracts';
 import { SnackbarService } from '@shyland-dev/ui';
 
 import { createMessage, createRow, MAILBOX } from '../../testing/mail';
@@ -221,7 +221,7 @@ describe('Conversation', () => {
     const app = await openWith([
       createMessage(1, {
         folder: 'sent',
-        outgoing: { status: 'sent', sendAt: 0, failure: null },
+        outgoing: { status: 'sent', sendAt: 0, failure: null, draftId: null },
         recipients: [{ kind: 'bcc', name: '', address: 'oculta@example.org', delivery: null }],
       }),
     ]);
@@ -247,10 +247,65 @@ describe('Conversation', () => {
     ['failed', 'recipient_refused', 'um dos destinatários foi recusado'],
     ['unknown', null, 'Não sabemos se esta mensagem saiu'],
   ] as const)('diz como está o envio: %s, %s', async (status, failure, text) => {
-    const outgoing = { status, failure, sendAt: 0 };
+    const outgoing = { status, failure, sendAt: 0, draftId: null };
     // A primeira fica fechada, e mesmo assim o aviso aparece.
     const app = await openWith([createMessage(1, { folder: 'sent', outgoing }), createMessage(2)]);
     expect(conversation(app).textContent).toContain(text);
+  });
+
+  describe('mensagem que não saiu', () => {
+    const draftId = '019b4d5e-0004-7000-8000-000000000001' as DraftId;
+    const failed = { status: 'failed', failure: 'rejected', sendAt: 0, draftId } as const;
+    const waiting = { status: 'scheduled', failure: null, sendAt: 0, draftId } as const;
+
+    it.each([
+      [
+        'agendada',
+        { folder: 'scheduled', outgoing: waiting },
+        ['Enviar agora', 'Cancelar e editar'],
+      ],
+      ['com falha', { folder: 'sent', outgoing: failed }, ['Enviar de novo', 'Editar']],
+      [
+        'em dúvida',
+        { folder: 'sent', outgoing: { ...failed, status: 'unknown', failure: null } },
+        ['Enviar de novo'],
+      ],
+      ['no prazo de desfazer', { folder: 'sent', outgoing: waiting }, []],
+      ['de outra pessoa', { folder: 'sent', outgoing: { ...failed, draftId: null } }, []],
+    ] as const)('%s: oferece só o que dá para fazer', async (_, message, expected) => {
+      const app = await openWith([createMessage(1, message)]);
+      const all = ['Enviar agora', 'Enviar de novo', 'Cancelar e editar', 'Editar'];
+      const texts = [...conversation(app).querySelectorAll('button')].map((button) =>
+        button.textContent.trim(),
+      );
+      expect(texts.filter((text) => all.includes(text))).toEqual(expected);
+    });
+
+    it('envia de novo e lê a conversa outra vez', async () => {
+      const message = createMessage(1, { folder: 'sent', outgoing: failed });
+      const app = await openWith([message]);
+      app.thread = () => ({
+        messages: [{ ...message, outgoing: { ...waiting, draftId } }],
+        isTruncated: false,
+      });
+      app.click('Enviar de novo');
+      const url = `/api/outbox/${message.id}/send`;
+      app.http.expectOne({ method: 'POST', url }).flush(null, { status: 204, statusText: 'Ok' });
+      await app.settle();
+      expect(conversation(app).textContent).not.toContain('Não foi enviada');
+    });
+
+    it('editar a única mensagem fecha a conversa', async () => {
+      const composer = { reopen: vi.fn().mockResolvedValue(true) };
+      const message = createMessage(1, { folder: 'sent', outgoing: failed });
+      const app = await openWith([message]);
+      vi.spyOn(TestBed.inject(Composer), 'reopen').mockImplementation(composer.reopen);
+      app.click('Editar');
+      await vi.waitFor(() => {
+        expect(app.router.url).toBe('/');
+      });
+      expect(composer.reopen).toHaveBeenCalledWith(message.id, draftId);
+    });
   });
 
   it('mostra a entrega de cada pessoa e avisa quando não chegou', async () => {
@@ -258,7 +313,7 @@ describe('Conversation', () => {
     const app = await openWith([
       createMessage(1, {
         folder: 'sent',
-        outgoing: { status: 'sent', sendAt: 0, failure: null },
+        outgoing: { status: 'sent', sendAt: 0, failure: null, draftId: null },
         recipients: [
           { ...person, address: 'a@x.org', delivery: { status: 'delivered', detail: '250 OK' } },
           { ...person, address: 'b@x.org', delivery: { status: 'bounced', detail: '550 5.1.1' } },

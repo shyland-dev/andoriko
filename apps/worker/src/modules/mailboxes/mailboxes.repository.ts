@@ -2,7 +2,8 @@ import type { Mailbox, MailboxId, UserId, WrittenBody } from '@andoriko/contract
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
-import { addresses, mailboxes, mailboxMembers, messages } from '../../db/schema';
+import { addresses, mailboxes, mailboxMembers, messages, outbox } from '../../db/schema';
+import { hasSendProblem } from '../messages/send-problem';
 
 /** Os endereços são gravados em minúsculas, e quem envia pode usar qualquer caixa. */
 export async function findMailboxByAddress(
@@ -42,6 +43,10 @@ export async function listMailboxes(database: D1Database, userId: UserId): Promi
         (SELECT address FROM ${addresses} a WHERE a.mailbox_id = ${mailboxes}.id ORDER BY address))`,
       inbox: unreadIn('inbox'),
       spam: unreadIn('spam'),
+      problems: sql<number>`(SELECT count(*) FROM ${messages} m
+        JOIN ${outbox} o ON o.message_id = m.id
+        WHERE m.mailbox_id = ${mailboxes}.id AND m.folder = 'sent' AND m.is_read = 0
+          AND ${hasSendProblem(userId)})`,
     })
     .from(mailboxMembers)
     .innerJoin(mailboxes, eq(mailboxes.id, mailboxMembers.mailboxId))

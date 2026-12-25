@@ -8,7 +8,7 @@ import type {
   ThreadId,
   UserId,
 } from '@andoriko/contracts';
-import { and, asc, eq, inArray, lt, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, lt, lte, or, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
 import {
@@ -63,6 +63,8 @@ export interface NewOutgoing {
   draftId: DraftId | undefined;
   createdAt: number;
   sendAt: number;
+  /** A pessoa marcou a hora. Até lá, a mensagem fica nos agendados. */
+  isScheduled: boolean;
 }
 
 /**
@@ -72,7 +74,7 @@ export interface NewOutgoing {
 export async function insertOutgoing(database: D1Database, message: NewOutgoing): Promise<void> {
   const db = drizzle(database);
   const { id, mailboxId, from, recipients, files, references, ...others } = message;
-  const { createdAt, sendAt, userId, draftId, ...rest } = others;
+  const { createdAt, sendAt, isScheduled, userId, draftId, ...rest } = others;
   const namesOf = (people: Person[]) =>
     people.map(({ name, address }) => `${name} ${address}`).join(' ');
   // A cópia oculta fica fora da busca: ela revelaria o endereço a quem divide a caixa.
@@ -82,11 +84,11 @@ export async function insertOutgoing(database: D1Database, message: NewOutgoing)
       ...rest,
       id,
       mailboxId,
-      folder: 'sent',
+      folder: isScheduled ? 'scheduled' : 'sent',
       fingerprint: draftId === undefined ? `outgoing:${id}` : `draft:${draftId}`,
       fromName: from.name,
       fromAddress: from.address,
-      receivedAt: createdAt,
+      receivedAt: isScheduled ? sendAt : createdAt,
       isRead: true,
     }),
     db.insert(messageRecipients).select(sql`
@@ -181,17 +183,33 @@ export async function findPending(
   };
 }
 
+/** Uma agendada passa para os enviados com a hora em que saiu, ou em que falhou. */
+const leaveScheduled = (now: number) => ({
+  folder: sql`CASE ${messages.folder} WHEN 'scheduled' THEN 'sent' ELSE ${messages.folder} END`,
+  receivedAt: sql`CASE ${messages.folder} WHEN 'scheduled' THEN ${now} ELSE ${messages.receivedAt} END`,
+});
+
+const hasStatus = (id: MessageId, status: SendStatus) =>
+  sql`EXISTS (SELECT 1 FROM ${outbox} o WHERE o.message_id = ${id} AND o.status = ${status})`;
+
 /** Reserva o envio. Só uma chamada consegue, mesmo que a fila entregue o aviso duas vezes. */
 export async function claimSending(
   database: D1Database,
   id: MessageId,
   now: number,
 ): Promise<boolean> {
-  const rows = await drizzle(database)
-    .update(outbox)
-    .set({ status: 'sending', changedAt: now })
-    .where(and(eq(outbox.messageId, id), eq(outbox.status, 'scheduled'), lte(outbox.sendAt, now)))
-    .returning({ id: outbox.messageId });
+  const db = drizzle(database);
+  const [rows] = await db.batch([
+    db
+      .update(outbox)
+      .set({ status: 'sending', changedAt: now })
+      .where(and(eq(outbox.messageId, id), eq(outbox.status, 'scheduled'), lte(outbox.sendAt, now)))
+      .returning({ id: outbox.messageId }),
+    db
+      .update(messages)
+      .set(leaveScheduled(now))
+      .where(and(eq(messages.id, id), hasStatus(id, 'sending'))),
+  ]);
   return rows.length > 0;
 }
 
@@ -216,6 +234,7 @@ export async function markSent(
   return draft?.id;
 }
 
+/** A mensagem volta a ficar não lida: é o que leva a falha ao menu. */
 export async function markNotSent(
   database: D1Database,
   id: MessageId,
@@ -223,10 +242,14 @@ export async function markNotSent(
   failure: SendFailure | null,
   now: number,
 ): Promise<void> {
-  await drizzle(database)
-    .update(outbox)
-    .set({ status, failure, changedAt: now })
-    .where(isSending(id));
+  const db = drizzle(database);
+  await db.batch([
+    db
+      .update(messages)
+      .set({ isRead: false })
+      .where(and(eq(messages.id, id), hasStatus(id, 'sending'))),
+    db.update(outbox).set({ status, failure, changedAt: now }).where(isSending(id)),
+  ]);
 }
 
 export async function postponeSending(
@@ -241,8 +264,11 @@ export async function postponeSending(
     .where(isSending(id));
 }
 
-/** Apaga a mensagem que ainda não saiu. Num comando só, para não cruzar com `claimSending`. */
-export async function deleteScheduled(
+/**
+ * Apaga a mensagem que não saiu, e o rascunho dela volta. Num comando só, para não cruzar com
+ * `claimSending`. A que está em dúvida fica: ela pode ter chegado.
+ */
+export async function deleteUnsent(
   database: D1Database,
   userId: UserId,
   id: MessageId,
@@ -254,11 +280,40 @@ export async function deleteScheduled(
         eq(messages.id, id),
         isAccessibleTo(userId, 'messages'),
         sql`EXISTS (SELECT 1 FROM ${outbox} o
-          WHERE o.message_id = ${id} AND o.user_id = ${userId} AND o.status = 'scheduled')`,
+          WHERE o.message_id = ${id} AND o.user_id = ${userId} AND o.status IN ('scheduled', 'failed'))`,
       ),
     )
     .returning({ mailboxId: messages.mailboxId });
   return row?.mailboxId;
+}
+
+/** Marca para sair agora o que espera a hora, falhou ou ficou em dúvida. */
+export async function requestSending(
+  database: D1Database,
+  userId: UserId,
+  id: MessageId,
+  now: number,
+): Promise<MailboxId | undefined> {
+  const db = drizzle(database);
+  const rows = await db
+    .update(outbox)
+    .set({ status: 'scheduled', failure: null, attempts: 0, sendAt: now, changedAt: now })
+    .where(
+      and(
+        eq(outbox.messageId, id),
+        eq(outbox.userId, userId),
+        inArray(outbox.status, ['scheduled', 'failed', 'unknown']),
+        sql`EXISTS (SELECT 1 FROM ${messages} m
+          WHERE m.id = ${id} AND ${isAccessibleTo(userId, 'm')})`,
+      ),
+    )
+    .returning({ id: outbox.messageId });
+  if (rows.length === 0) return undefined;
+  const [message] = await db
+    .select({ mailboxId: messages.mailboxId })
+    .from(messages)
+    .where(eq(messages.id, id));
+  return message?.mailboxId;
 }
 
 export async function findOwnSendStatus(
@@ -283,40 +338,43 @@ export async function closeStale(
   now: number,
 ): Promise<MailboxId[]> {
   const db = drizzle(database);
-  const [interrupted, expired] = await db.batch([
+  const isInterrupted = and(eq(outbox.status, 'sending'), lt(outbox.changedAt, interruptedBefore));
+  const isExpired = and(eq(outbox.status, 'scheduled'), lt(outbox.sendAt, expiredBefore));
+  const [rows] = await db.batch([
+    db
+      .update(messages)
+      .set({ ...leaveScheduled(now), isRead: false })
+      .where(
+        inArray(
+          messages.id,
+          db.select({ id: outbox.messageId }).from(outbox).where(or(isInterrupted, isExpired)),
+        ),
+      )
+      .returning({ mailboxId: messages.mailboxId }),
     db
       .update(outbox)
       .set({ status: 'unknown', failure: null, changedAt: now })
-      .where(and(eq(outbox.status, 'sending'), lt(outbox.changedAt, interruptedBefore)))
-      .returning({ id: outbox.messageId }),
+      .where(isInterrupted),
     db
       .update(outbox)
       .set({ status: 'failed', failure: 'unavailable', changedAt: now })
-      .where(and(eq(outbox.status, 'scheduled'), lt(outbox.sendAt, expiredBefore)))
-      .returning({ id: outbox.messageId }),
+      .where(isExpired),
   ]);
-  const ids = [...interrupted, ...expired].map(({ id }) => id);
-  if (ids.length === 0) return [];
-  const rows = await db
-    .selectDistinct({ mailboxId: messages.mailboxId })
-    .from(messages)
-    .where(inArray(messages.id, sql`(SELECT value FROM ${valuesOf(ids)})`));
-  return rows.map(({ mailboxId }) => mailboxId);
+  return [...new Set(rows.map(({ mailboxId }) => mailboxId))];
 }
 
-/** Mensagens que já deviam ter saído. */
-export async function listOverdue(
+/** Mensagens que saem até uma hora, da mais atrasada em diante. */
+export async function listDue(
   database: D1Database,
   before: number,
   limit: number,
-): Promise<MessageId[]> {
-  const rows = await drizzle(database)
-    .select({ id: outbox.messageId })
+): Promise<{ id: MessageId; sendAt: number }[]> {
+  return drizzle(database)
+    .select({ id: outbox.messageId, sendAt: outbox.sendAt })
     .from(outbox)
     .where(and(eq(outbox.status, 'scheduled'), lt(outbox.sendAt, before)))
     .orderBy(outbox.sendAt)
     .limit(limit);
-  return rows.map(({ id }) => id);
 }
 
 export async function isKnownSend(database: D1Database, providerId: string): Promise<boolean> {
@@ -342,23 +400,29 @@ export async function recordDelivery(
   { address, status, detail }: { address: string; status: DeliveryStatus; detail: string },
 ): Promise<MailboxId | undefined> {
   const db = drizzle(database);
-  const [row] = await db
-    .update(messageRecipients)
-    .set({ deliveryStatus: status, deliveryDetail: detail })
-    .where(
-      and(
-        sql`${messageRecipients.messageId} =
-          (SELECT message_id FROM ${outbox} WHERE provider_id = ${providerId})`,
-        sql`lower(${messageRecipients.address}) = lower(${address})`,
-        sql`(${messageRecipients.deliveryStatus} IS NULL OR ${messageRecipients.deliveryStatus} IN
-          (SELECT value FROM ${valuesOf([...REPLACES[status]])}))`,
-      ),
-    )
-    .returning({ messageId: messageRecipients.messageId });
-  if (row === undefined) return undefined;
-  const [message] = await db
-    .select({ mailboxId: messages.mailboxId })
-    .from(messages)
-    .where(eq(messages.id, row.messageId));
+  const messageId = sql`(SELECT message_id FROM ${outbox} WHERE provider_id = ${providerId})`;
+  const isChanging = and(
+    sql`${messageRecipients.messageId} = ${messageId}`,
+    sql`lower(${messageRecipients.address}) = lower(${address})`,
+    sql`(${messageRecipients.deliveryStatus} IS NULL OR ${messageRecipients.deliveryStatus} IN
+      (SELECT value FROM ${valuesOf([...REPLACES[status]])}))`,
+  );
+  const [[message]] = await db.batch([
+    db
+      .update(messages)
+      // Só a devolução pede atenção. Um aviso repetido não desfaz a leitura.
+      .set({ isRead: status === 'bounced' ? false : sql`${messages.isRead}` })
+      .where(
+        inArray(
+          messages.id,
+          db.select({ id: messageRecipients.messageId }).from(messageRecipients).where(isChanging),
+        ),
+      )
+      .returning({ mailboxId: messages.mailboxId }),
+    db
+      .update(messageRecipients)
+      .set({ deliveryStatus: status, deliveryDetail: detail })
+      .where(isChanging),
+  ]);
   return message?.mailboxId;
 }

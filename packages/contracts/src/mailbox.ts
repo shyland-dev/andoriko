@@ -22,6 +22,8 @@ export const mailboxSchema = z.strictObject({
   signature: signatureSchema,
   /** Mensagens não lidas em cada pasta que mostra contagem. */
   unread: z.strictObject({ inbox: z.int().min(0), spam: z.int().min(0) }),
+  /** Enviadas com problema que ninguém abriu ainda. */
+  problems: z.int().min(0),
 });
 export type Mailbox = z.infer<typeof mailboxSchema>;
 

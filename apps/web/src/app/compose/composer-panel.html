@@ -296,6 +296,15 @@
     shyIconButton
     type="button"
     [disabled]="composer.isSending()"
+    [label]="messages().compose.schedule.action"
+    (click)="schedule()"
+  >
+    <shy-icon name="clock" />
+  </button>
+  <button
+    shyIconButton
+    type="button"
+    [disabled]="composer.isSending()"
     [label]="messages().compose.files.attach"
     (click)="picker.click()"
   >

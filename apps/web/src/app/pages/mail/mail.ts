@@ -213,7 +213,9 @@ export class Mail {
   protected originsOf(row: MessageRow): string[] {
     const mailboxes = this.mailboxes.all() ?? [];
     const origins: string[] = [];
-    if (this.mailboxId() === undefined && mailboxes.length > 1) {
+    // Nos agendados, a hora de sair ocupa o lugar da caixa.
+    const hasRoom = row.folder !== 'scheduled';
+    if (hasRoom && this.mailboxId() === undefined && mailboxes.length > 1) {
       origins.push(mailboxes.find(({ id }) => id === row.mailboxId)?.name ?? '');
     }
     const view = this.shownView();

@@ -62,7 +62,35 @@
 
 @if (sending(); as state) {
   @if (state.intent) {
-    <shy-alert class="sending" [intent]="state.intent">{{ state.text }}</shy-alert>
+    <shy-alert class="sending" [intent]="state.intent">
+      {{ state.text }}
+      @if (sendActions(); as actions) {
+        <div slot="action" class="send-actions">
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            variant="outline"
+            intent="neutral"
+            (click)="sendRequested.emit()"
+          >
+            {{ actions.send }}
+          </button>
+          @if (actions.edit) {
+            <button
+              shyButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              intent="neutral"
+              (click)="editRequested.emit()"
+            >
+              {{ actions.edit }}
+            </button>
+          }
+        </div>
+      }
+    </shy-alert>
   }
 }
 

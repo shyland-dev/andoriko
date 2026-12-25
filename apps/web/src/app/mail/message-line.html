@@ -39,6 +39,14 @@
     </span>
   </div>
   <div class="message">
+    @if (row().problem; as problem) {
+      <shy-badge
+        class="problem"
+        size="sm"
+        [intent]="problem === 'unknown' ? 'warning' : 'danger'"
+        >{{ messages().mailList.problem[problem] }}</shy-badge
+      >
+    }
     <span class="subject">{{ subject() }}</span>
     <span class="snippet">{{
       row().isUnreadable ? messages().mailList.unreadable : row().snippet

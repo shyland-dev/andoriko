@@ -3,9 +3,10 @@ import type { SearchFilter, SearchQuery } from '@andoriko/core';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
-import { attachments, mailboxMembers, messageRecipients, messages } from '../../db/schema';
+import { attachments, mailboxMembers, messageRecipients, messages, outbox } from '../../db/schema';
 import { isAccessibleTo } from './access';
 import { hasText, isMatch } from './match';
+import { hasSendProblem } from './send-problem';
 import { isInView } from './view';
 
 export const PAGE_SIZE = 50;
@@ -42,8 +43,10 @@ export async function listMessages(
   /** As mensagens que uma linha representa. */
   const rowMessages = sql`${messages} r ${byThread ? BY_THREAD : NOTHING}`;
   const inRow = byThread ? sql`${inThread('r', 'm')} AND ${isInView(view, 'r')}` : sql`r.id = m.id`;
+  /** Uma falha aparece em qualquer lista onde a conversa esteja. */
+  const inSent = byThread ? sql`${inThread('r', 'm')} AND r.folder = 'sent'` : sql`r.id = m.id`;
   // Nos enviados, importa para quem foi. A cópia oculta fica de fora: outra pessoa pode ver a caixa.
-  const isSent = view === 'sent';
+  const isSent = view === 'sent' || view === 'scheduled';
   const person = sql.raw(
     isSent
       ? "coalesce(nullif(p.name, ''), p.address)"
@@ -73,6 +76,10 @@ export async function listMessages(
       EXISTS (SELECT 1 FROM ${rowMessages} WHERE ${inRow} AND r.is_starred = 1) AS isStarred,
       EXISTS (SELECT 1 FROM ${rowMessages} JOIN ${attachments} a ON a.message_id = r.id
         WHERE ${inRow}) AS hasAttachments,
+      (SELECT CASE o.status WHEN 'sent' THEN 'bounced' ELSE o.status END
+        FROM ${rowMessages} JOIN ${outbox} o ON o.message_id = r.id
+        WHERE ${inSent} AND ${hasSendProblem(userId)}
+        ORDER BY o.status LIMIT 1) AS problem,
       (SELECT json_group_array(person) FROM (
         SELECT ${person} AS person
         FROM ${rowPeople} WHERE ${inRow}

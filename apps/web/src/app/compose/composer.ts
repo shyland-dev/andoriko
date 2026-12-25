@@ -14,6 +14,7 @@ import {
   type DraftId,
   type DraftSource,
   type Message,
+  type MessageId,
 } from '@andoriko/contracts';
 import { SnackbarService } from '@shyland-dev/ui';
 
@@ -21,6 +22,7 @@ import { Compact } from '../compact';
 import { readRequestError } from '../forms/request-error';
 import { I18n } from '../i18n/i18n';
 import type { Messages } from '../i18n/pt-br';
+import { describeMoment } from '../mail/describe-date';
 import { Mailboxes } from '../mail/mailboxes';
 import { createAnswer, isBodyImage, type AnswerKind } from './answer';
 import { withoutImages } from './body-images';
@@ -66,6 +68,7 @@ const SEND_ERRORS: Record<string, SendError> = {
   attachments_too_large: 'tooLarge',
   attachment_missing: 'attachmentMissing',
   source_missing: 'sourceMissing',
+  invalid_send_time: 'invalidSendTime',
 };
 
 /** A mensagem que está sendo escrita. Uma por vez, salva enquanto a pessoa digita. */
@@ -385,9 +388,15 @@ export class Composer {
     }
   }
 
-  async send(): Promise<void> {
+  /** Com `sendAt`, agenda. */
+  async send(sendAt?: Date): Promise<void> {
+    if (this.canSend()) await this.sendSaved(sendAt);
+  }
+
+  /** Se falta algo para enviar, mostra o quê. */
+  canSend(): boolean {
     const content = this.content();
-    if (content === undefined || this.sendingState()) return;
+    if (content === undefined || this.sendingState()) return false;
     const { recipients } = content;
     if (recipients.length === 0) this.errorState.set('noRecipients');
     else if (!recipients.every(({ address }) => isValidAddress(address))) {
@@ -395,7 +404,40 @@ export class Composer {
     } else if (this.uploads().some(({ hasFailed }) => hasFailed)) {
       this.errorState.set('uploadFailed');
     } else if (this.uploads().length > 0) this.errorState.set('uploading');
-    else await this.sendSaved();
+    else return true;
+    return false;
+  }
+
+  /** Cancela o envio do que não saiu e abre o rascunho dele. Devolve se deu certo. */
+  async reopen(messageId: MessageId, draftId: DraftId): Promise<boolean> {
+    if (!(await this.close())) return false;
+    try {
+      await this.api.undoSend(messageId);
+    } catch (cause) {
+      this.explainRefusal(cause, this.messages().sending.editFailed);
+      return false;
+    }
+    this.notify();
+    await this.open(draftId);
+    return true;
+  }
+
+  /** Envia o que estava agendado, falhou ou ficou em dúvida. */
+  async sendNow(messageId: MessageId): Promise<void> {
+    const texts = this.messages().sending;
+    try {
+      await this.api.sendNow(messageId);
+      this.snackbar.show(texts.requested);
+    } catch (cause) {
+      this.explainRefusal(cause, texts.requestFailed);
+    }
+  }
+
+  private explainRefusal(cause: unknown, otherwise: string): void {
+    const isLate = readRequestError(cause).code === 'already_sent';
+    this.snackbar.show(isLate ? this.messages().sending.alreadySent : otherwise, {
+      intent: 'danger',
+    });
   }
 
   private async upload(
@@ -458,9 +500,9 @@ export class Composer {
   }
 
   /** Apresenta os links na mensagem. */
-  private filesHeading(files: readonly DraftAttachment[]): string {
+  private filesHeading(files: readonly DraftAttachment[], sendAt = new Date()): string {
     if (!files.some(({ isShared }) => isShared)) return '';
-    const date = new Date();
+    const date = new Date(sendAt);
     date.setDate(date.getDate() + SHARED_FILE_DAYS);
     const until = date.toLocaleDateString(this.i18n.locale(), { dateStyle: 'long' });
     return this.messages().compose.files.heading(until);
@@ -478,7 +520,7 @@ export class Composer {
     return isEmpty(content) && attachments.length === 0 && this.allUploads.of(id).length === 0;
   }
 
-  private async sendSaved(): Promise<void> {
+  private async sendSaved(sendAt: Date | undefined): Promise<void> {
     // Os campos ficam travados durante o envio, e se ele falhar o foco volta para onde estava.
     const focused = this.document.activeElement as HTMLElement | null;
     this.sendingState.set(true);
@@ -495,11 +537,11 @@ export class Composer {
       const draft = this.draft();
       if (draft === undefined) return;
       ({ id } = draft);
-      const messageId = await this.api.send(
-        id,
-        draft.revision,
-        this.filesHeading(draft.attachments),
-      );
+      const messageId = await this.api.send(id, {
+        revision: draft.revision,
+        filesHeading: this.filesHeading(draft.attachments, sendAt),
+        ...(sendAt && { sendAt: sendAt.getTime() }),
+      });
       undo = () => this.api.undoSend(messageId);
       this.hide();
       this.notify();
@@ -515,7 +557,10 @@ export class Composer {
     }
     const texts = this.messages().compose;
     const options = { label: texts.undo, duration: UNDO_FOR };
-    if ((await this.snackbar.undo(texts.sent, options)) !== 'undo') return;
+    const done = sendAt
+      ? texts.scheduled(describeMoment(sendAt.getTime(), this.i18n.locale()))
+      : texts.sent;
+    if ((await this.snackbar.undo(done, options)) !== 'undo') return;
     try {
       await undo();
       this.snackbar.show(texts.undone);

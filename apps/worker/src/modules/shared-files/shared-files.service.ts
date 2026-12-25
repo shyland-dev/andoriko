@@ -49,16 +49,17 @@ function formatSize(size: number): string {
   return `${Math.ceil(value).toString()} ${unit}`;
 }
 
-/** Começa a contar a validade e monta a lista que vai no fim do texto. */
+/** A validade conta de quando a mensagem sai. Também monta a lista que vai no fim do texto. */
 export async function shareFiles(
   env: Env,
   draftId: DraftId,
   heading: string,
+  sendAt: number,
 ): Promise<{ text: string; html: string }> {
   const files = await listSharedFiles(env.DB, draftId);
   if (files.length === 0) return { text: '', html: '' };
   const { appUrl, encryptionKey } = loadConfig(env);
-  await setExpiry(env.DB, draftId, Date.now() + SHARED_FILE_DAYS * DAY);
+  await setExpiry(env.DB, draftId, sendAt + SHARED_FILE_DAYS * DAY);
   const links = await Promise.all(
     files.map(async ({ id, fileName, size }) => ({
       // Depois do `#`, o token não chega a nenhum log.

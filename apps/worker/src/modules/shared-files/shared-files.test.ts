@@ -51,10 +51,10 @@ const share = (file = newId(), headers: Record<string, string> = {}, as = cookie
     body: BYTES,
   });
 
-async function send() {
+async function send(sendAt?: number) {
   const response = await call('POST', `/api/drafts/${id}/send`, {
     cookie,
-    body: { revision: 1, filesHeading: 'Por link:' },
+    body: { revision: 1, filesHeading: 'Por link:', sendAt },
   });
   expect(response.status).toBe(202);
   const { messageId } = draftSendResultSchema.parse(await response.json());
@@ -119,6 +119,14 @@ describe('arquivo por link', () => {
     expect(sent.text).toContain(`${ORIGIN}/file/${file.id}#${sent.token}`);
     const count = env.DB.prepare('SELECT count(*) AS n FROM attachments').first('n');
     expect(await count).toBe(0);
+  });
+
+  it('em mensagem agendada, a validade conta da hora de sair', async () => {
+    await share();
+    const sendAt = Date.now() + 40 * DAY;
+    const { file, token } = await send(sendAt);
+    const info = sharedFileSchema.parse(await (await describeFile(file, token)).json());
+    expect(info.expiresAt).toBe(sendAt + SHARED_FILE_DAYS * DAY);
   });
 
   it('quem tem o link vê e baixa sem conta, e o arquivo nunca abre como página', async () => {

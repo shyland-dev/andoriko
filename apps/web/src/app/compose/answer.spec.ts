@@ -5,7 +5,7 @@ import { ptBr } from '../i18n/pt-br';
 import { answerRecipients, canReplyAll, createAnswer } from './answer';
 
 const OWN = new Set(['ana@example.com', 'vendas@example.com']);
-const OUTGOING = { status: 'sent', sendAt: 0, failure: null } as const;
+const OUTGOING = { status: 'sent', sendAt: 0, failure: null, draftId: null } as const;
 
 const person = (kind: Message['recipients'][number]['kind'], address: string, name = '') => ({
   kind,

@@ -29,8 +29,17 @@ export class Mailboxes {
   }
 
   unread(folder: 'inbox' | 'spam', mailboxId?: MailboxId): number {
+    return this.sum(mailboxId, ({ unread }) => unread[folder]);
+  }
+
+  /** Enviadas com problema que ninguém abriu ainda. */
+  problems(mailboxId?: MailboxId): number {
+    return this.sum(mailboxId, ({ problems }) => problems);
+  }
+
+  private sum(mailboxId: MailboxId | undefined, count: (mailbox: Mailbox) => number): number {
     return (this.state() ?? [])
       .filter((mailbox) => mailboxId === undefined || mailbox.id === mailboxId)
-      .reduce((total, mailbox) => total + mailbox.unread[folder], 0);
+      .reduce((total, mailbox) => total + count(mailbox), 0);
   }
 }

@@ -140,20 +140,23 @@ O texto buscado vai por `POST`, para não aparecer em endereço nem em log. Mai�
 
 ## Envio
 
-A mensagem entra em `messages` ao ser enviada, na pasta `sent`, e a linha dela em `outbox` guarda o estado do envio:
+A mensagem entra em `messages` ao ser enviada, na pasta `sent`, ou em `scheduled` se tiver hora marcada, e a linha dela em `outbox` guarda o estado do envio:
 
-| Estado      | Significado                                                                |
-| ----------- | -------------------------------------------------------------------------- |
-| `scheduled` | Espera a hora de sair: o fim do prazo de desfazer ou uma nova tentativa    |
-| `sending`   | Entregue ao provedor, sem resposta ainda                                   |
-| `sent`      | O provedor aceitou. Ainda não significa entregue                           |
-| `failed`    | Não saiu, com motivo visível                                               |
-| `unknown`   | Sem resposta clara: pode ter saído. Não reenvia sozinha, para não duplicar |
+| Estado      | Significado                                                                        |
+| ----------- | ---------------------------------------------------------------------------------- |
+| `scheduled` | Espera a hora de sair: a marcada, o fim do prazo de desfazer ou uma nova tentativa |
+| `sending`   | Entregue ao provedor, sem resposta ainda                                           |
+| `sent`      | O provedor aceitou. Ainda não significa entregue                                   |
+| `failed`    | Não saiu, com motivo visível                                                       |
+| `unknown`   | Sem resposta clara: pode ter saído. Não reenvia sozinha, para não duplicar         |
 
 - **Uma vez só:** a passagem de `scheduled` para `sending` é um comando condicional, feito antes de chamar o provedor. A fila pode repetir o aviso à vontade.
 - **Desfazer** apaga a mensagem, também em um comando condicional: ou ela é apagada, ou já saiu, e a API responde `already_sent`.
 - **Erro temporário** volta para `scheduled` e tenta 8 vezes, com espera de 1 minuto que dobra a cada vez (cerca de 2 horas).
-- **O cron de 15 minutos** devolve para a fila o que devia ter saído, marca como `unknown` o que ficou 20 minutos em `sending` e como `failed` o que está um dia atrasado. Por isso a fila de envio não tem fila de falhas.
+- **Agendar:** a hora fica em `outbox`. A fila só recebe na hora o que sai em até 20 minutos, porque ela guarda um aviso por no máximo um dia. O resto entra pelo cron, com o atraso exato. Ao sair ou falhar, a mensagem passa para `sent`, com a hora em que isso aconteceu. Uma agendada não vai para a lixeira: para ela não sair, é preciso cancelar.
+- **Enviar agora ou de novo** (`POST /api/outbox/:id/send`) vale para o que está agendado, falhou ou ficou em dúvida, e só para quem enviou. Desfazer vale também para o que falhou, e assim o rascunho volta para ser editado.
+- **Falha visível:** falha, dúvida e devolução deixam a mensagem não lida nos enviados, com uma etiqueta na lista. O menu conta as que ninguém abriu. A devolução de uma cópia oculta só aparece para quem enviou.
+- **O cron de 15 minutos** põe na fila o que sai nos próximos 20 minutos ou já devia ter saído, marca como `unknown` o que ficou 20 minutos em `sending` e como `failed` o que está um dia atrasado. Por isso a fila de envio não tem fila de falhas.
 - **Pastas:** uma enviada só vai para o spam ou a lixeira, e ao sair de lá volta para os enviados.
 - **Cópia oculta** só aparece para quem enviou e fica fora da busca, porque outras pessoas podem acessar a caixa.
 

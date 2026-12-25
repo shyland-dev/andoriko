@@ -5,6 +5,7 @@ import { drizzle } from 'drizzle-orm/d1';
 
 import {
   attachments,
+  drafts,
   messageRecipients,
   messageReferences,
   messages,
@@ -78,8 +79,16 @@ export async function findThread(
       .where(sql`${attachments.messageId} IN ${ids}`)
       .orderBy(asc(attachments.position)),
     db
-      .select()
+      .select({
+        messageId: outbox.messageId,
+        userId: outbox.userId,
+        status: outbox.status,
+        sendAt: outbox.sendAt,
+        failure: outbox.failure,
+        draftId: drafts.id,
+      })
       .from(outbox)
+      .leftJoin(drafts, and(eq(drafts.messageId, outbox.messageId), eq(drafts.userId, userId)))
       .where(sql`${outbox.messageId} IN ${ids}`),
   ]);
   const peopleOf = Map.groupBy(people, ({ messageId }) => messageId);
@@ -91,7 +100,14 @@ export async function findThread(
       const send = sendOf.get(message.id);
       return {
         ...message,
-        outgoing: send ? { status: send.status, sendAt: send.sendAt, failure: send.failure } : null,
+        outgoing: send
+          ? {
+              status: send.status,
+              sendAt: send.sendAt,
+              failure: send.failure,
+              draftId: send.draftId,
+            }
+          : null,
         recipients: (peopleOf.get(message.id) ?? [])
           .filter(({ kind }) => kind !== 'bcc' || send?.userId === userId)
           .map(({ kind, name, address, deliveryStatus, deliveryDetail }) => ({

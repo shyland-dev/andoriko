@@ -8,6 +8,7 @@ import {
   FILE_NAME_HEADER,
   MAX_ATTACHMENTS_SIZE,
   MAX_DRAFTS,
+  threadSchema,
   type DraftAttachmentId,
   type DraftContent,
   type WrittenBody,
@@ -344,6 +345,24 @@ describe('enviar', () => {
     expect(result.status).toBe(202);
     return draftSendResultSchema.parse(await result.json()).messageId;
   }
+
+  it('agendada, guarda o rascunho, e cancelar o devolve', async () => {
+    const sendAt = Date.now() + 60 * 60 * 1_000;
+    const path = `/api/drafts/${id}/send`;
+    const past = await call('POST', path, { cookie, body: { revision: 1, sendAt: 1 } });
+    expect(await errorCode(past)).toBe('invalid_send_time');
+    const messageId = await sent(call('POST', path, { cookie, body: { revision: 1, sendAt } }));
+
+    const thread = await call('GET', `/api/threads/${messageId}`, { cookie });
+    expect(threadSchema.parse(await thread.json()).messages[0]?.outgoing).toEqual({
+      status: 'scheduled',
+      sendAt,
+      failure: null,
+      draftId: id,
+    });
+    expect((await call('DELETE', `/api/outbox/${messageId}`, { cookie })).status).toBe(204);
+    expect((await call('GET', `/api/drafts/${id}`, { cookie })).status).toBe(200);
+  });
 
   /** Entrega o aviso da fila depois do prazo de desfazer. Devolve o que o provedor recebeu. */
   async function deliver(messageId: string) {

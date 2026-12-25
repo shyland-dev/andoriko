@@ -1,12 +1,11 @@
 import * as z from 'zod';
 
+import { draftIdSchema } from './draft-id';
 import { attachmentSchema, messageIdSchema } from './message';
 import { draftAttachmentIdSchema, writtenBodySchema } from './written-body';
 import './zod-config';
 
-/** Criado pela interface: repetir uma gravação sem resposta não cria outro rascunho. */
-export const draftIdSchema = z.uuid({ version: 'v7' }).brand<'DraftId'>();
-export type DraftId = z.infer<typeof draftIdSchema>;
+export { draftIdSchema, type DraftId } from './draft-id';
 
 export const MAX_DRAFTS = 500;
 export const MAX_DRAFT_ATTACHMENTS = 100;
@@ -121,11 +120,16 @@ export const MAX_RECIPIENTS = 50;
 /** O que falta para o endereço valer no envio. */
 export const recipientAddressSchema = z.email().max(254);
 
+/** Até quando dá para agendar. */
+export const MAX_SCHEDULE_DAYS = 365;
+
 /** `POST /api/drafts/:id/send`. Só sai a revisão que a pessoa está vendo. */
 export const draftSendRequestSchema = z.strictObject({
   revision: z.int().min(1),
   /** Apresenta os links dos arquivos grandes, no idioma de quem escreve. */
   filesHeading: z.string().max(500).default(''),
+  /** Quando sair. Sem ele, sai assim que acabar o prazo de desfazer. */
+  sendAt: z.int().optional(),
 });
 export type DraftSendRequest = z.input<typeof draftSendRequestSchema>;
 

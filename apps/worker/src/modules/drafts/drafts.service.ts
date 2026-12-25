@@ -294,7 +294,11 @@ export async function sendDraft(
   env: Env,
   user: Pick<User, 'id' | 'name'>,
   id: DraftId,
-  { revision, filesHeading }: { revision: number; filesHeading: string },
+  {
+    revision,
+    filesHeading,
+    sendAt,
+  }: { revision: number; filesHeading: string; sendAt?: number | undefined },
 ): Promise<MessageId> {
   const draft = await findDraft(env.DB, user.id, id);
   if (draft === undefined) {
@@ -311,7 +315,7 @@ export async function sendDraft(
   const quote = await quoteSource(env, user.id, source);
   const files = await readFiles(env, id, body);
   const signature = await signDraft(env, user.id, draft.content);
-  const links = await shareFiles(env, id, filesHeading);
+  const links = await shareFiles(env, id, filesHeading, sendAt ?? Date.now());
   try {
     return await queueMessage(env, user, {
       from,
@@ -324,6 +328,7 @@ export async function sendDraft(
       files: [...files, ...quote.files],
       ...(quote.parent && { parent: quote.parent }),
       draftId: id,
+      ...(sendAt !== undefined && { sendAt }),
     });
   } catch (error) {
     // Outro pedido igual pode ter chegado primeiro.

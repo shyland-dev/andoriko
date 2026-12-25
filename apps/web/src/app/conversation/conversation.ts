@@ -181,6 +181,18 @@ export class Conversation {
     void this.actions.markOpened(this.threadId(), [id]);
   }
 
+  protected async sendNow({ id }: Message): Promise<void> {
+    await this.composer.sendNow(id);
+    await this.sync();
+  }
+
+  /** A mensagem volta a ser rascunho. Se era a única, não sobra conversa para mostrar. */
+  protected async edit({ id, outgoing }: Message): Promise<void> {
+    if (!outgoing?.draftId || !(await this.composer.reopen(id, outgoing.draftId))) return;
+    if (this.items().length === 1) this.closed.emit();
+    else await this.sync();
+  }
+
   protected retry(): void {
     this.attempt.update((attempt) => attempt + 1);
   }

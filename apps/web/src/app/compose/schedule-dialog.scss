@@ -1,0 +1,13 @@
+.content,
+.moments {
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  row-gap: var(--shy-space-4);
+}
+
+.moments {
+  row-gap: var(--shy-space-2);
+}

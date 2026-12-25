@@ -1,5 +1,6 @@
 import {
   MAX_ATTACHMENTS_SIZE,
+  MAX_SCHEDULE_DAYS,
   messageIdSchema,
   type DraftId,
   type MailboxId,
@@ -22,7 +23,7 @@ import { findRelatedThreads } from '../messages/messages.repository';
 import { createCloudflareProvider } from './cloudflare-provider';
 import {
   claimSending,
-  deleteScheduled,
+  deleteUnsent,
   findOwnSendStatus,
   findPending,
   findSendingMailbox,
@@ -30,6 +31,7 @@ import {
   markNotSent,
   markSent,
   postponeSending,
+  requestSending,
   type OutgoingRecipient,
   type PendingFile,
 } from './outbound.repository';
@@ -41,6 +43,12 @@ export type OutboundJob = z.infer<typeof jobSchema>;
 const SECOND = 1_000;
 /** Prazo para desfazer. */
 export const UNDO_DELAY = 10 * SECOND;
+/**
+ * Até onde cada passada do cron olha. É mais do que o intervalo entre duas, para uma passada
+ * atrasada não atrasar os envios.
+ */
+export const QUEUE_AHEAD = 20 * 60 * SECOND;
+const MAX_SCHEDULE = MAX_SCHEDULE_DAYS * 24 * 60 * 60 * SECOND;
 /** Limite da fila. */
 const MAX_DELAY = 24 * 60 * 60;
 /** A espera dobra a cada vez, começando em um minuto: no total, cerca de duas horas. */
@@ -85,6 +93,8 @@ export interface OutgoingContent {
   parent?: ParentMessage;
   /** Volta para a pessoa se ela desfizer o envio. */
   draftId?: DraftId;
+  /** Quando sair. Sem ele, sai assim que acabar o prazo de desfazer. */
+  sendAt?: number;
 }
 
 async function findThread(
@@ -106,7 +116,16 @@ async function copyFiles(env: Env, id: MessageId, files: OutgoingFile[]): Promis
   }
 }
 
-/** Guarda a mensagem e marca a saída para depois do prazo de desfazer. */
+async function enqueue(env: Env, messageId: MessageId, delay: number): Promise<void> {
+  try {
+    await env.OUTBOUND.send({ messageId }, { delaySeconds: Math.ceil(delay / SECOND) });
+  } catch (error) {
+    // Falhar aqui faria a pessoa enviar de novo. A mensagem está guardada, e o cron a põe na fila.
+    console.error('Falha ao pôr na fila de envio', toLoggableError(error));
+  }
+}
+
+/** Guarda a mensagem e marca a saída, na hora pedida ou depois do prazo de desfazer. */
 export async function queueMessage(
   env: Env,
   user: Pick<User, 'id' | 'name'>,
@@ -125,9 +144,14 @@ export async function queueMessage(
   if (size > MAX_SIZE) {
     throw new HttpError(413, 'attachments_too_large', 'A mensagem passa do limite');
   }
+  const createdAt = Date.now();
+  const sendAt = Math.max(content.sendAt ?? 0, createdAt + UNDO_DELAY);
+  const isScheduled = content.sendAt !== undefined;
+  if ((content.sendAt ?? createdAt) < createdAt || sendAt > createdAt + MAX_SCHEDULE) {
+    throw new HttpError(400, 'invalid_send_time', 'Não dá para agendar para esta hora');
+  }
   const id = newId() as MessageId;
   const threadId = parent && (await findThread(env, mailboxId, parent));
-  const createdAt = Date.now();
   try {
     if (html !== undefined) await env.RAW.put(htmlKeyOf(id), html);
     await copyFiles(env, id, files);
@@ -149,20 +173,31 @@ export async function queueMessage(
         .slice(-MAX_REFERENCES),
       draftId,
       createdAt,
-      sendAt: createdAt + UNDO_DELAY,
+      sendAt,
+      isScheduled,
     });
   } catch (error) {
     await removeMessageFiles(env.RAW, id);
     throw error;
   }
-  try {
-    await env.OUTBOUND.send({ messageId: id }, { delaySeconds: UNDO_DELAY / SECOND });
-  } catch (error) {
-    // Falhar aqui faria a pessoa enviar de novo. A mensagem está guardada, e o cron a põe na fila.
-    console.error('Falha ao pôr na fila de envio', toLoggableError(error));
-  }
+  // A fila guarda um aviso por no máximo um dia: o que sai mais tarde fica com o cron.
+  if (sendAt - createdAt <= QUEUE_AHEAD) await enqueue(env, id, sendAt - createdAt);
   await notifyMailboxes(env, [mailboxId]);
   return id;
+}
+
+async function explainRefusal(env: Env, userId: UserId, id: MessageId): Promise<HttpError> {
+  return (await findOwnSendStatus(env.DB, userId, id)) === undefined
+    ? new HttpError(404, 'not_found', 'Mensagem não encontrada')
+    : new HttpError(409, 'already_sent', 'A mensagem já saiu');
+}
+
+/** Envia na hora o que estava agendado, ou tenta de novo o que não saiu. Só para quem enviou. */
+export async function sendNow(env: Env, userId: UserId, id: MessageId): Promise<void> {
+  const mailboxId = await requestSending(env.DB, userId, id, Date.now());
+  if (mailboxId === undefined) throw await explainRefusal(env, userId, id);
+  await enqueue(env, id, 0);
+  await notifyMailboxes(env, [mailboxId]);
 }
 
 /** Só quem enviou desfaz, e só enquanto a mensagem não saiu. */
@@ -172,16 +207,13 @@ export async function undoMessage(
   id: MessageId,
   client?: string,
 ): Promise<void> {
-  const mailboxId = await deleteScheduled(env.DB, userId, id);
+  const mailboxId = await deleteUnsent(env.DB, userId, id);
   if (mailboxId !== undefined) {
     await notifyMailboxes(env, [mailboxId], client);
     await removeMessageFiles(env.RAW, id);
     return;
   }
-  if ((await findOwnSendStatus(env.DB, userId, id)) === undefined) {
-    throw new HttpError(404, 'not_found', 'Mensagem não encontrada');
-  }
-  throw new HttpError(409, 'already_sent', 'A mensagem já saiu');
+  throw await explainRefusal(env, userId, id);
 }
 
 const toSeconds = (time: number) => Math.min(Math.ceil(time / SECOND), MAX_DELAY);

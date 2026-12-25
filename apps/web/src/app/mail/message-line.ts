@@ -11,7 +11,7 @@ import type { MessageRow } from '@andoriko/contracts';
 import { BadgeComponent, IconButtonComponent, IconComponent } from '@shyland-dev/ui';
 
 import { I18n } from '../i18n/i18n';
-import { describeDate } from './describe-date';
+import { describeDate, isToday } from './describe-date';
 
 /** Uma conversa na lista. */
 @Component({
@@ -54,7 +54,13 @@ export class MessageLine {
     if (this.showsRecipients()) return people ? mailList.to(people) : message.noRecipients;
     return people || mailList.noSender;
   });
-  protected readonly received = computed(() =>
-    describeDate(this.row().receivedAt, this.i18n.locale()),
-  );
+  protected readonly received = computed(() => {
+    const { receivedAt, folder } = this.row();
+    const locale = this.i18n.locale();
+    const date = describeDate(receivedAt, locale);
+    if (folder !== 'scheduled' || isToday(receivedAt)) return date;
+    // Do que tem hora marcada, só o dia não basta.
+    const time = new Date(receivedAt).toLocaleTimeString(locale, { timeStyle: 'short' });
+    return { ...date, short: `${date.short}, ${time}` };
+  });
 }
