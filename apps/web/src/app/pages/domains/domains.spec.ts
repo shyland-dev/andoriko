@@ -115,6 +115,72 @@ describe('DomainCheck', () => {
     expect(app.element.textContent).toContain('Tudo certo');
   });
 
+  describe('mudar no Cloudflare', () => {
+    const URL_PATH = '/settings/domains/example.com';
+    const URL = '/api/domains/example.com';
+    const OTHER = { kind: 'worker', name: 'outro' } as const;
+    const DIVERTED: DomainDiagnosis = {
+      ...GOOD,
+      subaddressing: false,
+      catchAll: OTHER,
+      addresses: [{ address: 'oi@example.com', route: OTHER, isCatchAll: true }],
+    };
+    const buttonOf = (app: Awaited<ReturnType<typeof open>>, label: string) => {
+      const button = app.element.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+      if (button === null) throw new Error(label);
+      return button;
+    };
+
+    it.each([
+      [
+        'Resolver: oi@example.com',
+        { method: 'POST', url: `${URL}/route` },
+        { address: 'oi@example.com', from: OTHER },
+        'Vai para o Worker "outro"',
+      ],
+      [
+        'Mudar: Regra geral, para endereços sem regra',
+        { method: 'POST', url: `${URL}/route` },
+        { address: null, from: OTHER },
+        'recusa os outros',
+      ],
+      [
+        'Ligar: Etiquetas, como nome+etiqueta@example.com',
+        { method: 'PUT', url: `${URL}/subaddressing` },
+        { isOn: true },
+        'inclusive os de outros sistemas',
+      ],
+    ])('%s: diz o que muda, pergunta e confere de novo', async (label, target, body, warning) => {
+      const app = await open(URL_PATH, URL, DIVERTED);
+      const confirm = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(false);
+      buttonOf(app, label).click();
+      await app.settle();
+      expect(confirm.mock.calls[0]?.[0].message).toContain(warning);
+      app.http.expectNone(target);
+
+      confirm.mockResolvedValue(true);
+      buttonOf(app, label).click();
+      const request = await vi.waitFor(() => app.http.expectOne(target));
+      expect(request.request.body).toEqual(body);
+      request.flush(
+        { error: { code: 'preview_outdated', message: 'x' } },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await vi.waitFor(() => {
+        app.http.expectOne(URL).flush(GOOD);
+      });
+      await app.settle();
+      expect(app.element.textContent).toContain('Nada foi mudado');
+      expect(app.element.textContent).toContain('Tudo certo');
+    });
+
+    it('com tudo no Andoriko, só as etiquetas têm botão', async () => {
+      const app = await open(URL_PATH, URL, { ...GOOD, catchAll: { kind: 'andoriko' } });
+      const labels = [...app.element.querySelectorAll('app-domain-check shy-list-item button')];
+      expect(labels.map((button) => button.textContent.trim())).toEqual(['Desligar']);
+    });
+  });
+
   it('explica por que não conferiu', async () => {
     const app = await openApp('/settings/appearance', SIGNED_IN);
     void app.router.navigateByUrl('/settings/domains/example.com');
@@ -207,7 +273,9 @@ describe('describeDiagnosis', () => {
     const [host] = GOOD.hosts;
     if (host === undefined) throw new Error();
     const connects = (changes: Partial<DomainDiagnosis>) =>
-      describeDiagnosis({ ...GOOD, ...changes }, ptBr).flatMap((check) => check.connects ?? []);
+      describeDiagnosis({ ...GOOD, ...changes }, ptBr).flatMap(({ repair }) =>
+        repair?.kind === 'connect' ? repair.host : [],
+      );
     const hosts = [{ ...host, host: 'mail.example.com', receives: false }];
     expect(connects({})).toEqual([]);
     expect(connects({ hosts })).toEqual(['mail.example.com']);

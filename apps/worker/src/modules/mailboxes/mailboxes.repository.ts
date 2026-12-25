@@ -6,8 +6,13 @@ import { addresses, mailboxes, mailboxMembers, messages, outbox } from '../../db
 import { hasSendProblem } from '../messages/send-problem';
 
 /**
- * Os endereços são gravados em minúsculas, e quem envia pode usar qualquer caixa. Uma caixa em
- * exclusão não recebe: recusar avisa quem enviou.
+ * `nome+etiqueta@` é da caixa de `nome@`. Os endereços são gravados em minúsculas, e quem envia pode
+ * usar qualquer caixa.
+ */
+const withoutTag = (address: string) => address.toLowerCase().replace(/\+[^@]*(?=@)/, '');
+
+/**
+ * Uma caixa em exclusão não recebe: recusar avisa quem enviou.
  */
 export async function findMailboxByAddress(
   database: D1Database,
@@ -17,7 +22,7 @@ export async function findMailboxByAddress(
     .select({ mailboxId: addresses.mailboxId })
     .from(addresses)
     .innerJoin(mailboxes, eq(mailboxes.id, addresses.mailboxId))
-    .where(and(eq(addresses.address, address.toLowerCase()), isNull(mailboxes.deletesAt)));
+    .where(and(eq(addresses.address, withoutTag(address)), isNull(mailboxes.deletesAt)));
   return row?.mailboxId;
 }
 
@@ -32,7 +37,7 @@ export async function findAcceptedMailbox(
   const [row] = await drizzle(database)
     .select({ mailboxId: addresses.mailboxId })
     .from(addresses)
-    .where(eq(addresses.address, address.toLowerCase()));
+    .where(eq(addresses.address, withoutTag(address)));
   return row?.mailboxId;
 }
 

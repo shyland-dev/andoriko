@@ -32,6 +32,7 @@ const routingSchema = z.object({
 export type RoutingSettings = z.infer<typeof routingSchema>;
 
 const ruleSchema = z.object({
+  id: idSchema,
   enabled: z.boolean(),
   priority: z.number().catch(0),
   matchers: z.array(z.object({ type: z.string(), value: z.string().optional() })),
@@ -66,11 +67,16 @@ const envelopeSchema = z.object({
   result_info: z.object({ total_count: z.number() }).partial().nullish(),
 });
 
+const toWorker = (worker: string) => ({
+  enabled: true,
+  actions: [{ type: 'worker', value: [worker] }],
+});
+
 /** Só o que o Andoriko usa da API do Cloudflare. */
 export function createCloudflareApi(token: string) {
   async function send(
     path: string,
-    change?: { method: 'POST'; body: object },
+    change?: { method: 'POST' | 'PUT' | 'PATCH'; body: object },
   ): Promise<z.infer<typeof envelopeSchema>> {
     let response: Response;
     try {
@@ -135,6 +141,32 @@ export function createCloudflareApi(token: string) {
     /** Liga o recebimento e cria no DNS o que falta. Pode ser repetido. */
     async enableRouting(zoneId: string, host: string): Promise<void> {
       await send(`/zones/${zoneId}/email/routing/dns`, { method: 'POST', body: { name: host } });
+    },
+    async setSubaddressing(zoneId: string, isOn: boolean): Promise<void> {
+      const body = { support_subaddress: isOn };
+      await send(`/zones/${zoneId}/email/routing`, { method: 'PATCH', body });
+    },
+    /** Cria a regra do endereço ou troca a que ele já tem. */
+    async routeAddress(
+      zoneId: string,
+      address: string,
+      worker: string,
+      current: RoutingRule | undefined,
+    ): Promise<void> {
+      const rules = `/zones/${zoneId}/email/routing/rules`;
+      const body = {
+        name: `Andoriko: ${address}`,
+        priority: current?.priority ?? 0,
+        matchers: [{ type: 'literal', field: 'to', value: address }],
+        ...toWorker(worker),
+      };
+      await (current === undefined
+        ? send(rules, { method: 'POST', body })
+        : send(`${rules}/${current.id}`, { method: 'PUT', body }));
+    },
+    async routeCatchAll(zoneId: string, worker: string): Promise<void> {
+      const body = { name: 'Andoriko', matchers: [{ type: 'all' }], ...toWorker(worker) };
+      await send(`/zones/${zoneId}/email/routing/rules/catch_all`, { method: 'PUT', body });
     },
     /** Inclui o catch-all. */
     listRules: (zoneId: string) => readAll(`/zones/${zoneId}/email/routing/rules`, ruleSchema),

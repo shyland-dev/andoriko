@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { roleSchema } from './auth';
+import { mailRouteSchema } from './domain';
 import { mailboxStatusSchema } from './managed-mailbox';
 import { personStatusSchema } from './person';
 import { sendProviderKindSchema } from './send-provider';
@@ -53,8 +54,24 @@ export const activityEventSchema = z.discriminatedUnion('kind', [
     kind: z.literal('cloudflare_token_changed'),
     change: z.enum(['saved', 'removed']),
   }),
-  /** Gravado antes do pedido: o Cloudflare pode ter mudado mesmo sem responder. */
+  // Os pedidos ao Cloudflare são gravados antes: ele pode mudar mesmo sem responder.
   z.strictObject({ kind: z.literal('receiving_requested'), host: z.string() }),
+  /** `from`: para onde ia antes. Serve para voltar atrás. */
+  z.strictObject({
+    kind: z.literal('address_route_requested'),
+    address: z.string(),
+    from: mailRouteSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('catch_all_requested'),
+    domain: z.string(),
+    from: mailRouteSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('subaddressing_requested'),
+    domain: z.string(),
+    isOn: z.boolean(),
+  }),
 ]);
 export type ActivityEvent = z.infer<typeof activityEventSchema>;
 

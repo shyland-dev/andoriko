@@ -689,8 +689,37 @@ export const ptBr = {
     outOfReach: 'Fora do alcance do token',
     checksLabel: 'Verificações',
     checkAgain: 'Conferir de novo',
-    resolve: 'Resolver',
-    resolveLabel: (title: string) => `Resolver: ${title}`,
+    actions: {
+      resolve: 'Resolver',
+      change: 'Mudar',
+      turnOn: 'Ligar',
+      turnOff: 'Desligar',
+      confirm: 'Mudar no Cloudflare',
+    },
+    confirm: {
+      route: {
+        title: (address: string) => `Levar ${address} ao Andoriko?`,
+        message: (today: string) =>
+          `Hoje: ${today} As mensagens novas passam a chegar só ao Andoriko. Para voltar atrás, use o painel do Cloudflare.`,
+      },
+      catchAll: {
+        title: 'Levar a regra geral ao Andoriko?',
+        message: (today: string, domain: string) =>
+          `Hoje: ${today} A mudança vale para todo endereço de ${domain} sem regra própria: o Andoriko recebe os que estão em uma caixa e recusa os outros. Para voltar atrás, use o painel do Cloudflare.`,
+      },
+      subaddressing: {
+        on: {
+          title: 'Ligar as etiquetas?',
+          message: (domain: string) =>
+            `Vale para todos os endereços de ${domain}, inclusive os de outros sistemas: nome+etiqueta@ passa a seguir a regra de nome@.`,
+        },
+        off: {
+          title: 'Desligar as etiquetas?',
+          message: (domain: string) =>
+            `Vale para todos os endereços de ${domain}: nome+etiqueta@ passa a seguir a regra geral.`,
+        },
+      },
+    },
     receiving: {
       title: (host: string) => `Receber em ${host}`,
       description:
@@ -727,7 +756,7 @@ export const ptBr = {
     token: {
       title: 'Acesso ao Cloudflare',
       missing:
-        'Um token deixa o Andoriko ler os seus domínios. Ele é opcional: sem ele, tudo continua possível pela linha de comando.',
+        'Um token deixa o Andoriko ler e ajustar os seus domínios. Ele é opcional: sem ele, tudo continua possível pela linha de comando.',
       active:
         'O token está guardado, cifrado, e nunca é mostrado. Ele só alcança os domínios escolhidos ao criá-lo.',
       refused:
@@ -747,7 +776,7 @@ export const ptBr = {
       remove: 'Remover token',
       removeTitle: 'Remover o token?',
       removeWarning:
-        'O Andoriko deixa de ler os seus domínios. Receber e enviar continuam como estão. O token continua valendo no Cloudflare até você apagá-lo lá.',
+        'O Andoriko deixa de ler e ajustar os seus domínios. Receber e enviar continuam como estão. O token continua valendo no Cloudflare até você apagá-lo lá.',
     },
     routes: {
       andoriko: 'Vai para o Andoriko.',
@@ -792,8 +821,7 @@ export const ptBr = {
       address: {
         ok: 'As mensagens chegam ao Andoriko.',
         viaCatchAll: 'As mensagens chegam ao Andoriko pela regra geral do domínio.',
-        noRule: (address: string) =>
-          `Nenhuma regra leva as mensagens ao Andoriko, e elas são recusadas. Para criar, rode "pnpm andoriko address add ${address}".`,
+        noRule: 'Nenhuma regra leva as mensagens ao Andoriko, e elas são recusadas.',
         diverted: (route: string, isCatchAll: boolean) =>
           isCatchAll
             ? `Não chega ao Andoriko, porque vale a regra geral do domínio. ${route}`
@@ -870,7 +898,16 @@ export const ptBr = {
     rename: 'Renomear',
     addresses: 'Endereços',
     addressesDescription:
-      'O endereço só recebe quando o domínio encaminha para o Andoriko. Para criar o encaminhamento, use "pnpm andoriko address add" com o mesmo endereço.',
+      'Com um token do Cloudflare guardado em Domínios, o endereço novo já passa a receber. Sem ele, use "pnpm andoriko address add".',
+    added: {
+      ready: (address: string) => `${address} já recebe nesta caixa.`,
+      receiving_off: (address: string) =>
+        `${address} está na caixa, mas o domínio ainda não recebe pelo Cloudflare. O dono liga o recebimento em Domínios.`,
+      elsewhere: (address: string) =>
+        `${address} está na caixa, mas hoje as mensagens dele vão para outro lugar. O dono decide a troca em Domínios.`,
+      unknown: (address: string) =>
+        `${address} está na caixa, mas não foi possível criar a regra dele no Cloudflare. O dono resolve em Domínios, ou com "pnpm andoriko address add ${address}".`,
+    },
     newAddress: 'Novo endereço',
     addressInvalid: 'Digite um endereço completo, sem o sinal +',
     addAddress: 'Incluir endereço',
@@ -977,6 +1014,14 @@ export const ptBr = {
     personDeleted: (name: string) => `A conta de ${name} foi apagada no fim do prazo`,
     deliveryRetried: (recipient: string) => `Tentou de novo a mensagem para ${recipient}`,
     receivingRequested: (host: string) => `Mandou ligar o recebimento de ${host} no Cloudflare`,
+    addressRouteRequested: (address: string, from: string) =>
+      `Mandou levar ${address} ao Andoriko. Antes: ${from}`,
+    catchAllRequested: (domain: string, from: string) =>
+      `Mandou levar a regra geral de ${domain} ao Andoriko. Antes: ${from}`,
+    subaddressingRequested: {
+      on: (domain: string) => `Mandou ligar as etiquetas de ${domain}`,
+      off: (domain: string) => `Mandou desligar as etiquetas de ${domain}`,
+    },
     cloudflareTokenChanged: {
       saved: 'Guardou um token do Cloudflare',
       removed: 'Removeu o token do Cloudflare',

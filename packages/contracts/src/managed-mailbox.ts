@@ -46,6 +46,15 @@ export type MailboxCreated = z.infer<typeof mailboxCreatedSchema>;
 /** `POST /api/managed-mailboxes/:id/addresses` */
 export const mailboxAddressRequestSchema = z.strictObject({ address: mailboxAddressSchema });
 
+/**
+ * `receiving_off`: o domínio não recebe pelo Cloudflare. `elsewhere`: as mensagens vão para outro
+ * lugar, e só o dono muda isso. `unknown`: não há token que alcance o domínio, ou o Cloudflare falhou.
+ */
+export const addressRouteSchema = z.enum(['ready', 'receiving_off', 'elsewhere', 'unknown']);
+export type AddressRoute = z.infer<typeof addressRouteSchema>;
+export const addressAddedSchema = z.strictObject({ route: addressRouteSchema });
+export type AddressAdded = z.infer<typeof addressAddedSchema>;
+
 /** `PUT /api/managed-mailboxes/:id/status`: `active` traz de volta. */
 export const mailboxStatusSchema = z.enum(['active', 'deleting']);
 export type MailboxStatus = z.infer<typeof mailboxStatusSchema>;

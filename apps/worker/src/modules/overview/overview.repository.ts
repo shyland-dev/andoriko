@@ -51,7 +51,10 @@ export async function readOverview(
     db.all<{ id: string; recipient: string; receivedAt: number; size: number; found: number }>(sql`
       SELECT d.id, d.recipient, d.received_at AS receivedAt, d.size,
         EXISTS (SELECT 1 FROM ${addresses} a JOIN ${mailboxes} b ON b.id = a.mailbox_id
-          WHERE a.address = d.recipient AND b.deletes_at IS NULL) AS found
+          WHERE a.address = iif(instr(d.recipient, '+') = 0, d.recipient,
+            substr(d.recipient, 1, instr(d.recipient, '+') - 1)
+              || substr(d.recipient, instr(d.recipient, '@')))
+          AND b.deletes_at IS NULL) AS found
       FROM ${inboundDeliveries} d WHERE d.status = 'failed'
       ORDER BY d.received_at DESC LIMIT ${MAX_FAILED}`),
     // O D1 diz o tamanho do banco na resposta de qualquer consulta.

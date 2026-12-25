@@ -8,6 +8,7 @@ import {
   type DomainList,
   type ReceivingPlan,
   type ReceivingRequest,
+  type RouteRequest,
 } from '@andoriko/contracts';
 import { firstValueFrom, map, type Observable } from 'rxjs';
 
@@ -36,6 +37,14 @@ export class DomainsApi {
 
   async connectReceiving(domain: string, request: ReceivingRequest): Promise<void> {
     await firstValueFrom(this.http.post(`${domainUrl(domain)}/receiving`, request));
+  }
+
+  async routeToAndoriko(domain: string, request: RouteRequest): Promise<void> {
+    await firstValueFrom(this.http.post(`${domainUrl(domain)}/route`, request));
+  }
+
+  async changeSubaddressing(domain: string, isOn: boolean): Promise<void> {
+    await firstValueFrom(this.http.put(`${domainUrl(domain)}/subaddressing`, { isOn }));
   }
 
   async saveToken(token: string): Promise<void> {

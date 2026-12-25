@@ -42,9 +42,9 @@ async function consume(queue: string, body: unknown, bindings = env) {
   return getQueueResult(batch, context);
 }
 
-async function receive(): Promise<InboundJob> {
+async function receive(to = ADDRESS): Promise<InboundJob> {
   const { jobs, queue } = fakeQueue();
-  await worker.email(emailTo(ADDRESS).message, { ...env, INBOUND: queue });
+  await worker.email(emailTo(to).message, { ...env, INBOUND: queue });
   const [job] = jobs;
   if (job === undefined) throw new Error('Nenhum aviso publicado');
   return job;
@@ -81,6 +81,16 @@ describe('receber', () => {
     const { deliveryId } = await receive();
     const object = await env.RAW.get(rawKeyOf(deliveryId));
     expect(await object?.text()).toBe(RAW);
+  });
+
+  it('a etiqueta chega à caixa do endereço, e o destinatário fica como veio', async () => {
+    await consume('andoriko-inbound', await receive('Contato+Loja+x@example.com'));
+    expect(await deliveries()).toEqual([
+      expect.objectContaining({ recipient: 'contato+loja+x@example.com', status: 'processed' }),
+    ]);
+    const { message, setReject } = emailTo('outro+loja@example.com');
+    await worker.email(message, env);
+    expect(setReject).toHaveBeenCalledOnce();
   });
 
   it('recusa um endereço desconhecido sem guardar nada', async () => {

@@ -28,7 +28,7 @@ export function routingStateOf({
   return WORKING.includes(status) ? 'ready' : 'misconfigured';
 }
 
-function routeOf(rule: RoutingRule | undefined, workerName: string): MailRoute {
+export function routeOf(rule: RoutingRule | undefined, workerName: string): MailRoute {
   const action = rule?.actions[0];
   if (action === undefined) return { kind: 'none' };
   const name = action.value?.join(', ') ?? '';
@@ -40,6 +40,35 @@ function routeOf(rule: RoutingRule | undefined, workerName: string): MailRoute {
 
 const matches = (rule: RoutingRule, address: string) =>
   rule.matchers.some(({ type, value }) => type === 'literal' && value?.toLowerCase() === address);
+
+const isCatchAll = (rule: RoutingRule) => rule.matchers.some(({ type }) => type === 'all');
+
+export const findCatchAll = (rules: readonly RoutingRule[], workerName: string): MailRoute =>
+  routeOf(
+    rules.find((rule) => isCatchAll(rule) && rule.enabled),
+    workerName,
+  );
+
+/** Para onde vai o e-mail de um endereço, e a regra dele. */
+export function findRoute(
+  rules: readonly RoutingRule[],
+  address: string,
+  domain: string,
+  workerName: string,
+): { route: MailRoute; isCatchAll: boolean; rule: RoutingRule | undefined } {
+  const own = rules
+    .filter((rule) => matches(rule, address))
+    .toSorted((first, second) => first.priority - second.priority);
+  // Uma regra desligada não vale: a mensagem segue para o catch-all.
+  const active = own.find(({ enabled }) => enabled);
+  // O catch-all só vale para o próprio domínio, e não para os subdomínios.
+  const fallsThrough = active === undefined && domainOf(address) === domain;
+  return {
+    route: fallsThrough ? findCatchAll(rules, workerName) : routeOf(active, workerName),
+    isCatchAll: fallsThrough,
+    rule: active ?? own[0],
+  };
+}
 
 async function readDmarc(host: string, domain: string): Promise<MailHost['dmarc']> {
   for (const name of new Set([host, domain])) {
@@ -102,35 +131,21 @@ export async function diagnoseDomain(
     api.listRules(zone.id),
     ...hosts.map((host) => diagnoseHost(host, domain, known.providers.get(host) ?? 'cloudflare')),
   ]);
-  const isCatchAll = (rule: RoutingRule) => rule.matchers.some(({ type }) => type === 'all');
   const rules = allRules.filter((rule) => !isCatchAll(rule));
-  // Uma regra desligada não vale: a mensagem segue para o catch-all.
-  const active = rules
-    .filter(({ enabled }) => enabled)
-    .toSorted((first, second) => first.priority - second.priority);
-  const catchAll = routeOf(
-    allRules.find((rule) => isCatchAll(rule) && rule.enabled),
-    known.workerName,
-  );
   return {
     domain,
     isActive: zone.status === 'active',
     routing: routingStateOf(routing),
     subaddressing: routing.support_subaddress ?? false,
-    catchAll,
+    catchAll: findCatchAll(allRules, known.workerName),
     rules: rules.length,
     addresses: addresses.map((address) => {
-      const rule = active.find((item) => matches(item, address));
-      // O catch-all só vale para o próprio domínio, e não para os subdomínios.
-      const fallsThrough = rule === undefined && domainOf(address) === domain;
-      return {
-        address,
-        route: fallsThrough ? catchAll : routeOf(rule, known.workerName),
-        isCatchAll: fallsThrough,
-      };
+      const found = findRoute(allRules, address, domain, known.workerName);
+      return { address, route: found.route, isCatchAll: found.isCatchAll };
     }),
-    unknownAddresses: active
-      .filter((rule) => routeOf(rule, known.workerName).kind === 'andoriko')
+    unknownAddresses: rules
+      .filter((rule) => rule.enabled && routeOf(rule, known.workerName).kind === 'andoriko')
+      .toSorted((first, second) => first.priority - second.priority)
       .flatMap(({ matchers }) => matchers.flatMap(({ value }) => value?.toLowerCase() ?? []))
       .filter((address) => !known.addresses.includes(address)),
     hosts: diagnosedHosts,

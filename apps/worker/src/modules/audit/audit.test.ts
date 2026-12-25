@@ -61,6 +61,8 @@ it.each([
   ['DELETE', `/api/people/invites/${newId()}`, undefined],
   ['GET', '/api/domains/example.com/receiving', undefined],
   ['POST', '/api/domains/example.com/receiving', { host: 'example.com', version: 'x' }],
+  ['POST', '/api/domains/example.com/route', { address: null, from: { kind: 'none' } }],
+  ['PUT', '/api/domains/example.com/subaddressing', { isOn: true }],
   ['POST', `/api/overview/failed-deliveries/${newId()}/retry`, undefined],
   ['PUT', `/api/managed-mailboxes/${newId()}/name`, { name: 'x' }],
   ['PUT', `/api/managed-mailboxes/${newId()}/status`, { status: 'deleting' }],

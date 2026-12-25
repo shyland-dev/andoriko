@@ -1,4 +1,4 @@
-import type { User } from '@andoriko/contracts';
+import type { ActivityEvent, User } from '@andoriko/contracts';
 import { asc, eq, isNull } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
@@ -39,12 +39,13 @@ export async function deleteToken(database: D1Database, actor: User): Promise<vo
   ]);
 }
 
-export async function recordReceivingRequest(
+/** Chamar antes do pedido: o Cloudflare pode mudar mesmo sem responder. */
+export async function recordRequest(
   database: D1Database,
   actor: User,
-  host: string,
+  event: ActivityEvent,
 ): Promise<void> {
-  await activityRecord(database, actor, { kind: 'receiving_requested', host });
+  await activityRecord(database, actor, event);
 }
 
 /** Endereços que recebem. Os de uma caixa em exclusão ficam de fora. */

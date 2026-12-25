@@ -5,6 +5,7 @@ import {
   mailboxNameRequestSchema,
   mailboxStatusRequestSchema,
   userIdSchema,
+  type AddressAdded,
   type MailboxCreated,
   type ManagedMailboxList,
   type Person,
@@ -20,6 +21,7 @@ import {
   requireUser,
   type UserEnv,
 } from '../auth/require-user';
+import { routeNewAddress } from '../domains/change-routes';
 import { notifyMailboxes, notifyUser } from '../live/live.service';
 import { findPerson } from '../people/people.repository';
 import {
@@ -110,7 +112,9 @@ export const managedMailboxRoutes = new Hono<UserEnv>()
       throw new HttpError(409, 'address_taken', 'Este endereço já é de uma caixa');
     }
     await notifyMailboxes(context.env, [mailbox.id]);
-    return context.body(null, 204);
+    // O banco vem antes: com a regra ativa e o endereço desconhecido, a mensagem seria recusada.
+    const route = await routeNewAddress(context.env, actor, address);
+    return context.json({ route } satisfies AddressAdded);
   })
   .delete('/:id/addresses/:address', requireConfirmedIdentity, async (context) => {
     const mailbox = await readMailbox(context);

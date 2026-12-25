@@ -92,7 +92,7 @@ beforeEach(async () => {
 describe('caixas e endereços', () => {
   it('cria, renomeia e põe endereços, em minúsculas e sem repetir', async () => {
     const id = await create();
-    expect((await addAddress(id, ' Vendas@Example.com ')).status).toBe(204);
+    expect((await addAddress(id, ' Vendas@Example.com ')).status).toBe(200);
     const other = await create('Outra');
     const taken = await addAddress(other, 'vendas@example.com');
     expect([taken.status, await errorCode(taken)]).toEqual([409, 'address_taken']);
@@ -127,8 +127,8 @@ describe('caixas e endereços', () => {
     const id = await create('Vendas', admin.cookie);
     const refused = await addAddress(id, 'a@example.com', admin.cookie);
     expect([refused.status, await errorCode(refused)]).toEqual([403, 'domain_unknown']);
-    expect((await addAddress(id, 'a@example.com')).status).toBe(204);
-    expect((await addAddress(id, 'b@example.com', admin.cookie)).status).toBe(204);
+    expect((await addAddress(id, 'a@example.com')).status).toBe(200);
+    expect((await addAddress(id, 'b@example.com', admin.cookie)).status).toBe(200);
   });
 });
 
