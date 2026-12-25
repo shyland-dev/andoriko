@@ -9,6 +9,8 @@ export interface OutgoingMessage {
   bcc: Person[];
   subject: string;
   text: string;
+  /** Vazio quando a mensagem só tem texto. */
+  html: string | null;
 }
 
 export type SendOutcome =

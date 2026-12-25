@@ -1,4 +1,6 @@
 import {
+  MAX_RECIPIENTS,
+  recipientAddressSchema,
   type Draft,
   type DraftAttachment,
   type DraftAttachmentId,
@@ -6,6 +8,8 @@ import {
   type DraftId,
   type DraftList,
   type DraftSaveRequest,
+  type MessageId,
+  type User,
   type UserId,
 } from '@andoriko/contracts';
 import { createSnippet } from '@andoriko/core';
@@ -15,16 +19,19 @@ import type { Env } from '../../env';
 import { HttpError } from '../../http/errors';
 import { newId } from '../../ids';
 import { notifyUser } from '../live/live.service';
+import { queueMessage } from '../outbound/outbound.service';
 import {
   deleteAttachment,
   deleteDraft,
   findDraft,
+  findDraftMessage,
   insertAttachment,
   insertDraft,
   listAttachments,
   listDrafts,
   updateDraft,
 } from './drafts.repository';
+import { renderHtml, renderText } from './render-body';
 
 const prefixOf = (id: DraftId) => `drafts/${id}/`;
 const keyOf = (id: DraftId, attachmentId: DraftAttachmentId) => `${prefixOf(id)}${attachmentId}`;
@@ -136,4 +143,65 @@ export async function detachFile(
     throw new HttpError(404, 'not_found', 'Anexo não encontrado');
   }
   await removeFiles(env, () => Promise.resolve([keyOf(draftId, id)]));
+}
+
+/** Um endereço repetido recebe uma vez, no campo mais visível. */
+function readRecipients(recipients: DraftContent['recipients']): DraftContent['recipients'] {
+  const found = new Map<string, DraftContent['recipients'][number]>();
+  for (const kind of ['to', 'cc', 'bcc'] as const) {
+    for (const recipient of recipients.filter((item) => item.kind === kind)) {
+      const address = recipient.address.trim();
+      if (!recipientAddressSchema.safeParse(address).success) {
+        throw new HttpError(400, 'invalid_recipients', 'Há um destinatário inválido');
+      }
+      const key = address.toLowerCase();
+      if (!found.has(key)) found.set(key, { ...recipient, address });
+    }
+  }
+  if (found.size === 0) throw new HttpError(400, 'no_recipients', 'Falta o destinatário');
+  if (found.size > MAX_RECIPIENTS) {
+    throw new HttpError(400, 'too_many_recipients', 'Destinatários demais');
+  }
+  return [...found.values()];
+}
+
+/**
+ * Põe o rascunho na fila de envio. Repetir o pedido, por causa de uma resposta perdida, devolve a
+ * mesma mensagem.
+ */
+export async function sendDraft(
+  env: Env,
+  user: Pick<User, 'id' | 'name'>,
+  id: DraftId,
+  revision: number,
+): Promise<MessageId> {
+  const draft = await findDraft(env.DB, user.id, id);
+  if (draft === undefined) {
+    const messageId = await findDraftMessage(env.DB, user.id, id);
+    if (messageId === undefined) throw draftNotFound();
+    return messageId;
+  }
+  if (draft.revision !== revision) {
+    throw new HttpError(409, 'draft_changed', 'O rascunho mudou em outra aba');
+  }
+  // Os anexos ainda não entram na mensagem: sair sem eles seria pior do que não sair.
+  if ((await listAttachments(env.DB, id)).length > 0) {
+    throw new HttpError(409, 'attachments_not_supported', 'Ainda não é possível enviar anexos');
+  }
+  const { from, recipients, subject, body } = draft.content;
+  try {
+    return await queueMessage(env, user, {
+      from,
+      recipients: readRecipients(recipients),
+      subject,
+      text: renderText(body),
+      html: renderHtml(body),
+      draftId: id,
+    });
+  } catch (error) {
+    // Outro pedido igual pode ter chegado primeiro.
+    const messageId = await findDraftMessage(env.DB, user.id, id);
+    if (messageId === undefined) throw error;
+    return messageId;
+  }
 }

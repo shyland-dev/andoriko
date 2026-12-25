@@ -3,16 +3,18 @@ import {
   draftAttachmentIdSchema,
   draftIdSchema,
   draftSaveRequestSchema,
+  draftSendRequestSchema,
   FILE_NAME_HEADER,
   MAX_ATTACHMENTS_SIZE,
   type DraftId,
   type DraftSaveResult,
+  type DraftSendResult,
 } from '@andoriko/contracts';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 
 import { HttpError } from '../../http/errors';
-import { readJson } from '../../http/json';
+import { readJson, smallBody } from '../../http/json';
 import { requireUser, type UserEnv } from '../auth/require-user';
 import { readClientId } from '../live/client-id';
 import {
@@ -23,6 +25,7 @@ import {
   readDrafts,
   removeDraft,
   saveDraft,
+  sendDraft,
 } from './drafts.service';
 
 const MAX_FILE_NAME = 255;
@@ -78,6 +81,12 @@ export const draftRoutes = new Hono<UserEnv>()
     const client = readClientId(context.req.header(CLIENT_HEADER));
     await removeDraft(context.env, context.get('user').id, id, client);
     return context.body(null, 204);
+  })
+  .post('/:id/send', smallBody, async (context) => {
+    const id = readId(context.req.param('id'));
+    const { revision } = await readJson(context, draftSendRequestSchema);
+    const messageId = await sendDraft(context.env, context.get('user'), id, revision);
+    return context.json({ messageId } satisfies DraftSendResult, 202);
   })
   .post(
     '/:id/attachments',

@@ -1,5 +1,6 @@
 import type {
   DeliveryStatus,
+  DraftId,
   MailboxId,
   MessageId,
   SendFailure,
@@ -10,7 +11,14 @@ import type {
 import { and, asc, eq, inArray, lt, lte, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
-import { addresses, mailboxMembers, messageRecipients, messages, outbox } from '../../db/schema';
+import {
+  addresses,
+  drafts,
+  mailboxMembers,
+  messageRecipients,
+  messages,
+  outbox,
+} from '../../db/schema';
 import { isAccessibleTo } from '../messages/access';
 import { field, messageSearch, valuesOf } from '../messages/messages.repository';
 import type { Person } from '../messages/read-message';
@@ -43,14 +51,20 @@ export interface NewOutgoing {
   text: string;
   snippet: string;
   size: number;
+  hasHtml: boolean;
+  /** Rascunho de onde a mensagem veio. */
+  draftId: DraftId | undefined;
   createdAt: number;
   sendAt: number;
 }
 
-/** A mensagem já aparece nos enviados, com o estado do envio ao lado. */
+/**
+ * A mensagem já aparece nos enviados, com o estado do envio ao lado. Um rascunho só tem uma
+ * mensagem: enviar de novo falha por causa do `fingerprint`, que não se repete.
+ */
 export async function insertOutgoing(database: D1Database, message: NewOutgoing): Promise<void> {
   const db = drizzle(database);
-  const { id, from, recipients, createdAt, sendAt, userId, ...rest } = message;
+  const { id, from, recipients, createdAt, sendAt, userId, draftId, ...rest } = message;
   const namesOf = (people: Person[]) =>
     people.map(({ name, address }) => `${name} ${address}`).join(' ');
   // A cópia oculta fica fora da busca: ela revelaria o endereço a quem divide a caixa.
@@ -60,7 +74,7 @@ export async function insertOutgoing(database: D1Database, message: NewOutgoing)
       ...rest,
       id,
       folder: 'sent',
-      fingerprint: `outgoing:${id}`,
+      fingerprint: draftId === undefined ? `outgoing:${id}` : `draft:${draftId}`,
       fromName: from.name,
       fromAddress: from.address,
       receivedAt: createdAt,
@@ -77,10 +91,16 @@ export async function insertOutgoing(database: D1Database, message: NewOutgoing)
     db
       .insert(outbox)
       .values({ messageId: id, userId, status: 'scheduled', sendAt, changedAt: createdAt }),
+    db
+      .update(drafts)
+      .set({ messageId: id })
+      .where(eq(drafts.id, draftId ?? ('' as DraftId))),
   ]);
 }
 
-export interface PendingMessage extends OutgoingMessage {
+export interface PendingMessage extends Omit<OutgoingMessage, 'html'> {
+  /** O HTML fica no R2. */
+  hasHtml: boolean;
   mailboxId: MailboxId;
   sendAt: number;
   attempts: number;
@@ -99,6 +119,7 @@ export async function findPending(
         from: { name: messages.fromName, address: messages.fromAddress },
         subject: messages.subject,
         text: messages.text,
+        hasHtml: messages.hasHtml,
         sendAt: outbox.sendAt,
         attempts: outbox.attempts,
       })
@@ -146,6 +167,7 @@ export async function markSent(
       .update(outbox)
       .set({ status: 'sent', failure: null, providerId: rfcId, changedAt: now })
       .where(isSending(id)),
+    db.delete(drafts).where(eq(drafts.messageId, id)),
   ]);
 }
 

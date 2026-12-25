@@ -182,9 +182,12 @@ describe('enviar', () => {
     expect(email).not.toHaveBeenCalled();
   });
 
-  it('o binding local aceita o formato da mensagem', async () => {
+  it.each([
+    ['só texto', {}],
+    ['HTML e assunto vazio', { html: '<div>a</div>', subject: '' }],
+  ])('o binding local aceita o formato da mensagem: %s', async (_, content) => {
     const { bindings } = fakes();
-    const id = await queueMessage(bindings, user, CONTENT);
+    const id = await queueMessage(bindings, user, { ...CONTENT, ...content });
     passTime(UNDO_DELAY);
     await consume(id, { ...bindings, EMAIL: env.EMAIL });
     expect(await outboxOf(id)).toMatchObject({ status: 'sent' });

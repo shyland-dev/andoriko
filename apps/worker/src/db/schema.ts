@@ -9,6 +9,7 @@ import type {
   SendStatus,
   ThreadId,
   UserId,
+  WrittenBody,
 } from '@andoriko/contracts';
 import type { CheckResult } from '@andoriko/core';
 import { sql } from 'drizzle-orm';
@@ -326,12 +327,24 @@ export const drafts = sqliteTable(
     fromAddress: text('from_address').notNull(),
     recipients: text('recipients', { mode: 'json' }).$type<DraftContent['recipients']>().notNull(),
     subject: text('subject').notNull(),
+    /** Só o começo, para o resumo da lista. */
     text: text('text').notNull(),
+    body: text('body', { mode: 'json' }).$type<WrittenBody>().notNull().default([]),
     /** Aumenta a cada gravação. */
     revision: integer('revision').notNull().default(1),
     updatedAt: integer('updated_at').notNull(),
+    /**
+     * Enquanto a mensagem não sai, o rascunho fica guardado e fora da lista. Desfazer apaga a
+     * mensagem, e ele volta sozinho.
+     */
+    messageId: text('message_id')
+      .$type<MessageId>()
+      .references(() => messages.id, { onDelete: 'set null' }),
   },
-  (table) => [index('drafts_user_idx').on(table.userId, table.updatedAt)],
+  (table) => [
+    index('drafts_user_idx').on(table.userId, table.updatedAt),
+    index('drafts_message_idx').on(table.messageId),
+  ],
 );
 
 export const draftAttachments = sqliteTable(
