@@ -20,4 +20,5 @@
 - **F4, PR 4 pronto.** Em **Domínios**, o dono guarda um token do Cloudflare e vê o que falta em cada domínio, sem mudar nada. O Worker foi testado com respostas simuladas, no formato lido de uma conta real. Falta provar com um token de verdade.
 - **F4, PR 7 pronto, em duas partes.** Em **Visão geral**, dono e admin veem recebidas e enviadas por dia, o resultado das entregas, o tamanho do banco e as entregas com falha. As enviadas do mês contam só o que saiu pelo Andoriko, e o limite do plano é da conta inteira. Conferido no Chromium com o Worker local.
 - **Trocar a senha por e-mail:** o link vai a um e-mail de recuperação confirmado em **Segurança**. Testado com o envio simulado. Falta provar com um e-mail de verdade.
+- **Links novos em um app antigo:** uma página que a versão guardada não conhece agora procura a versão nova e abre nela, com o token do link.
 - **Próximo passo:** provar o PR 4 com um token de verdade e seguir para os PRs 5 e 6, que mudam o Cloudflare. O teste com o Outlook, do gate da F3, segue pendente.

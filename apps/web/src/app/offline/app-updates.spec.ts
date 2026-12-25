@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { SwUpdate } from '@angular/service-worker';
@@ -15,7 +16,7 @@ const HOUR = 60 * 60 * 1000;
 function setUp({ canClose = true, isUploading = false } = {}) {
   const versionUpdates = new Subject<{ type: string }>();
   const unrecoverable = new Subject<object>();
-  const checkForUpdate = vi.fn(() => Promise.reject(new Error('sem rede')));
+  const checkForUpdate = vi.fn<() => Promise<boolean>>(() => Promise.reject(new Error('sem rede')));
   const reloadAt = vi.fn();
   const isOpen = signal(false);
   let answer: (reason: string) => void = () => undefined;
@@ -30,6 +31,7 @@ function setUp({ canClose = true, isUploading = false } = {}) {
   }));
   TestBed.configureTestingModule({
     providers: [
+      { provide: Location, useValue: { path: (hash?: boolean) => (hash ? '/novo#abc' : '/novo') } },
       { provide: Composer, useValue: { isOpen, close: () => Promise.resolve(canClose) } },
       { provide: OverlayService, useValue: { modalOpen: signal(false) } },
       { provide: RELOAD_AT, useValue: reloadAt },
@@ -86,7 +88,7 @@ describe('AppUpdates', () => {
     expect(reloadAt).not.toHaveBeenCalled();
     await answer('action');
     expect(updates.isReady()).toBe(true);
-    expect(reloadAt).toHaveBeenCalledOnce();
+    expect(reloadAt).toHaveBeenCalledExactlyOnceWith('/novo#abc');
   });
 
   it('quem fecha o aviso não o vê de novo, mas ainda pode atualizar pelo menu', async () => {
@@ -120,6 +122,20 @@ describe('AppUpdates', () => {
       expect(show).toHaveBeenCalledWith(expect.stringContaining('salv'), { intent: 'danger' });
     },
   );
+
+  it('uma página desconhecida abre na versão nova, se houver, sem perder o token do link', async () => {
+    const { checkForUpdate, isOpen, reloadAt, updates } = setUp();
+    await updates.retryOnNewVersion();
+    checkForUpdate.mockResolvedValue(false);
+    await updates.retryOnNewVersion();
+    checkForUpdate.mockResolvedValue(true);
+    isOpen.set(true);
+    await updates.retryOnNewVersion();
+    expect(reloadAt).not.toHaveBeenCalled();
+    isOpen.set(false);
+    await updates.retryOnNewVersion();
+    expect(reloadAt).toHaveBeenCalledExactlyOnceWith('/novo#abc');
+  });
 
   it('oferece recarregar quando a versão em uso se perdeu', async () => {
     const { settle, show, unrecoverable } = setUp();
