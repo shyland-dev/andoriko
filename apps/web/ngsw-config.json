@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "navigationUrls": ["/**", "!/**/*.*", "!/api/**", "!/cdn-cgi/**"],
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
+          "/index.html",
+          "/manifest.webmanifest",
+          "/logo.svg",
+          "/theme-init.js",
+          "/*.css",
+          "/*.js",
+          "/media/**",
+          "/icons/**"
+        ]
+      }
+    }
+  ]
+}

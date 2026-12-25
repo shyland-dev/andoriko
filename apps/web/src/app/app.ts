@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import {
   AlertComponent,
   AppShellComponent,
+  BadgeComponent,
   ButtonComponent,
   DividerComponent,
   IconComponent,
@@ -18,6 +19,9 @@ import { I18n } from './i18n/i18n';
 import { Install } from './install/install';
 import { Live } from './live/live';
 import { MailNavigation } from './mail/mail-navigation';
+import { keepAppOffline } from './offline/app-cache';
+import { AppUpdates } from './offline/app-updates';
+import { Connection } from './offline/connection';
 import { RELOAD_AT, Session } from './session/session';
 
 @Component({
@@ -25,6 +29,7 @@ import { RELOAD_AT, Session } from './session/session';
   imports: [
     AlertComponent,
     AppShellComponent,
+    BadgeComponent,
     ButtonComponent,
     ComposerPanel,
     DividerComponent,
@@ -47,6 +52,8 @@ export class App {
 
   protected readonly composer = inject(Composer);
   protected readonly install = inject(Install);
+  protected readonly updates = inject(AppUpdates);
+  protected readonly isOnline = inject(Connection).isOnline;
   protected readonly isCompact = inject(Compact).isCompact;
   protected readonly user = this.session.user;
   protected readonly signingOut = signal(false);
@@ -60,8 +67,10 @@ export class App {
     this.commands.listen();
     const live = inject(Live);
     effect(() => {
-      if (this.user()) live.start();
-      else live.stop();
+      if (this.user()) {
+        live.start();
+        keepAppOffline();
+      } else live.stop();
     });
   }
 
@@ -113,6 +122,17 @@ export class App {
         },
       },
       ...pages,
+      ...(this.updates.isReady()
+        ? [
+            {
+              id: 'update',
+              label: messages.updates.action,
+              icon: 'arrow-clockwise',
+              group: commands.settings,
+              run: () => void this.updates.apply(),
+            },
+          ]
+        : []),
       ...(this.install.isAvailable()
         ? [
             {

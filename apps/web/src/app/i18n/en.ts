@@ -517,6 +517,16 @@ export const en: Messages = {
     endOthers: 'End the others',
     endOthersWarning: 'The other devices will need to sign in again.',
   },
+  connection: {
+    offline: 'Offline',
+    description:
+      'Andoriko opens without internet, but the messages stay on the server. The page comes back by itself when the connection does.',
+  },
+  updates: {
+    ready: 'There is a new version of Andoriko.',
+    action: 'Update app',
+    blocked: 'The open message is not saved yet. Update after it is.',
+  },
   install: {
     action: 'Install app',
     invitation: 'Install Andoriko to open it like an app.',

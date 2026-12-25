@@ -41,7 +41,8 @@
                 "styles": { "minify": true, "inlineCritical": false },
                 "fonts": false
               },
-              "budgets": [{ "type": "initial", "maximumWarning": "850kB", "maximumError": "1MB" }]
+              "serviceWorker": "ngsw-config.json",
+              "budgets": [{ "type": "initial", "maximumWarning": "900kB", "maximumError": "1MB" }]
             },
             "development": { "optimization": false, "sourceMap": true }
           },
