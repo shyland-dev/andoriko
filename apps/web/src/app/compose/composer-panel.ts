@@ -15,6 +15,7 @@ import {
   AlertComponent,
   ButtonComponent,
   ChipInputComponent,
+  DialogService,
   FormFieldComponent,
   IconButtonComponent,
   IconComponent,
@@ -76,6 +77,7 @@ const KINDS = ['to', 'cc', 'bcc'] as const;
 export class ComposerPanel {
   private readonly mailboxes = inject(Mailboxes);
   private readonly correspondents = inject(Correspondents);
+  private readonly dialog = inject(DialogService);
   private readonly injector = inject(Injector);
   private readonly editor = viewChild.required(RichText);
   private readonly to = viewChild.required<ChipInputComponent>('to');
@@ -309,6 +311,14 @@ export class ComposerPanel {
     event.preventDefault();
     this.finishTyping();
     void this.composer.send();
+  }
+
+  /** O que falta para enviar aparece antes de a pessoa escolher a hora. */
+  protected async schedule(): Promise<void> {
+    if (!this.composer.canSend()) return;
+    const { ScheduleDialog } = await import('./schedule-dialog');
+    const sendAt = await this.dialog.open<unknown, unknown, Date>(ScheduleDialog).closed;
+    if (sendAt !== undefined) await this.composer.send(sendAt);
   }
 
   /** Um endereço ainda sem vírgula só entra quando o campo perde o foco. */

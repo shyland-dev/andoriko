@@ -18,6 +18,7 @@ function describeMove(view: MailView, folder: TargetFolder, messages: Messages):
 
 /** O que dá para fazer com conversas de uma lista, do mais comum ao menos. */
 export function listChanges(view: MailView, isRead: boolean, messages: Messages): MailAction[] {
+  if (MOVES[view].length === 0) return [];
   const [first, second, ...rest] = MOVES[view].map((folder) => ({
     label: describeMove(view, folder, messages),
     icon: FOLDER_ICONS[folder],

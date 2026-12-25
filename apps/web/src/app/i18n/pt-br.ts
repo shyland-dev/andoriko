@@ -32,6 +32,11 @@ export const ptBr = {
     emptyHeading: 'Nada enviado ainda',
     emptyDescription: 'O que você enviar aparece aqui.',
   },
+  scheduled: {
+    title: 'Agendados',
+    emptyHeading: 'Nada agendado',
+    emptyDescription: 'O que você agendar espera aqui até a hora de sair.',
+  },
   archive: {
     title: 'Arquivadas',
     emptyHeading: 'Nada arquivado',
@@ -40,7 +45,8 @@ export const ptBr = {
   all: {
     title: 'Todos os e-mails',
     emptyHeading: 'Nenhuma mensagem ainda',
-    emptyDescription: 'Aqui aparecem as mensagens de todas as pastas, menos spam e lixeira.',
+    emptyDescription:
+      'Aqui aparecem as mensagens de todas as pastas, menos agendados, spam e lixeira.',
   },
   spam: {
     title: 'Spam',
@@ -59,6 +65,8 @@ export const ptBr = {
     noneDescription: 'Crie a primeira pela linha de comando, com "pnpm andoriko address add".',
     unread: (total: number) =>
       total === 1 ? '1 não lida' : `${total.toLocaleString('pt-BR')} não lidas`,
+    problems: (total: number) =>
+      total === 1 ? '1 com problema' : `${total.toLocaleString('pt-BR')} com problema`,
   },
   mailList: {
     label: (folder: string) => `Conversas em ${folder}`,
@@ -86,6 +94,7 @@ export const ptBr = {
     unreadable: 'Não foi possível ler esta mensagem.',
     star: 'Estrela',
     select: (subject: string) => `Selecionar ${subject}`,
+    problem: { failed: 'Não saiu', unknown: 'Pode não ter saído', bounced: 'Não chegou' },
   },
   mailSearch: {
     label: 'Buscar e-mails',
@@ -179,6 +188,18 @@ export const ptBr = {
     sent: 'Mensagem enviada',
     undo: 'Desfazer',
     undone: 'Envio desfeito',
+    scheduled: (moment: string) => `Agendada para ${moment}`,
+    schedule: {
+      action: 'Agendar envio',
+      title: 'Agendar envio',
+      tomorrow: (time: string) => `Amanhã, ${time}`,
+      monday: (time: string) => `Segunda, ${time}`,
+      time: 'Hora',
+      previous: 'Mês anterior',
+      next: 'Próximo mês',
+      outOfRange: 'Escolha uma hora daqui para a frente, dentro de um ano.',
+      confirm: 'Agendar',
+    },
     undoLate: 'Não deu tempo de desfazer: a mensagem já saiu.',
     undoFailed: 'Não foi possível desfazer. Confira em Enviados se a mensagem saiu.',
     invalidAddress: 'Endereço incompleto ou inválido',
@@ -238,6 +259,7 @@ export const ptBr = {
       uploadFailed: 'Um arquivo não subiu. Tente de novo ou remova-o para enviar.',
       sourceMissing:
         'A mensagem original não está mais disponível. Remova o texto citado e os anexos dela para enviar.',
+      invalidSendTime: 'Esta hora já passou. Escolha outra.',
       unknown: 'Não foi possível enviar. O texto continua aqui: tente novamente.',
     },
   },
@@ -316,6 +338,15 @@ export const ptBr = {
     retrying: 'Ainda não saiu. Vamos tentar de novo.',
     unknown:
       'Não sabemos se esta mensagem saiu. Confirme com quem ia receber antes de enviar outra vez.',
+    scheduled: (moment: string) => `Sai em ${moment}.`,
+    now: 'Enviar agora',
+    again: 'Enviar de novo',
+    edit: 'Editar',
+    cancel: 'Cancelar e editar',
+    requested: 'Enviando a mensagem',
+    requestFailed: 'Não foi possível enviar. Tente novamente.',
+    alreadySent: 'A mensagem já saiu.',
+    editFailed: 'Não foi possível abrir a mensagem para editar. Tente novamente.',
     failed: {
       sender_not_configured:
         'Não foi enviada: o domínio do seu endereço não está pronto para envio.',

@@ -15,7 +15,9 @@ interface Folder {
   view: MailView | 'drafts';
   path: string;
   icon: string;
-  unread: number;
+  count: number;
+  /** A contagem é de envios com problema, e não de mensagens para ler. */
+  isProblem: boolean;
 }
 
 /** Pastas e caixas, no menu do app. */
@@ -51,13 +53,24 @@ export class MailNavigation {
   protected readonly isUnified = computed(() => this.isMailOpen() && this.current() === null);
   protected readonly folders = computed(() => {
     const mailboxId = this.all().find(({ id }) => id === this.current())?.id;
+    const countOf = (view: MailView) => {
+      if (view === 'sent') return this.mailboxes.problems(mailboxId);
+      return view === 'inbox' || view === 'spam' ? this.mailboxes.unread(view, mailboxId) : 0;
+    };
     const folders = MAIL_VIEWS.map((view): Folder => ({
       view,
       path: `/${FOLDER_PATHS[view]}`,
       icon: FOLDER_ICONS[view],
-      unread: view === 'inbox' || view === 'spam' ? this.mailboxes.unread(view, mailboxId) : 0,
+      count: countOf(view),
+      isProblem: view === 'sent',
     }));
-    const drafts: Folder = { view: 'drafts', path: '/drafts', icon: 'file-earmark', unread: 0 };
+    const drafts: Folder = {
+      view: 'drafts',
+      path: '/drafts',
+      icon: 'file-earmark',
+      count: 0,
+      isProblem: false,
+    };
     return folders.toSpliced(MAIL_VIEWS.indexOf('sent') + 1, 0, drafts);
   });
 

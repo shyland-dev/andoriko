@@ -28,7 +28,7 @@ import { firstValueFrom } from 'rxjs';
 import { I18n } from '../i18n/i18n';
 import type { AnswerKind } from '../compose/answer';
 import { Compact } from '../compact';
-import { describeDate } from '../mail/describe-date';
+import { describeDate, describeMoment } from '../mail/describe-date';
 import { formatSize } from '../mail/format-size';
 import { cleanMessage, type ImageSource } from '../mail/message-html';
 import { splitLinks, splitQuote } from '../mail/message-text';
@@ -77,6 +77,10 @@ export class MessageView {
   /** Mostra "Responder a todos". */
   readonly hasOthers = input(false);
   readonly answered = output<AnswerKind>();
+  /** Enviar o que está agendado ou não saiu. */
+  readonly sendRequested = output();
+  /** Cancelar o envio e voltar ao rascunho. */
+  readonly editRequested = output();
 
   protected readonly messages = this.i18n.messages;
   protected readonly isCompact = inject(Compact).isCompact;
@@ -109,9 +113,9 @@ export class MessageView {
   });
   /** Vazio na recebida e na que saiu sem problema. */
   protected readonly sending = computed(() => {
-    const { outgoing, recipients } = this.message();
+    const { outgoing, recipients, folder } = this.message();
     if (outgoing === null) return undefined;
-    const { status, failure } = outgoing;
+    const { status, failure, sendAt } = outgoing;
     const texts = this.messages().sending;
     if (status === 'sent') {
       const lost = recipients.filter(({ delivery }) => delivery?.status === 'bounced');
@@ -123,9 +127,22 @@ export class MessageView {
     if (status === 'failed') {
       return { intent: 'danger', text: texts.failed[failure ?? 'unavailable'] } as const;
     }
+    if (folder === 'scheduled') {
+      const text = texts.scheduled(describeMoment(sendAt, this.i18n.locale()));
+      return { intent: 'info', text } as const;
+    }
     return failure === null
       ? ({ intent: undefined, text: texts.pending } as const)
       : ({ intent: 'warning', text: texts.retrying } as const);
+  });
+  /** Só para quem enviou. A que está em dúvida não volta ao rascunho: ela pode ter chegado. */
+  protected readonly sendActions = computed(() => {
+    const { outgoing, folder } = this.message();
+    const texts = this.messages().sending;
+    if (outgoing === null || outgoing.draftId === null) return undefined;
+    if (folder === 'scheduled') return { send: texts.now, edit: texts.cancel };
+    if (outgoing.status === 'failed') return { send: texts.again, edit: texts.edit };
+    return outgoing.status === 'unknown' ? { send: texts.again, edit: undefined } : undefined;
   });
   protected readonly details = computed(() => {
     const texts = this.messages().message;

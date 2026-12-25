@@ -1,7 +1,7 @@
 import type { Folder, MailView, MessageChange, MessageRow } from '@andoriko/contracts';
 
 /** `all` e `starred` atravessam as pastas, menos estas. */
-const OUTSIDE: readonly Folder[] = ['spam', 'trash'];
+const OUTSIDE: readonly Folder[] = ['scheduled', 'spam', 'trash'];
 
 function isInView(row: MessageRow, view: MailView): boolean {
   if (view === 'all') return !OUTSIDE.includes(row.folder);

@@ -1,5 +1,6 @@
 import * as z from 'zod';
 
+import { draftIdSchema } from './draft-id';
 import './zod-config';
 
 /** `sent` diz que o provedor aceitou, e não que a mensagem foi entregue. */
@@ -49,5 +50,14 @@ export const outgoingSchema = z.strictObject({
   sendAt: z.int(),
   /** Também aparece enquanto o envio é tentado de novo. */
   failure: sendFailureSchema.nullable(),
+  /**
+   * Rascunho de onde a mensagem veio, enquanto ela não sai. Só vem para quem enviou, que com ele
+   * pode editar ou enviar de novo.
+   */
+  draftId: draftIdSchema.nullable(),
 });
 export type Outgoing = z.infer<typeof outgoingSchema>;
+
+/** O que deu errado com uma enviada. `bounced` diz que ela não chegou a algum destinatário. */
+export const sendProblemSchema = z.enum(['failed', 'unknown', 'bounced']);
+export type SendProblem = z.infer<typeof sendProblemSchema>;

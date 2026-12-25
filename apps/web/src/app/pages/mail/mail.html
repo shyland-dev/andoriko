@@ -190,7 +190,7 @@
                 [active]="active"
                 [selected]="list.isSelected(row)"
                 [open]="row.threadId === threadId()"
-                [showsRecipients]="shownView() === 'sent'"
+                [showsRecipients]="shownView() === 'sent' || shownView() === 'scheduled'"
                 [origins]="originsOf(row)"
                 (selectToggled)="list.toggle(row, $event.shiftKey)"
                 (starToggled)="toggleStar(row)"

@@ -17,6 +17,7 @@ import {
   type DraftId,
   type DraftList,
   type DraftSaveRequest,
+  type DraftSendRequest,
   type MessageId,
 } from '@andoriko/contracts';
 import { firstValueFrom } from 'rxjs';
@@ -99,13 +100,18 @@ export class DraftApi {
     return draftAttachmentListSchema.parse(await firstValueFrom(response)).attachments;
   }
 
-  async send(id: DraftId, revision: number, filesHeading: string): Promise<MessageId> {
-    const response = this.http.post<unknown>(`/api/drafts/${id}/send`, { revision, filesHeading });
+  async send(id: DraftId, request: DraftSendRequest): Promise<MessageId> {
+    const response = this.http.post<unknown>(`/api/drafts/${id}/send`, request);
     return draftSendResultSchema.parse(await firstValueFrom(response)).messageId;
   }
 
   /** Só responde bem se a mensagem não saiu nem vai sair. */
   async undoSend(id: MessageId): Promise<void> {
     await firstValueFrom(this.http.delete(`/api/outbox/${id}`));
+  }
+
+  /** O que estava agendado, falhou ou ficou em dúvida. */
+  async sendNow(id: MessageId): Promise<void> {
+    await firstValueFrom(this.http.post(`/api/outbox/${id}/send`, null));
   }
 }

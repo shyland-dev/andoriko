@@ -1,4 +1,5 @@
 import {
+  mailboxListSchema,
   messageChangeResultSchema,
   messagePageSchema,
   threadSchema,
@@ -14,6 +15,7 @@ import { mail, receive } from '../../../test/mail';
 import { newId } from '../../ids';
 import worker from '../../index';
 import {
+  QUEUE_AHEAD,
   queueMessage,
   UNDO_DELAY,
   type OutboundJob,
@@ -109,6 +111,12 @@ async function move(messageIds: string[], folder: TargetFolder) {
 
 const folderOf = (id: string) =>
   env.DB.prepare('SELECT folder FROM messages WHERE id = ?').bind(id).first('folder');
+
+/** A contagem que aparece no menu. */
+async function problems(as = cookie) {
+  const response = await call('GET', '/api/mailboxes', { cookie: as });
+  return mailboxListSchema.parse(await response.json()).mailboxes[0]?.problems;
+}
 
 /** Outra pessoa, com a mesma senha. Entra na caixa se for pedido. */
 async function addPerson(isMember: boolean): Promise<string> {
@@ -292,6 +300,152 @@ describe('falhas', () => {
     await recoverOutbox(bindings, Date.now() + 25 * 60 * MINUTE);
     expect(await outboxOf(id)).toMatchObject({ status: 'failed', failure: 'unavailable' });
     expect(sendBatch).not.toHaveBeenCalled();
+  });
+});
+
+describe('agendar', () => {
+  const HOUR = 60 * MINUTE;
+  const act = (method: string, path: string, as: string | undefined = cookie) =>
+    call(method, `/api/outbox/${path}`, { cookie: as });
+
+  it('fica nos agendados até a hora, e a fila só recebe o que sai logo', async () => {
+    const { bindings, queue } = fakes();
+    const sendAt = Date.now() + 30 * HOUR;
+    const id = await queueMessage(bindings, user, { ...CONTENT, sendAt });
+    expect(queue).not.toHaveBeenCalled();
+    expect(await list('scheduled')).toMatchObject([
+      { id, receivedAt: sendAt, people: ['Bia', 'caio@example.org'], problem: null },
+    ]);
+    for (const view of ['sent', 'all', 'starred']) expect(await list(view)).toEqual([]);
+
+    const soon = Date.now() + 5 * MINUTE;
+    await queueMessage(bindings, user, { ...CONTENT, sendAt: soon });
+    expect(queue).toHaveBeenCalledOnce();
+  });
+
+  it('o cron põe na fila o que sai até a próxima passada, com o atraso exato', async () => {
+    const { bindings, email, sendBatch } = fakes();
+    const sendAt = Date.now() + 30 * HOUR;
+    const id = await queueMessage(bindings, user, { ...CONTENT, sendAt });
+    await recoverOutbox(bindings, sendAt - QUEUE_AHEAD);
+    expect(sendBatch).not.toHaveBeenCalled();
+    await recoverOutbox(bindings, sendAt - 14 * MINUTE);
+    expect(sendBatch).toHaveBeenCalledExactlyOnceWith([
+      { body: { messageId: id }, delaySeconds: 14 * 60 },
+    ]);
+
+    expect(await consume(id, bindings)).toBe(24 * 60 * 60);
+    expect(email).not.toHaveBeenCalled();
+    passTime(30 * HOUR);
+    const now = Date.now();
+    expect(await consume(id, bindings)).toBe('ack');
+    expect(email).toHaveBeenCalledOnce();
+    expect(await list('scheduled')).toEqual([]);
+    expect(await list('sent')).toMatchObject([{ id, receivedAt: now, unreadCount: 0 }]);
+  });
+
+  it('recusa hora passada ou distante demais', async () => {
+    for (const time of [-MINUTE, 366 * 24 * HOUR]) {
+      const content = { ...CONTENT, sendAt: Date.now() + time };
+      await expect(queueMessage(fakes().bindings, user, content)).rejects.toMatchObject({
+        status: 400,
+        code: 'invalid_send_time',
+      });
+    }
+  });
+
+  it('não muda de pasta sem ser cancelada, e cancelar a apaga', async () => {
+    const { bindings, email } = fakes();
+    const sendAt = Date.now() + HOUR;
+    const id = await queueMessage(bindings, user, { ...CONTENT, sendAt });
+    expect(await move([id], 'trash')).toEqual([]);
+    expect(await folderOf(id)).toBe('scheduled');
+    expect((await act('DELETE', id)).status).toBe(204);
+    passTime(HOUR);
+    expect(await consume(id, bindings)).toBe('ack');
+    expect(email).not.toHaveBeenCalled();
+  });
+
+  it('sai na hora se a pessoa pedir', async () => {
+    const { bindings, email } = fakes();
+    const id = await queueMessage(bindings, user, { ...CONTENT, sendAt: Date.now() + 30 * HOUR });
+    expect((await act('POST', `${id}/send`)).status).toBe(204);
+    expect(await consume(id, bindings)).toBe('ack');
+    expect(email).toHaveBeenCalledOnce();
+    const again = await act('POST', `${id}/send`);
+    expect(again.status).toBe(409);
+    expect(await errorCode(again)).toBe('already_sent');
+  });
+
+  it('a que ficou parada falha, e vai para os enviados com aviso', async () => {
+    const { bindings } = fakes();
+    const sendAt = Date.now() + HOUR;
+    const id = await queueMessage(bindings, user, { ...CONTENT, sendAt });
+    await recoverOutbox(bindings, sendAt + 25 * HOUR);
+    expect(await folderOf(id)).toBe('sent');
+    expect(await list('sent')).toMatchObject([{ id, problem: 'failed', unreadCount: 1 }]);
+  });
+});
+
+describe('avisar e tentar de novo', () => {
+  const retry = (id: string, as: string | undefined = cookie) =>
+    call('POST', `/api/outbox/${id}/send`, { cookie: as });
+
+  async function fail(error: () => Promise<EmailSendResult>) {
+    const { bindings } = fakes(error);
+    const id = await queueMessage(bindings, user, CONTENT);
+    passTime(UNDO_DELAY);
+    await consume(id, bindings);
+    return id;
+  }
+  const lost = () => Promise.reject(new Error('conexão'));
+
+  it.each([
+    ['failed', refuse('E_CONTENT_TOO_LARGE')],
+    ['unknown', lost],
+  ])('%s aparece na lista e no menu, até alguém abrir', async (problem, error) => {
+    const id = await fail(error);
+    expect(await list('sent')).toMatchObject([{ id, problem, unreadCount: 1 }]);
+    expect(await problems()).toBe(1);
+    const body = { change: { isRead: true }, target: { messageIds: [id] } };
+    await call('POST', '/api/messages/changes', { cookie, body });
+    expect(await problems()).toBe(0);
+    expect(await list('sent')).toMatchObject([{ problem }]);
+  });
+
+  it.each([
+    ['falhou', refuse('E_CONTENT_TOO_LARGE')],
+    ['ficou em dúvida', lost],
+  ])('a que %s sai de novo quando a pessoa pede', async (_, error) => {
+    const id = await fail(error);
+    expect((await retry(id)).status).toBe(204);
+    expect(await outboxOf(id)).toMatchObject({ status: 'scheduled', failure: null, attempts: 0 });
+    const { bindings, email } = fakes();
+    expect(await consume(id, bindings)).toBe('ack');
+    expect(email).toHaveBeenCalledOnce();
+    expect(await list('sent')).toMatchObject([{ id, problem: null }]);
+    expect(await problems()).toBe(0);
+  });
+
+  it('a que falhou pode ser desfeita, e a que está em dúvida não', async () => {
+    const failed = await fail(refuse('E_CONTENT_TOO_LARGE'));
+    expect((await call('DELETE', `/api/outbox/${failed}`, { cookie })).status).toBe(204);
+    const unknown = await fail(lost);
+    expect((await call('DELETE', `/api/outbox/${unknown}`, { cookie })).status).toBe(409);
+  });
+
+  it('só vale para quem enviou, com acesso à caixa', async () => {
+    const id = await fail(refuse('E_CONTENT_TOO_LARGE'));
+    expect((await call('POST', `/api/outbox/${id}/send`)).status).toBe(401);
+    const other = await addPerson(true);
+    expect((await retry(id, other)).status).toBe(404);
+    expect(await problems(other)).toBe(1);
+    for (const invalid of [await receive(mail()), newId(), 'abc']) {
+      expect((await retry(invalid)).status).toBe(404);
+    }
+    await run('DELETE FROM mailbox_members WHERE user_id = ?', user.id);
+    expect((await retry(id)).status).toBe(404);
+    expect(await outboxOf(id)).toMatchObject({ status: 'failed' });
   });
 });
 
@@ -500,5 +654,19 @@ describe('avisos de entrega', () => {
     expect((await deliveryOf(id, 'oculta@example.org'))?.status).toBe('bounced');
     const other = await addPerson(true);
     expect(JSON.stringify(await thread(id, other))).not.toContain('oculta@example.org');
+    expect([await problems(), await problems(other)]).toEqual([1, 0]);
+    expect(await list('sent')).toMatchObject([{ problem: 'bounced' }]);
+    expect(await list('sent', other)).toMatchObject([{ problem: null }]);
+  });
+
+  it('a devolução avisa uma vez, mesmo repetida', async () => {
+    const id = await sendOne();
+    await report('delivered', { recipient: 'caio@example.org' });
+    expect(await problems()).toBe(0);
+    await report('bounced');
+    expect(await list('sent')).toMatchObject([{ id, problem: 'bounced', unreadCount: 1 }]);
+    await run('UPDATE messages SET is_read = 1');
+    await report('bounced');
+    expect(await problems()).toBe(0);
   });
 });

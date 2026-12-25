@@ -7,7 +7,7 @@
         block
         class="link"
         intent="neutral"
-        [class.counted]="folder.unread > 0"
+        [class.counted]="folder.count > 0"
         routerLinkActive
         ariaCurrentWhenActive="page"
         [routerLink]="folder.path"
@@ -21,14 +21,18 @@
         [variant]="link.isActive ? 'soft' : 'ghost'"
       >
         <shy-icon slot="start" [name]="folder.icon" />{{ messages()[folder.view].title }}
-        @if (folder.unread > 0) {
+        @if (folder.count > 0) {
           <shy-badge
             slot="end"
             size="sm"
-            intent="primary"
-            [count]="folder.unread"
+            [intent]="folder.isProblem ? 'danger' : 'primary'"
+            [count]="folder.count"
             [max]="999"
-            [label]="messages().mailboxes.unread(folder.unread)"
+            [label]="
+              folder.isProblem
+                ? messages().mailboxes.problems(folder.count)
+                : messages().mailboxes.unread(folder.count)
+            "
           />
         }
       </a>

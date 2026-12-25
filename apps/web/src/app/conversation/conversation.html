@@ -31,6 +31,8 @@
           (opened)="markRead(message)"
           [hasOthers]="canReplyAll(message)"
           (answered)="composer.answer($event, message)"
+          (sendRequested)="sendNow(message)"
+          (editRequested)="edit(message)"
           (trustChanged)="setTrusted(message, $event)"
         />
       }

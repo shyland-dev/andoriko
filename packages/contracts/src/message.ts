@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
 import { mailboxIdSchema } from './mailbox';
-import { deliverySchema, outgoingSchema } from './outgoing';
+import { deliverySchema, outgoingSchema, sendProblemSchema } from './outgoing';
 import './zod-config';
 
 export const messageIdSchema = z.uuid({ version: 'v7' }).brand<'MessageId'>();
@@ -10,10 +10,14 @@ export type MessageId = z.infer<typeof messageIdSchema>;
 export const threadIdSchema = z.uuid({ version: 'v7' }).brand<'ThreadId'>();
 export type ThreadId = z.infer<typeof threadIdSchema>;
 
-export const folderSchema = z.enum(['inbox', 'archive', 'sent', 'spam', 'trash']);
+/** `scheduled` guarda o que espera a hora marcada, e de lá só sai para os enviados. */
+export const folderSchema = z.enum(['inbox', 'archive', 'sent', 'scheduled', 'spam', 'trash']);
 export type Folder = z.infer<typeof folderSchema>;
 
-/** Pastas e as listas que atravessam pastas. `all` e `starred` deixam de fora spam e lixeira. */
+/**
+ * Pastas e as listas que atravessam pastas. `all` e `starred` deixam de fora os agendados, o spam e
+ * a lixeira.
+ */
 export const mailViewSchema = z.enum([...folderSchema.options, 'all', 'starred']);
 export type MailView = z.infer<typeof mailViewSchema>;
 
@@ -66,12 +70,15 @@ export const messageRowSchema = z.strictObject({
   people: z.array(z.string()),
   subject: z.string(),
   snippet: z.string(),
+  /** Nos agendados, a hora de sair. */
   receivedAt: z.int(),
   messageCount: z.int().min(1),
   unreadCount: z.int().min(0),
   isStarred: z.boolean(),
   hasAttachments: z.boolean(),
   isUnreadable: z.boolean(),
+  /** De uma das enviadas da conversa. Antes da dúvida, vem o que falhou com certeza. */
+  problem: sendProblemSchema.nullable(),
 });
 export type MessageRow = z.infer<typeof messageRowSchema>;
 
@@ -159,7 +166,7 @@ export type RemoteImageRequest = z.infer<typeof remoteImageRequestSchema>;
 export const MAX_CHANGED_MESSAGES = 5_000;
 
 /** Uma enviada só vai para o spam ou a lixeira. Nos outros casos, fica ou volta para os enviados. */
-export const targetFolderSchema = folderSchema.exclude(['sent']);
+export const targetFolderSchema = folderSchema.exclude(['sent', 'scheduled']);
 export type TargetFolder = z.infer<typeof targetFolderSchema>;
 
 export const messageChangeSchema = z.union([

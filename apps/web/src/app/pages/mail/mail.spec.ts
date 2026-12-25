@@ -78,6 +78,29 @@ describe('Mail', () => {
     expect(app.element.textContent).not.toContain('Arquivar');
   });
 
+  it('mostra o envio com problema na linha e no menu', async () => {
+    const row = createRow(1, { folder: 'sent', problem: 'failed' });
+    const app = await openApp('/sent', SIGNED_IN, {
+      mailboxes: [{ ...MAILBOX, problems: 1 }],
+      list: () => ({ messages: [row], nextCursor: null }),
+    });
+    expect(app.element.querySelector('app-message-line')?.textContent).toContain('Não saiu');
+    const menu = app.element.querySelector('app-mail-navigation');
+    expect(menu?.innerHTML).toContain('1 com problema');
+  });
+
+  it('nos agendados, mostra para quem vai e a hora, sem ações de pasta', async () => {
+    const receivedAt = new Date(2030, 4, 6, 14, 30).getTime();
+    const row = createRow(1, { folder: 'scheduled', people: ['Bia'], receivedAt });
+    const { app } = await openWith([row], '/scheduled');
+    const text = app.element.querySelector('app-message-line')?.textContent ?? '';
+    expect(text).toContain('Para: Bia');
+    expect(text).toContain('06/05/2030, 14:30');
+    find(app.element, 'Selecionar Assunto 1').click();
+    await app.settle();
+    expect(app.element.querySelector('app-action-bar button')).toBeNull();
+  });
+
   it('mostra o texto de quem enviou como texto', async () => {
     const { app } = await openWith([createRow(1, { subject: '<img src=x onerror=alert(1)>' })]);
     expect(lines(app)).toEqual(['<img src=x onerror=alert(1)>']);

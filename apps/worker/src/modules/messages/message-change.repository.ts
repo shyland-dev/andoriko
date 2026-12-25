@@ -60,9 +60,11 @@ export async function changeMessages(
 ): Promise<{ result: MessageChangeResult; mailboxIds: MailboxId[] }> {
   const db = drizzle(database);
   const { column, value, undo } = columnOf(change);
+  // Uma agendada sairia mesmo na lixeira. Para ela não sair, é preciso cancelar o envio.
+  const canChange = 'folder' in change ? sql`AND m.folder <> 'scheduled'` : sql``;
   const found = await db.all<{ id: MessageId; mailboxId: MailboxId; old: unknown }>(sql`
     SELECT m.id, m.mailbox_id AS mailboxId, m.${column} AS old FROM ${messages} m
-    WHERE ${isAccessibleTo(userId, 'm')} AND ${isTarget(target)} AND m.${column} <> ${value}
+    WHERE ${isAccessibleTo(userId, 'm')} AND ${isTarget(target)} AND m.${column} <> ${value} ${canChange}
     LIMIT ${MAX_CHANGED_MESSAGES + 1}
   `);
   const changed = found.slice(0, MAX_CHANGED_MESSAGES);

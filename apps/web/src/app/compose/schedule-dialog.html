@@ -1,0 +1,43 @@
+<shy-dialog size="sm" [heading]="messages().compose.schedule.title" [dismissible]="false">
+  <div class="content">
+    <div class="moments">
+      @for (moment of moments(); track moment.label) {
+        <button
+          shyButton
+          block
+          type="button"
+          variant="outline"
+          intent="neutral"
+          (click)="close(moment.date)"
+        >
+          {{ moment.label }}
+        </button>
+      }
+    </div>
+    <shy-date-time-picker
+      #picker
+      [(value)]="value"
+      [min]="min"
+      [max]="max"
+      [locale]="locale()"
+      defaultTime="08:00"
+      [timeLabel]="messages().compose.schedule.time"
+      [previousLabel]="messages().compose.schedule.previous"
+      [nextLabel]="messages().compose.schedule.next"
+      [outOfRangeText]="messages().compose.schedule.outOfRange"
+    />
+  </div>
+  <div slot="footer">
+    <button shyButton type="button" variant="ghost" intent="neutral" (click)="close()">
+      {{ messages().common.cancel }}
+    </button>
+    <button
+      shyButton
+      type="button"
+      [disabled]="value() === null || picker.outOfRange()"
+      (click)="close(value() ?? undefined)"
+    >
+      {{ messages().compose.schedule.confirm }}
+    </button>
+  </div>
+</shy-dialog>

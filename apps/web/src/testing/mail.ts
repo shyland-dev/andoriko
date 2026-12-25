@@ -17,6 +17,7 @@ export const MAILBOX: Mailbox = {
   addresses: ['ana@example.com'],
   signature: [],
   unread: { inbox: 2, spam: 0 },
+  problems: 0,
 };
 export const OTHER_MAILBOX: Mailbox = {
   id: uuid(1, 2) as MailboxId,
@@ -24,6 +25,7 @@ export const OTHER_MAILBOX: Mailbox = {
   addresses: ['ana@example.org'],
   signature: [],
   unread: { inbox: 3, spam: 1 },
+  problems: 0,
 };
 
 /** Conversa de número `number`: quanto maior, mais antiga. */
@@ -42,6 +44,7 @@ export function createRow(number: number, changes: Partial<MessageRow> = {}): Me
     isStarred: false,
     hasAttachments: false,
     isUnreadable: false,
+    problem: null,
     ...changes,
   };
 }

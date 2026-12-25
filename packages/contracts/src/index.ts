@@ -76,11 +76,13 @@ export {
   deliveryStatusSchema,
   outgoingSchema,
   sendFailureSchema,
+  sendProblemSchema,
   sendStatusSchema,
   type Delivery,
   type DeliveryStatus,
   type Outgoing,
   type SendFailure,
+  type SendProblem,
   type SendStatus,
 } from './outgoing';
 export {
@@ -126,6 +128,7 @@ export {
   type DraftId,
   MAX_DRAFTS,
   MAX_RECIPIENTS,
+  MAX_SCHEDULE_DAYS,
   recipientAddressSchema,
   draftSendRequestSchema,
   type DraftSendRequest,

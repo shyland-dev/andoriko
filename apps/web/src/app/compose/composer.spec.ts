@@ -72,6 +72,7 @@ function setUp() {
     copyAttachments: vi.fn<DraftApi['copyAttachments']>().mockResolvedValue([]),
     send: vi.fn<DraftApi['send']>().mockResolvedValue(MESSAGE),
     undoSend: vi.fn<DraftApi['undoSend']>().mockResolvedValue(),
+    sendNow: vi.fn<DraftApi['sendNow']>().mockResolvedValue(),
   };
   let answer: (value: string) => void = () => undefined;
   const snackbar = {
@@ -238,13 +239,45 @@ describe('Composer', () => {
     composer.update({ subject: 'Viagem de abril' });
     const sending = composer.send();
     await vi.advanceTimersByTimeAsync(0);
-    expect(api.send).toHaveBeenCalledWith(SAVED, 4, '');
+    expect(api.send).toHaveBeenCalledWith(SAVED, { revision: 4, filesHeading: '' });
     expect(composer.isOpen()).toBe(false);
 
     await answer('undo');
     await sending;
     expect(api.undoSend).toHaveBeenCalledWith(MESSAGE);
     expect(composer.isOpen()).toBe(true);
+  });
+
+  it('agenda para a hora escolhida, e a validade dos links conta dela', async () => {
+    const { api, composer, snackbar } = setUp();
+    api.attach.mockImplementation((_, { id, file, isShared }) =>
+      Promise.resolve({ ...toAttachment(id, file), isShared }),
+    );
+    await composer.open(SAVED);
+    composer.attach([createFile('video.mov', MAX_ATTACHMENTS_SIZE + 1)]);
+    await settle();
+    const sendAt = new Date(2030, 0, 1, 8);
+    void composer.send(sendAt);
+    await settle();
+    const request = api.send.mock.lastCall?.[1];
+    expect(request?.sendAt).toBe(sendAt.getTime());
+    expect(request?.filesHeading).toContain('31 de janeiro de 2030');
+    expect(snackbar.undo).toHaveBeenCalledWith(
+      expect.stringMatching(/^Agendada para .*1 de jan.* de 2030, 08:00$/),
+      expect.anything(),
+    );
+  });
+
+  it('cancelar um envio abre o rascunho, e tarde demais só avisa', async () => {
+    const { api, composer, snackbar } = setUp();
+    expect(await composer.reopen(MESSAGE, SAVED)).toBe(true);
+    expect(composer.content()).toEqual(CONTENT);
+    await composer.close();
+
+    api.undoSend.mockRejectedValueOnce(refuse(409, 'already_sent'));
+    expect(await composer.reopen(MESSAGE, SAVED)).toBe(false);
+    expect(composer.isOpen()).toBe(false);
+    expect(snackbar.show).toHaveBeenCalledWith('A mensagem já saiu.', { intent: 'danger' });
   });
 
   it('desfazer tarde demais diz que a mensagem já saiu', async () => {
@@ -338,7 +371,10 @@ describe('Composer', () => {
       void composer.send();
       await vi.advanceTimersByTimeAsync(0);
       expect(api.save).toHaveBeenCalledTimes(1);
-      expect(api.send).toHaveBeenCalledExactlyOnceWith(expect.anything(), 1, '');
+      expect(api.send).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+        revision: 1,
+        filesHeading: '',
+      });
     });
 
     it('guarda o que estava aberto', async () => {
@@ -389,7 +425,7 @@ describe('Composer', () => {
       expect(composer.attachments().map(({ isShared }) => isShared)).toEqual([true, false]);
       const sending = composer.send();
       await settle();
-      expect(api.send.mock.lastCall?.[2]).toMatch(/^Arquivos por link, .*\d{4}/);
+      expect(api.send.mock.lastCall?.[1].filesHeading).toMatch(/^Arquivos por link, .*\d{4}/);
       void sending;
     });
 

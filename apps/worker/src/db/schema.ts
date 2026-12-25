@@ -193,7 +193,9 @@ export const messages = sqliteTable(
       .references(() => mailboxes.id, { onDelete: 'cascade' }),
     /** Id da primeira mensagem conhecida da conversa. */
     threadId: text('thread_id').$type<ThreadId>().notNull(),
-    folder: text('folder', { enum: ['inbox', 'archive', 'sent', 'spam', 'trash'] }).notNull(),
+    folder: text('folder', {
+      enum: ['inbox', 'archive', 'sent', 'scheduled', 'spam', 'trash'],
+    }).notNull(),
     /** `Message-ID` do cabeçalho. Vem de quem enviou: pode faltar ou se repetir. */
     rfcId: text('rfc_id'),
     fingerprint: text('fingerprint').notNull().unique(),
