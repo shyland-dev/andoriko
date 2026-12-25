@@ -120,7 +120,10 @@ O modo compacto usa os mixins da lib ou `@media (max-aspect-ratio: 3/5)`.
 - O manifesto e os ícones permitem instalar pelo navegador. "Instalar app" fica no menu e na paleta, só onde dá para instalar.
 - Um convite aparece 4 segundos depois que o navegador permite, para quem já entrou. O botão dele abre a instalação do próprio navegador. No iPhone e no iPad, que não têm isso, mostra os passos.
 - Quem recusa só vê o convite de novo depois de 14 dias. Ele sai da frente quando a pessoa começa a escrever ou abre o menu, e isso não conta como recusa.
-- Notificações e abertura sem internet chegam na [F3.5](fases/F3.5-app.md). As mensagens não ficam guardadas no aparelho.
+- Depois que a pessoa entra, os arquivos da interface ficam guardados no aparelho, e o app abre sem internet. Mensagens e respostas de `/api` nunca são guardadas. Quem só abre um link de arquivo não recebe nada disso.
+- Sem internet, o topo mostra o selo "Sem conexão". Aberto assim, o app explica por que não há mensagens e volta sozinho ao mesmo endereço quando a conexão volta.
+- Versão nova avisa e espera: só troca quando a pessoa pede, no aviso, no menu ou na paleta. Com um rascunho por salvar ou um anexo subindo, não troca e diz por quê. O aviso sai da frente de quem escreve.
+- Notificações chegam na [F3.5](fases/F3.5-app.md).
 
 ## Acessibilidade
 

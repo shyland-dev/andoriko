@@ -14,22 +14,23 @@ Um único Worker atende HTTP, `email()`, filas e cron. O Angular é servido como
 
 ## Stack
 
-| Parte           | Escolha                                                              | Por quê                                      |
-| --------------- | -------------------------------------------------------------------- | -------------------------------------------- |
-| Linguagem       | TypeScript estrito                                                   | Um só conjunto de tipos, do banco à tela     |
-| Backend         | Worker com Hono e Zod                                                | Pequeno, testável, um só deploy              |
-| Banco           | D1 com Drizzle                                                       | Tipos do schema até a API, migrations em SQL |
-| Busca           | FTS5 no D1                                                           | Sem serviço extra                            |
-| Arquivos        | R2 por binding                                                       | Sem chave S3 guardada                        |
-| Filas           | Queues `inbound`, com fila de falhas, `outbound` e `outbound-events` | Nova tentativa sem perder nada               |
-| Tempo real      | Durable Object com WebSocket hibernável                              | Mensagens novas sem polling                  |
-| Leitura de MIME | `postal-mime`                                                        | Feito para rodar em Workers                  |
-| Frontend        | Angular 22, standalone, signals, zoneless                            | Padrão da SHYLAND DEV                        |
-| UI              | `@shyland-dev/ui` e `@shyland-dev/utils`                             | Design System próprio                        |
-| Editor          | ProseMirror atrás de um componente próprio                           | Trocar o editor não afeta o resto            |
-| HTML recebido   | `dompurify`, iframe com sandbox e CSP                                | Três barreiras independentes                 |
-| Testes          | Vitest no runtime do Workers e Playwright                            | Testa no ambiente real                       |
-| Monorepo        | pnpm workspaces                                                      | Sem ferramenta extra                         |
+| Parte            | Escolha                                                              | Por quê                                                        |
+| ---------------- | -------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Linguagem        | TypeScript estrito                                                   | Um só conjunto de tipos, do banco à tela                       |
+| Backend          | Worker com Hono e Zod                                                | Pequeno, testável, um só deploy                                |
+| Banco            | D1 com Drizzle                                                       | Tipos do schema até a API, migrations em SQL                   |
+| Busca            | FTS5 no D1                                                           | Sem serviço extra                                              |
+| Arquivos         | R2 por binding                                                       | Sem chave S3 guardada                                          |
+| Filas            | Queues `inbound`, com fila de falhas, `outbound` e `outbound-events` | Nova tentativa sem perder nada                                 |
+| Tempo real       | Durable Object com WebSocket hibernável                              | Mensagens novas sem polling                                    |
+| Leitura de MIME  | `postal-mime`                                                        | Feito para rodar em Workers                                    |
+| Frontend         | Angular 22, standalone, signals, zoneless                            | Padrão da SHYLAND DEV                                          |
+| UI               | `@shyland-dev/ui` e `@shyland-dev/utils`                             | Design System próprio                                          |
+| Editor           | ProseMirror atrás de um componente próprio                           | Trocar o editor não afeta o resto                              |
+| HTML recebido    | `dompurify`, iframe com sandbox e CSP                                | Três barreiras independentes                                   |
+| App sem internet | `@angular/service-worker`                                            | Oficial do Angular; guarda e troca a versão inteira de uma vez |
+| Testes           | Vitest no runtime do Workers e Playwright                            | Testa no ambiente real                                         |
+| Monorepo         | pnpm workspaces                                                      | Sem ferramenta extra                                           |
 
 **Versões que travam entre si** (consultadas em 2026-12-22): o Angular 22 aceita TypeScript `>=6.0 <6.1`, então não subir para o TypeScript 7 antes que ele aceite. Os testes do Worker usam o `@cloudflare/vitest-plugin`, que substituiu o `@cloudflare/vitest-pool-workers` e aceita Vitest 4.1 e 5.
 

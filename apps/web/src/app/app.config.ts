@@ -67,13 +67,15 @@ import {
 
 import { routes } from './app.routes';
 import { I18n } from './i18n/i18n';
+import { provideAppCache, skipAppCache } from './offline/app-cache';
 import { PageTitle } from './page-title';
 import { leaveWhenSessionEnds } from './session/session-ended';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideHttpClient(withInterceptors([leaveWhenSessionEnds])),
+    provideHttpClient(withInterceptors([leaveWhenSessionEnds, skipAppCache])),
+    provideAppCache(),
     provideRouter(routes, withComponentInputBinding()),
     // Só os ícones registrados entram no bundle; os demais baixariam o catálogo inteiro.
     provideShyIcons(

@@ -531,6 +531,16 @@ export const ptBr = {
     endOthers: 'Encerrar as outras',
     endOthersWarning: 'Os outros dispositivos precisarão entrar de novo.',
   },
+  connection: {
+    offline: 'Sem conexão',
+    description:
+      'O Andoriko abre sem internet, mas as mensagens ficam no servidor. A tela volta sozinha quando a conexão voltar.',
+  },
+  updates: {
+    ready: 'Há uma versão nova do Andoriko.',
+    action: 'Atualizar o app',
+    blocked: 'A mensagem aberta ainda não foi salva. Atualize depois que ela for.',
+  },
   install: {
     action: 'Instalar app',
     invitation: 'Instale o Andoriko para abri-lo como um app.',

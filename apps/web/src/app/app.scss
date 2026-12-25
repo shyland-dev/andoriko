@@ -52,6 +52,14 @@
   block-size: calc(var(--shy-responsive-unit) * 16);
 }
 
+.connection {
+  margin-inline-start: auto;
+
+  shy-icon {
+    margin-inline-end: calc(var(--shy-responsive-unit) * 6);
+  }
+}
+
 .sidebar {
   display: flex;
   flex-direction: column;

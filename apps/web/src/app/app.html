@@ -8,6 +8,13 @@
   <a slot="header" class="brand" routerLink="/">
     <img class="logo" src="logo.svg" alt="" />Andoriko
   </a>
+  <span slot="header" class="connection" role="status">
+    @if (!isOnline()) {
+      <shy-badge intent="warning">
+        <shy-icon name="cloud-slash" />{{ messages().connection.offline }}
+      </shy-badge>
+    }
+  </span>
 
   @if (user()) {
     <div slot="sidebar" class="sidebar">
@@ -123,6 +130,21 @@
             <shy-icon slot="start" name="activity" />{{ messages().health.title }}
           </a>
         </li>
+        @if (updates.isReady()) {
+          <li>
+            <button
+              shyButton
+              block
+              class="link"
+              type="button"
+              intent="neutral"
+              variant="ghost"
+              (click)="updates.apply()"
+            >
+              <shy-icon slot="start" name="arrow-clockwise" />{{ messages().updates.action }}
+            </button>
+          </li>
+        }
         @if (install.isAvailable()) {
           <li>
             <button
