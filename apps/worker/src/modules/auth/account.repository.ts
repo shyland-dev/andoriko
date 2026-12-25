@@ -2,7 +2,7 @@ import type { ActiveSession, Profile, UserId } from '@andoriko/contracts';
 import { and, desc, eq, gt, ne, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
-import { sessions, users } from '../../db/schema';
+import { emailLinks, sessions, users } from '../../db/schema';
 
 /** Devolve `false` se o e-mail já é de outra conta. */
 export async function updateProfile(
@@ -21,7 +21,7 @@ export async function updateProfile(
 const othersOf = (userId: UserId, currentId: string) =>
   and(eq(sessions.userId, userId), ne(sessions.id, currentId));
 
-/** Troca a senha e encerra as outras sessões, para quem sabia a anterior perder o acesso. */
+/** Troca a senha, anula os links por e-mail e encerra as outras sessões, para quem sabia a anterior perder o acesso. */
 export async function updatePassword(
   database: D1Database,
   userId: UserId,
@@ -32,6 +32,7 @@ export async function updatePassword(
   await db.batch([
     db.update(users).set({ passwordHash }).where(eq(users.id, userId)),
     db.delete(sessions).where(othersOf(userId, currentId)),
+    db.delete(emailLinks).where(eq(emailLinks.userId, userId)),
   ]);
 }
 

@@ -429,6 +429,48 @@ export const en: Messages = {
     action: 'Change password and sign in',
     back: 'Back to sign in',
   },
+  forgotPassword: {
+    title: 'Change your password',
+    description: 'We send a link to the recovery email you confirmed in Security.',
+    emailHint: 'The email you sign in with.',
+    action: 'Send link',
+    useKey: 'Use the recovery key',
+    sentHeading: 'Check your email',
+    sentDescription: (minutes: number) =>
+      `If the account has a confirmed recovery email, the link arrives there shortly and works for ${minutes.toString()} minutes. If it does not arrive, use the recovery key.`,
+  },
+  resetPassword: {
+    title: 'Choose another password',
+    description: 'Every session ends. Two-step verification and passkeys stay as they are.',
+    action: 'Change password',
+    doneHeading: 'Password changed',
+    doneDescription: 'Sign in with the new password.',
+    invalidDescription: 'Each link works once and for a short time. Ask for another to continue.',
+    askAgain: 'Ask for another link',
+  },
+  confirmRecoveryEmail: {
+    title: 'Confirm the recovery email',
+    description:
+      'This address will receive the link to change the account password. Confirm only if you asked for it.',
+    action: 'Confirm',
+    doneHeading: 'Email confirmed',
+    doneDescription: 'If you forget the password, the link to change it goes there.',
+    open: 'Open Andoriko',
+    invalidDescription: 'Ask for another one in Security, in your account.',
+  },
+  emailLink: { invalidHeading: 'Link expired or already used' },
+  recoveryEmail: {
+    title: 'Recovery email',
+    description: 'Receives the link to change the password, if you forget it.',
+    label: 'Email',
+    newLabel: 'Change to another email',
+    hint: 'Use one you can open without signing in to Andoriko.',
+    send: 'Send link',
+    pending: (email: string) =>
+      `Open the link sent to ${email}. The address only works after that.`,
+    remove: 'Remove email',
+    removeWarning: 'Without it, only the recovery key changes a forgotten password.',
+  },
   recoveryKey: {
     title: 'Save your recovery key',
     description:
@@ -571,6 +613,10 @@ export const en: Messages = {
     tokenWithoutDomains:
       'The token is valid but reaches no domain. Pick the domains when creating it.',
     cloudflareUnreachable: 'Cloudflare did not answer as expected. Try again in a while.',
+    localAddress:
+      'This address belongs to this installation. Use one you can open without signing in to Andoriko.',
+    emailNotSent:
+      'The link was not sent. An administrator needs to check, in Sending, that a domain can send.',
     addressTaken: 'This address already belongs to a mailbox.',
     domainUnknown: 'Only the owner can use a domain the installation does not have yet.',
     mailboxHasScheduled:

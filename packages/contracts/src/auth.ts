@@ -8,7 +8,7 @@ export const PASSWORD_MAX_LENGTH = 128;
 export const userIdSchema = z.uuid({ version: 'v7' }).brand<'UserId'>();
 export type UserId = z.infer<typeof userIdSchema>;
 
-const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));
+export const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));
 
 /** Do que pode menos ao que pode mais. O papel não dá acesso a mensagem nenhuma. */
 export const roleSchema = z.enum(['member', 'admin', 'owner']);
@@ -26,7 +26,7 @@ export function hasRole({ role }: Pick<User, 'role'>, minimum: Role): boolean {
   return roleSchema.options.indexOf(role) >= roleSchema.options.indexOf(minimum);
 }
 
-const newPasswordSchema = z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH);
+export const newPasswordSchema = z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH);
 
 /** Código copiado à mão: espaços, hífens e caixa não importam. */
 const typedCodeSchema = z.string().transform((value) => value.replace(/[\s-]/g, '').toUpperCase());
@@ -84,6 +84,10 @@ export const securityStateSchema = z.strictObject({
   totpEnabled: z.boolean(),
   recoveryCodesLeft: z.int().min(0),
   hasRecoveryKey: z.boolean(),
+  /** Recebe o link para trocar a senha. Só existe depois de confirmado. */
+  recoveryEmail: z.string().nullable(),
+  /** Já recebeu o link de confirmação, ainda não aberto. */
+  pendingRecoveryEmail: z.string().nullable(),
 });
 export type SecurityState = z.infer<typeof securityStateSchema>;
 

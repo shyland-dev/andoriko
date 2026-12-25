@@ -6,8 +6,20 @@ import { Identity } from '../../account/identity';
 import { PasskeyDevice } from '../../security/passkey-device';
 import { openApp, SIGNED_IN, type OpenedApp } from '../../../testing/open-app';
 
-const OFF: SecurityState = { totpEnabled: false, recoveryCodesLeft: 0, hasRecoveryKey: true };
-const ON: SecurityState = { totpEnabled: true, recoveryCodesLeft: 10, hasRecoveryKey: true };
+const OFF: SecurityState = {
+  totpEnabled: false,
+  recoveryCodesLeft: 0,
+  hasRecoveryKey: true,
+  recoveryEmail: null,
+  pendingRecoveryEmail: null,
+};
+const ON: SecurityState = {
+  totpEnabled: true,
+  recoveryCodesLeft: 10,
+  hasRecoveryKey: true,
+  recoveryEmail: null,
+  pendingRecoveryEmail: null,
+};
 
 const CONFIRMATION_REQUIRED = [
   { error: { code: 'confirmation_required', message: 'x' } },
@@ -169,5 +181,34 @@ describe('Security', () => {
       );
     await settle();
     expect(reloadAt).toHaveBeenCalledWith('/login');
+  });
+
+  it('manda o link ao e-mail de recuperação, e mostra o que falta', async () => {
+    const app = await open(OFF);
+    app.type('app-recovery-email input', 'ana@example.org');
+    app.click('Enviar link');
+    const request = app.http.expectOne({ method: 'PUT', url: '/api/account/recovery-email' });
+    expect(request.request.body).toEqual({ email: 'ana@example.org', locale: 'pt-BR' });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await answerState(app, { ...OFF, pendingRecoveryEmail: 'ana@example.org' });
+    expect(app.element.textContent).toContain('Abra o link que foi para ana@example.org');
+    expect(app.element.querySelector('app-recovery-email [aria-invalid="true"]')).toBeNull();
+  });
+
+  it('remove o e-mail de recuperação depois de confirmar', async () => {
+    const app = await open({ ...OFF, recoveryEmail: 'ana@example.org' });
+    const confirm = vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(false);
+    app.click('Remover e-mail');
+    await app.settle();
+    app.http.expectNone('/api/account/recovery-email');
+    confirm.mockResolvedValue(true);
+    app.click('Remover e-mail');
+    await vi.waitFor(() => {
+      app.http
+        .expectOne({ method: 'DELETE', url: '/api/account/recovery-email' })
+        .flush(null, { status: 204, statusText: 'No Content' });
+    });
+    await answerState(app, OFF);
+    expect(app.element.textContent).not.toContain('ana@example.org');
   });
 });

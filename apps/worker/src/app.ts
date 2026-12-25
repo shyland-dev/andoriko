@@ -7,6 +7,11 @@ import { requireSameOrigin } from './http/same-origin';
 import { activityRoutes } from './modules/audit/audit.routes';
 import { accountRoutes, confirmationRoutes } from './modules/auth/account.routes';
 import { recoveryRoutes, sessionRoutes, setupRoutes } from './modules/auth/auth.routes';
+import {
+  passwordResetRoutes,
+  recoveryEmailConfirmationRoutes,
+  recoveryEmailRoutes,
+} from './modules/auth/email-links.routes';
 import { passkeyRoutes, passkeySessionRoutes } from './modules/auth/passkey.routes';
 import { securityRoutes } from './modules/auth/security.routes';
 import { draftRoutes } from './modules/drafts/drafts.routes';
@@ -43,6 +48,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/account', accountRoutes);
   app.route('/api/account/confirmation', confirmationRoutes);
   app.route('/api/account/passkeys', passkeyRoutes);
+  app.route('/api/account/recovery-email', recoveryEmailRoutes);
   app.route('/api/account', securityRoutes);
   app.route('/api/activities', activityRoutes);
   app.route('/api/correspondents', correspondentRoutes);
@@ -54,9 +60,11 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/managed-mailboxes', managedMailboxRoutes);
   app.route('/api/messages', messageRoutes);
   app.route('/api/outbox', outboxRoutes);
+  app.route('/api/password-reset', passwordResetRoutes);
   app.route('/api/people', peopleRoutes);
   app.route('/api/push', pushRoutes);
   app.route('/api/recovery', recoveryRoutes);
+  app.route('/api/recovery-email/confirm', recoveryEmailConfirmationRoutes);
   app.route('/api/cloudflare-token', cloudflareTokenRoutes);
   app.route('/api/domains', domainRoutes);
   app.route('/api/overview', overviewRoutes);

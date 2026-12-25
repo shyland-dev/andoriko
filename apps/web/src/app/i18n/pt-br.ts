@@ -439,6 +439,49 @@ export const ptBr = {
     action: 'Trocar a senha e entrar',
     back: 'Voltar para a entrada',
   },
+  forgotPassword: {
+    title: 'Trocar a senha',
+    description: 'Enviamos um link ao e-mail de recuperação que você confirmou em Segurança.',
+    emailHint: 'O e-mail que você usa para entrar.',
+    action: 'Enviar link',
+    useKey: 'Usar a chave de recuperação',
+    sentHeading: 'Confira seu e-mail',
+    sentDescription: (minutes: number) =>
+      `Se a conta tiver um e-mail de recuperação confirmado, o link chega nele em instantes e vale por ${minutes.toString()} minutos. Se não chegar, use a chave de recuperação.`,
+  },
+  resetPassword: {
+    title: 'Escolher outra senha',
+    description:
+      'Todas as sessões são encerradas. A verificação em duas etapas e as passkeys continuam como estão.',
+    action: 'Trocar a senha',
+    doneHeading: 'Senha trocada',
+    doneDescription: 'Entre com a senha nova.',
+    invalidDescription: 'Cada link vale uma vez e por pouco tempo. Peça outro para continuar.',
+    askAgain: 'Pedir outro link',
+  },
+  confirmRecoveryEmail: {
+    title: 'Confirmar o e-mail de recuperação',
+    description:
+      'Este endereço passa a receber o link para trocar a senha da conta. Confirme só se foi você quem pediu.',
+    action: 'Confirmar',
+    doneHeading: 'E-mail confirmado',
+    doneDescription: 'Se você esquecer a senha, o link para trocá-la vai para ele.',
+    open: 'Abrir o Andoriko',
+    invalidDescription: 'Peça outro em Segurança, na sua conta.',
+  },
+  emailLink: { invalidHeading: 'Link vencido ou já usado' },
+  recoveryEmail: {
+    title: 'E-mail de recuperação',
+    description: 'Recebe o link para trocar a senha, se você a esquecer.',
+    label: 'E-mail',
+    newLabel: 'Trocar por outro e-mail',
+    hint: 'Use um que você abre sem entrar no Andoriko.',
+    send: 'Enviar link',
+    pending: (email: string) =>
+      `Abra o link que foi para ${email}. O endereço só vale depois disso.`,
+    remove: 'Remover e-mail',
+    removeWarning: 'Sem ele, só a chave de recuperação troca uma senha esquecida.',
+  },
   recoveryKey: {
     title: 'Guarde sua chave de recuperação',
     description:
@@ -583,6 +626,9 @@ export const ptBr = {
     tokenWithoutDomains:
       'O token vale, mas não alcança nenhum domínio. Escolha os domínios ao criá-lo.',
     cloudflareUnreachable: 'O Cloudflare não respondeu como esperado. Tente de novo daqui a pouco.',
+    localAddress: 'Este endereço é desta instalação. Use um que você abre sem entrar no Andoriko.',
+    emailNotSent:
+      'O link não saiu. Quem administra precisa conferir se algum domínio consegue enviar, em Envio.',
     addressTaken: 'Este endereço já é de uma caixa.',
     domainUnknown: 'Só o dono pode usar um domínio que a instalação ainda não tem.',
     mailboxHasScheduled:

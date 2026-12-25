@@ -19,6 +19,7 @@ import { matchesSchema } from '../../forms/schema-validator';
 import { I18n } from '../../i18n/i18n';
 import { Passkeys } from '../../security/passkeys';
 import { QrCode } from '../../security/qr-code';
+import { RecoveryEmail } from '../../security/recovery-email';
 import { SecurityApi } from '../../security/security-api';
 
 type View =
@@ -39,6 +40,7 @@ type View =
     Passkeys,
     QrCode,
     ReactiveFormsModule,
+    RecoveryEmail,
     SavedValues,
     SkeletonComponent,
   ],

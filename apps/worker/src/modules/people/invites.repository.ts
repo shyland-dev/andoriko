@@ -90,7 +90,7 @@ export async function acceptInvite(
     // Na ordem das colunas em `schema.ts`.
     db.insert(users).select(sql`
       SELECT ${id}, ${name}, ${email}, ${passwordHash}, ${recoveryKeyHash}, ${createdAt},
-        ${invites.role}, NULL, NULL
+        ${invites.role}, NULL, NULL, NULL
       FROM ${invites}
       WHERE ${invites.tokenHash} = ${tokenHash} AND ${isUsable(createdAt)}
         AND NOT EXISTS (SELECT 1 FROM ${users} u WHERE u.email = ${email})

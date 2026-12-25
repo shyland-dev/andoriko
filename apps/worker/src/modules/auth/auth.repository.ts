@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/d1';
 
 import {
   accessAttempts,
+  emailLinks,
   passkeys,
   recoveryCodes,
   sessions,
@@ -145,6 +146,7 @@ export async function resetAccess(
     db.delete(recoveryCodes).where(eq(recoveryCodes.userId, userId)),
     db.delete(passkeys).where(eq(passkeys.userId, userId)),
     db.delete(sessions).where(eq(sessions.userId, userId)),
+    db.delete(emailLinks).where(eq(emailLinks.userId, userId)),
   ]);
   return updated.meta.changes === 1;
 }

@@ -1,32 +1,46 @@
 import type { UserId } from '@andoriko/contracts';
-import { and, count, eq, isNotNull, isNull, lt } from 'drizzle-orm';
+import { and, count, eq, gt, isNotNull, isNull, lt } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
-import { recoveryCodes, totpSecrets, users } from '../../db/schema';
+import { emailLinks, recoveryCodes, totpSecrets, users } from '../../db/schema';
 
 export interface SecurityRow {
   totpEnabled: boolean;
   recoveryCodesLeft: number;
   hasRecoveryKey: boolean;
+  recoveryEmail: string | null;
+  pendingRecoveryEmail: string | null;
 }
 
 export async function readSecurity(database: D1Database, userId: UserId): Promise<SecurityRow> {
   const db = drizzle(database);
-  const [totp, codes, keys] = await db.batch([
+  const [totp, codes, accounts, pending] = await db.batch([
     db
       .select({ userId: totpSecrets.userId })
       .from(totpSecrets)
       .where(and(eq(totpSecrets.userId, userId), isNotNull(totpSecrets.confirmedAt))),
     db.select({ total: count() }).from(recoveryCodes).where(eq(recoveryCodes.userId, userId)),
     db
-      .select({ id: users.id })
+      .select({ recoveryKeyHash: users.recoveryKeyHash, recoveryEmail: users.recoveryEmail })
       .from(users)
-      .where(and(eq(users.id, userId), isNotNull(users.recoveryKeyHash))),
+      .where(eq(users.id, userId)),
+    db
+      .select({ email: emailLinks.email })
+      .from(emailLinks)
+      .where(
+        and(
+          eq(emailLinks.userId, userId),
+          eq(emailLinks.purpose, 'confirm'),
+          gt(emailLinks.expiresAt, Date.now()),
+        ),
+      ),
   ]);
   return {
     totpEnabled: totp.length > 0,
     recoveryCodesLeft: codes[0]?.total ?? 0,
-    hasRecoveryKey: keys.length > 0,
+    hasRecoveryKey: accounts[0]?.recoveryKeyHash != null,
+    recoveryEmail: accounts[0]?.recoveryEmail ?? null,
+    pendingRecoveryEmail: pending[0]?.email ?? null,
   };
 }
 
