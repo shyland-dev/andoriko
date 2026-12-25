@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { LIVE_CHANGED, LIVE_PING, LIVE_PONG } from '@andoriko/contracts';
+import { LIVE_CHANGED, LIVE_HIDDEN, LIVE_PING, LIVE_PONG, LIVE_VISIBLE } from '@andoriko/contracts';
 
 import { FakeSocket } from '../../testing/fake-socket';
 import { Live, OPEN_SOCKET } from './live';
@@ -44,6 +44,13 @@ describe('Live', () => {
     vi.restoreAllMocks();
   });
 
+  it('diz ao servidor se está à vista', () => {
+    expect(last().sent).toEqual([LIVE_VISIBLE]);
+    isHidden = true;
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(last().sent.at(-1)).toBe(LIVE_HIDDEN);
+  });
+
   it('junta avisos seguidos em um', () => {
     const before = live.changes();
     last().receive(LIVE_CHANGED);
@@ -81,7 +88,7 @@ describe('Live', () => {
 
   it('troca a conexão que parou de responder', () => {
     vi.advanceTimersByTime(30_000);
-    expect(last().sent).toEqual([LIVE_PING]);
+    expect(last().sent).toEqual([LIVE_VISIBLE, LIVE_PING]);
     last().receive(LIVE_PONG);
     vi.advanceTimersByTime(20_000);
     expect(sockets).toHaveLength(1);

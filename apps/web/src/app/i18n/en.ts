@@ -505,6 +505,19 @@ export const en: Messages = {
     changePassword: 'Change password',
     passwordSaved: 'Password changed.',
   },
+  notifications: {
+    title: 'Notifications',
+    description: 'Tells you on this device when a message arrives, even with the app closed.',
+    enable: 'Turn on for this device',
+    disable: 'Turn off for this device',
+    showContent: 'Show sender and subject, on the lock screen too',
+    needsInstall: 'On iPhone and iPad, notifications only work with the app installed.',
+    unsupported: 'This browser does not support notifications.',
+    blocked:
+      'Notifications are blocked for this address. Allow them in the browser settings and open this page again.',
+    refused:
+      'The browser could not turn on notifications. On Brave, first turn on "Use Google services for push messaging", in Privacy and security.',
+  },
   sessions: {
     title: 'Active sessions',
     description: 'Devices where your account is open.',

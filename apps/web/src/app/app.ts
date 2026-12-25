@@ -19,6 +19,7 @@ import { I18n } from './i18n/i18n';
 import { Install } from './install/install';
 import { Live } from './live/live';
 import { MailNavigation } from './mail/mail-navigation';
+import { DeviceNotifications } from './notifications/device-notifications';
 import { keepAppOffline } from './offline/app-cache';
 import { AppUpdates } from './offline/app-updates';
 import { Connection } from './offline/connection';
@@ -66,6 +67,7 @@ export class App {
     this.commands.register(() => this.pageCommands());
     this.commands.listen();
     const live = inject(Live);
+    inject(DeviceNotifications);
     effect(() => {
       if (this.user()) {
         live.start();

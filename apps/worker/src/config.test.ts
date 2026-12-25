@@ -30,6 +30,7 @@ describe('loadConfig', () => {
         EMAIL: env.EMAIL,
         LIVE: env.LIVE,
         ENCRYPTION_KEY: env.ENCRYPTION_KEY,
+        PUSH_KEY: env.PUSH_KEY,
       }),
     ).toThrow('APP_URL');
   });

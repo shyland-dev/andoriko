@@ -146,6 +146,8 @@ describe('instalar', () => {
     expect(setupCodeSchema.safeParse(code).success).toBe(true);
     expect(cloud.printed).toContain(code);
     expect(cloud.printed).not.toContain(cloud.secrets?.ENCRYPTION_KEY);
+    expect(cloud.secrets?.PUSH_KEY).toMatch(/^B[\w-]{86}\.[\w-]{43}$/);
+    expect(cloud.printed).not.toContain(cloud.secrets?.PUSH_KEY);
     expect(cloud.printed).toContain('Pronto: https://mail.example.com');
     expect(JSON.parse(cloud.config ?? '')).toEqual({
       name: 'andoriko',
@@ -263,6 +265,7 @@ describe('segredos', () => {
     cloud.answers = ['s'];
     await install(cloud, { ...OPTIONS, newSetupCode: true });
     expect(cloud.secrets?.ENCRYPTION_KEY).toBe(before.ENCRYPTION_KEY);
+    expect(cloud.secrets?.PUSH_KEY).toBe(before.PUSH_KEY);
     expect(cloud.secrets?.SETUP_CODE).not.toBe(before.SETUP_CODE);
     expect(cloud.printed).toContain(cloud.secrets?.SETUP_CODE);
   });

@@ -27,7 +27,7 @@ A instalação mostra o que vai fazer e só continua depois da sua confirmação
 1. monta a interface;
 2. cria o banco `andoriko` (D1), o bucket `andoriko-raw` (R2) e quatro filas;
 3. cria as tabelas;
-4. gera a chave de criptografia e o código de configuração, e publica o Worker no endereço.
+4. gera a chave de criptografia, a chave das notificações e o código de configuração, e publica o Worker no endereço.
 
 Se o endereço já tiver um registro DNS ou outro Worker, o Wrangler pergunta antes de trocar. Na dúvida, recuse e escolha outro.
 
@@ -75,7 +75,7 @@ pnpm install
 pnpm andoriko install
 ```
 
-É o mesmo comando. O que já existe é reaproveitado, e os segredos não mudam. Em outro computador, informe o `--domain` de novo.
+É o mesmo comando. O que já existe é reaproveitado, e os segredos não mudam. Se a versão nova precisar de um segredo que ainda não existe, ele é criado. Em outro computador, informe o `--domain` de novo.
 
 ## Se algo falhar
 

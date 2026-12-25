@@ -6,6 +6,7 @@ import type {
   DeliveryStatus,
   MailboxId,
   MessageId,
+  PushLocale,
   SendFailure,
   SendProviderSettings,
   SendStatus,
@@ -55,6 +56,19 @@ export const sessions = sqliteTable(
   },
   (table) => [index('sessions_user_id_idx').on(table.userId)],
 );
+
+/** Aparelhos com notificações ligadas. Um por sessão: quando ela acaba, eles somem junto. */
+export const pushDevices = sqliteTable('push_devices', {
+  sessionId: text('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  /** Dado pelo navegador. Quem o tem pode tentar avisar o aparelho: não vai para o log. */
+  endpoint: text('endpoint').notNull().unique(),
+  p256dh: text('p256dh').notNull(),
+  auth: text('auth').notNull(),
+  showsContent: integer('shows_content', { mode: 'boolean' }).notNull(),
+  locale: text('locale').$type<PushLocale>().notNull(),
+});
 
 export const totpSecrets = sqliteTable('totp_secrets', {
   userId: text('user_id')

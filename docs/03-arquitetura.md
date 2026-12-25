@@ -82,6 +82,12 @@ Interfaces só onde existe mais de uma implementação de verdade, como o proved
 - Mensagem recebida e mudança feita em outra aba avisam quem tem acesso à caixa. A aba que fez a mudança não é avisada.
 - Um aviso perdido não perde mensagem: ao reconectar, a interface sempre sincroniza. Por isso, falha no aviso nunca derruba o recebimento.
 
+### Notificações
+
+- `GET`, `PUT` e `DELETE /api/push` cuidam só do aparelho da própria sessão ([ADR 0008](adr/0008-notificacoes.md)).
+- Depois de gravar uma mensagem recebida, o Worker avisa os aparelhos de quem acessa a caixa, menos os que estão com o Andoriko na tela. Uma falha aqui não derruba o recebimento.
+- O aviso leva remetente e assunto, ou só "Mensagem nova", conforme a escolha feita no aparelho. O clique abre a conversa.
+
 ## Convenções de TypeScript
 
 - `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` e `verbatimModuleSyntax`. `any` é erro de lint.
@@ -197,6 +203,7 @@ O provedor é uma interface com `send()`, que classifica o erro em temporário, 
 | Tabela                                                            | Guarda                                              |
 | ----------------------------------------------------------------- | --------------------------------------------------- |
 | `users`, `passkeys`, `totp_secrets`, `recovery_codes`, `sessions` | Conta e acesso                                      |
+| `push_devices`                                                    | Aparelhos com notificações, um por sessão           |
 | `access_attempts`                                                 | Tentativas de acesso recentes, por conta e por rede |
 | `domains`                                                         | Zona, estado do DNS e do envio                      |
 | `mailboxes`, `addresses`                                          | Caixas e os endereços que chegam nelas              |

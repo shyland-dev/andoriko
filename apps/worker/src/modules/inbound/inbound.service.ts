@@ -9,6 +9,7 @@ import { findMailboxByAddress } from '../mailboxes/mailboxes.repository';
 import { storeFiles } from '../messages/message-files';
 import { findRelatedThreads, insertMessage, isDuplicate } from '../messages/messages.repository';
 import { readMessage } from '../messages/read-message';
+import { notifyDevices } from '../push/push.service';
 import {
   findDeliveryStatus,
   insertDelivery,
@@ -101,6 +102,8 @@ async function processDelivery(env: Env, deliveryId: string): Promise<void> {
     content,
   );
   await notifyMailboxes(env, [mailboxId]);
+  const sender = content ? content.from.name || content.from.address : '';
+  await notifyDevices(env, { id, mailboxId, threadId, sender, subject: content?.subject ?? '' });
 }
 
 async function recordFailure(env: Env, deliveryId: string): Promise<void> {

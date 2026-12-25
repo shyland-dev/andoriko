@@ -13,4 +13,5 @@ export interface Env {
   APP_URL?: string;
   SETUP_CODE?: string;
   ENCRYPTION_KEY?: string;
+  PUSH_KEY?: string;
 }

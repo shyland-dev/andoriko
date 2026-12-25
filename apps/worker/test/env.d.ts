@@ -12,6 +12,7 @@ declare namespace Cloudflare {
     APP_URL: string;
     SETUP_CODE: string;
     ENCRYPTION_KEY: string;
+    PUSH_KEY: string;
     /** Bancos sem nenhuma migration, só para testar a atualização. */
     EMPTY_DB: D1Database;
     PREVIOUS_DB: D1Database;
