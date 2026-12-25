@@ -296,3 +296,14 @@ export {
   type FailedDelivery,
   type Overview,
 } from './overview';
+export {
+  CONFIRMATION_LINK_HOURS,
+  passwordResetRequestSchema,
+  passwordResetSchema,
+  recoveryEmailConfirmationSchema,
+  recoveryEmailRequestSchema,
+  RESET_LINK_MINUTES,
+  type PasswordReset,
+  type PasswordResetRequest,
+  type RecoveryEmailRequest,
+} from './recovery-email';

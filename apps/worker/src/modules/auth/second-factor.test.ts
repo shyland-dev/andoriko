@@ -90,6 +90,8 @@ describe('verificação em duas etapas', () => {
       totpEnabled: true,
       recoveryCodesLeft: 10,
       hasRecoveryKey: true,
+      recoveryEmail: null,
+      pendingRecoveryEmail: null,
     });
 
     expect(await errorCode(await enter())).toBe('second_factor_required');

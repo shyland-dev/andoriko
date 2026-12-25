@@ -200,25 +200,25 @@ O provedor é uma interface com `send()`, que classifica o erro em temporário, 
 
 ## Modelo de dados
 
-| Tabela                                                            | Guarda                                              |
-| ----------------------------------------------------------------- | --------------------------------------------------- |
-| `invites`                                                         | Convites em aberto, só com o hash do token          |
-| `users`, `passkeys`, `totp_secrets`, `recovery_codes`, `sessions` | Conta e acesso                                      |
-| `push_devices`                                                    | Aparelhos com notificações, um por sessão           |
-| `access_attempts`                                                 | Tentativas de acesso recentes, por conta e por rede |
-| `domains`                                                         | Zona, estado do DNS e do envio                      |
-| `mailboxes`, `addresses`                                          | Caixas e os endereços que chegam nelas              |
-| `mailbox_members`                                                 | Quem acessa cada caixa, e a assinatura de cada um   |
-| `inbound_deliveries`                                              | Cada entrega recebida, seu original e o resultado   |
-| `messages`, `message_recipients`, `message_references`            | Mensagens, com a conversa de cada uma               |
-| `trusted_senders`                                                 | Remetentes com imagens liberadas, por pessoa        |
-| `attachments`                                                     | Metadados; o arquivo fica no R2                     |
-| `message_search`                                                  | Índice FTS5                                         |
-| `folders`, `labels`, `message_labels`                             | Organização                                         |
-| `drafts`, `draft_attachments`, `shared_files`, `outbox`           | Escrita e envio                                     |
-| `send_providers`                                                  | Configuração, com credenciais cifradas              |
-| `audit_log`                                                       | Ações de administração                              |
-| `settings`                                                        | Configuração da instalação                          |
+| Tabela                                                                           | Guarda                                              |
+| -------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `invites`                                                                        | Convites em aberto, só com o hash do token          |
+| `users`, `passkeys`, `totp_secrets`, `recovery_codes`, `email_links`, `sessions` | Conta e acesso                                      |
+| `push_devices`                                                                   | Aparelhos com notificações, um por sessão           |
+| `access_attempts`                                                                | Tentativas de acesso recentes, por conta e por rede |
+| `domains`                                                                        | Zona, estado do DNS e do envio                      |
+| `mailboxes`, `addresses`                                                         | Caixas e os endereços que chegam nelas              |
+| `mailbox_members`                                                                | Quem acessa cada caixa, e a assinatura de cada um   |
+| `inbound_deliveries`                                                             | Cada entrega recebida, seu original e o resultado   |
+| `messages`, `message_recipients`, `message_references`                           | Mensagens, com a conversa de cada uma               |
+| `trusted_senders`                                                                | Remetentes com imagens liberadas, por pessoa        |
+| `attachments`                                                                    | Metadados; o arquivo fica no R2                     |
+| `message_search`                                                                 | Índice FTS5                                         |
+| `folders`, `labels`, `message_labels`                                            | Organização                                         |
+| `drafts`, `draft_attachments`, `shared_files`, `outbox`                          | Escrita e envio                                     |
+| `send_providers`                                                                 | Configuração, com credenciais cifradas              |
+| `audit_log`                                                                      | Ações de administração                              |
+| `settings`                                                                       | Configuração da instalação                          |
 
 - Cada cópia entregue pertence a **uma** caixa. Isso deixa a autorização simples: quem acessa a caixa acessa a mensagem.
 - IDs são UUIDv7: ordenam por tempo sem expor contagem.
@@ -260,7 +260,7 @@ Fontes: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [
 - **Exclusão de caixa:** com `deletes_at`, a caixa some para todos na hora e recusa e-mail. O que já tinha sido aceito ainda é guardado nela. Depois de 30 dias, o cron apaga os arquivos e as mensagens, 200 por vez, e por fim a caixa. Uma caixa com mensagem agendada ou saindo não pode ser excluída.
 - **Registro de atividades:** cada ação de administração grava quem, o quê e quando no mesmo lote da mudança. `GET /api/activities` lê, para dono e admin, e nenhuma rota altera ou apaga.
 - **Autorização:** toda leitura ou escrita de mensagem passa por uma única função de acesso, com teste negativo para cada rota.
-- **Links de redefinição:** montados com a URL configurada, nunca com o cabeçalho `Host`.
+- **Trocar a senha por e-mail:** o link vai a um e-mail de recuperação que a pessoa confirmou, e que não pode ser um endereço da instalação. Vale 30 minutos e uma vez, com só o hash no banco e o token depois do `#`. É montado com a `APP_URL`, nunca com o cabeçalho `Host`. O pedido responde igual exista ou não a conta, e o envio roda depois da resposta. A troca encerra as sessões e mantém o segundo fator e as passkeys. O e-mail sai de `no-reply@`, pelo primeiro domínio que conseguir enviar.
 - **Requisições de saída:** só HTTPS e host público, com limite de tamanho, tempo e redirecionamentos.
 - **Privacidade:** imagens remotas bloqueadas por padrão. Liberadas, são buscadas pelo Worker, sem revelar o IP nem o navegador da pessoa.
 - **Logs:** nunca corpo, assunto, endereço completo, token ou cookie. O erro do Drizzle traz os valores da consulta: usar `toLoggableError` antes de registrar.

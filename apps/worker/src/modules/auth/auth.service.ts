@@ -42,6 +42,12 @@ export const ATTEMPT_POLICIES = {
   /** O token do convite não dá para adivinhar: o limite só poupa o banco. */
   invite: { limit: 30, window: 15 * MINUTE },
   recovery: { limit: 10, window: 15 * MINUTE },
+  /** Cada um manda um e-mail, então o limite é mais curto. */
+  'recovery-email': { limit: 5, window: 60 * MINUTE },
+  reset: { limit: 3, window: 60 * MINUTE },
+  'reset-network': { limit: 10, window: 60 * MINUTE },
+  /** Abrir um link que foi por e-mail. O token não dá para adivinhar. */
+  link: { limit: 30, window: 15 * MINUTE },
   'second-factor': { limit: 20, window: DAY },
 } as const;
 
@@ -90,7 +96,7 @@ export type RecoveryResult =
   AccountOpened | AccountDisabled | TooManyAttempts | { outcome: 'invalid_recovery_key' };
 
 /** Conta a tentativa antes de conferir, para pedidos simultâneos não passarem do limite. */
-async function registerAttempt(
+export async function registerAttempt(
   database: D1Database,
   scope: AttemptScope,
   subject: string,

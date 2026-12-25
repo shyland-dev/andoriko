@@ -66,6 +66,10 @@ export function describeRequestError(error: RequestError, messages: Messages): s
       return messages.requestErrors.tokenWithoutDomains;
     case 'cloudflare_unreachable':
       return messages.requestErrors.cloudflareUnreachable;
+    case 'local_address':
+      return messages.requestErrors.localAddress;
+    case 'email_not_sent':
+      return messages.requestErrors.emailNotSent;
     case 'address_taken':
       return messages.requestErrors.addressTaken;
     case 'domain_unknown':

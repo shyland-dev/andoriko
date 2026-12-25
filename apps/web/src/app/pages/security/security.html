@@ -118,6 +118,7 @@
             </div>
           }
         </section>
+        <app-recovery-email [security]="security" (changed)="state.reload()" />
         <section class="shy-stack">
           <h2 class="shy-h4">{{ messages().recoveryKey.label }}</h2>
           <p class="text">{{ messages().security.keyDescription }}</p>

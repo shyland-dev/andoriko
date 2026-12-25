@@ -115,6 +115,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/recover/recover').then((module) => module.Recover),
   },
   {
+    path: 'forgot-password',
+    title: 'forgotPassword' satisfies PageKey,
+    canActivate: [requireStatus('signed_out')],
+    loadComponent: () =>
+      import('./pages/forgot-password/forgot-password').then((module) => module.ForgotPassword),
+  },
+  {
     path: 'login',
     title: 'signIn' satisfies PageKey,
     canActivate: [requireStatus('signed_out')],
@@ -138,6 +145,21 @@ export const routes: Routes = [
     path: 'invite',
     title: 'invite' satisfies PageKey,
     loadComponent: () => import('./pages/invite/invite').then((module) => module.InvitePage),
+  },
+  {
+    // Os links que vão por e-mail abrem com ou sem sessão.
+    path: 'reset-password',
+    title: 'resetPassword' satisfies PageKey,
+    loadComponent: () =>
+      import('./pages/reset-password/reset-password').then((module) => module.ResetPassword),
+  },
+  {
+    path: 'confirm-recovery-email',
+    title: 'confirmRecoveryEmail' satisfies PageKey,
+    loadComponent: () =>
+      import('./pages/confirm-recovery-email/confirm-recovery-email').then(
+        (module) => module.ConfirmRecoveryEmail,
+      ),
   },
   {
     path: 'unavailable',

@@ -44,7 +44,30 @@ export const users = sqliteTable('users', {
   disabledAt: integer('disabled_at'),
   /** Quando o cron apaga a conta. Até lá, dá para restaurar. */
   deletesAt: integer('deletes_at'),
+  /** Recebe o link para trocar a senha. Só é gravado depois de confirmado. */
+  recoveryEmail: text('recovery_email'),
 });
+
+/** `confirm` prova que o e-mail de recuperação é da pessoa. `reset` troca a senha. */
+export type EmailLinkPurpose = 'confirm' | 'reset';
+
+/** Links de uso único que vão por e-mail. */
+export const emailLinks = sqliteTable(
+  'email_links',
+  {
+    /** SHA-256 do token. O token em si só existe no link. */
+    tokenHash: text('token_hash').primaryKey(),
+    userId: text('user_id')
+      .$type<UserId>()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    purpose: text('purpose').$type<EmailLinkPurpose>().notNull(),
+    /** Para onde o link foi. */
+    email: text('email').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+  },
+  (table) => [index('email_links_user_id_idx').on(table.userId)],
+);
 
 export const invites = sqliteTable('invites', {
   id: text('id').$type<InviteId>().primaryKey(),

@@ -68,6 +68,7 @@ export async function resetDatabase(): Promise<void> {
       'recovery_codes',
       'totp_secrets',
       'invites',
+      'email_links',
       'users',
       'access_attempts',
       'send_providers',

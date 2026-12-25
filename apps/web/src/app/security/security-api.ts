@@ -5,6 +5,7 @@ import {
   recoveryKeySchema,
   securityStateSchema,
   totpEnrollmentSchema,
+  type RecoveryEmailRequest,
   type SecurityState,
   type TotpEnrollment,
 } from '@andoriko/contracts';
@@ -39,6 +40,15 @@ export class SecurityApi {
 
   async renewRecoveryKey(): Promise<string> {
     return recoveryKeySchema.parse(await this.post('recovery-key')).recoveryKey;
+  }
+
+  /** Manda o link de confirmação. O endereço só vale depois de aberto. */
+  async requestRecoveryEmail(request: RecoveryEmailRequest): Promise<void> {
+    await firstValueFrom(this.http.put('/api/account/recovery-email', request));
+  }
+
+  async removeRecoveryEmail(): Promise<void> {
+    await firstValueFrom(this.http.delete('/api/account/recovery-email'));
   }
 
   private post(path: string, body: object | null = null): Promise<unknown> {
