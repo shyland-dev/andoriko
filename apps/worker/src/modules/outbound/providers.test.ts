@@ -1,19 +1,25 @@
-import { sendingDomainListSchema, type MessageId } from '@andoriko/contracts';
+import {
+  sendingDomainListSchema,
+  type MessageId,
+  type User,
+  type UserId,
+} from '@andoriko/contracts';
 import { env } from 'cloudflare:workers';
 import PostalMime from 'postal-mime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { call, cookieOf, errorCode, OWNER, resetDatabase, SETUP, signIn } from '../../../test/api';
+import { call, cookieOf, errorCode, resetDatabase, SETUP } from '../../../test/api';
 import { newId } from '../../ids';
 import { buildMime } from './build-mime';
 import { openProvider, sealCredential } from './open-provider';
 import { createResendProvider } from './resend-provider';
 import type { OutgoingMessage } from './send-provider';
-import { saveProvider } from './sending-domains.repository';
+import { changeProvider } from './sending-domains.repository';
 import type { SmtpSocket } from './smtp-connection';
 import { createSmtpProvider } from './smtp-provider';
 
 const ID = newId() as MessageId;
+const ACTOR: User = { id: newId() as UserId, name: 'Ana', email: 'ana@example.com', role: 'owner' };
 const SECRET = 'senha-muito-secreta';
 const HTML = '<p>Olá <img src="cid:foto@example.com"></p>';
 const PIXEL = new Uint8Array(200_000).map((_, index) => index % 251);
@@ -379,10 +385,12 @@ describe('domínios de envio', () => {
     return sendingDomainListSchema.parse(await response.json()).domains;
   }
 
-  it('começa no Cloudflare, e só mostra o domínio de quem acessa todas as caixas', async () => {
-    expect(await list()).toEqual([{ domain: 'example.com', provider: { kind: 'cloudflare' } }]);
+  it('mostra ao dono cada domínio uma vez, começando no Cloudflare', async () => {
     await run('INSERT INTO addresses (address, mailbox_id) VALUES (?, ?)', 'b@example.com', OTHER);
-    expect(await list()).toEqual([]);
+    expect(await list()).toEqual([
+      { domain: 'example.com', provider: { kind: 'cloudflare' } },
+      { domain: 'example.org', provider: { kind: 'cloudflare' } },
+    ]);
   });
 
   it('guarda a credencial cifrada, e ela não volta', async () => {
@@ -415,22 +423,10 @@ describe('domínios de envio', () => {
     expect((await call('PUT', '/api/sending-domains/example.com', { body: RESEND })).status).toBe(
       401,
     );
-    expect((await save(RESEND, 'example.org')).status).toBe(404);
     expect((await save(RESEND, 'inexistente.com')).status).toBe(404);
     await run('UPDATE sessions SET verified_at = 0');
     expect(await errorCode(await save(RESEND))).toBe('confirmation_required');
     expect(fetched).not.toHaveBeenCalled();
-  });
-
-  it('quem não acessa a caixa não vê nem muda o domínio', async () => {
-    await run(
-      `INSERT INTO users (id, name, email, password_hash, created_at)
-       SELECT ?, 'Rui', 'rui@example.com', password_hash, 0 FROM users`,
-      newId(),
-    );
-    const other = cookieOf(await signIn(OWNER.password, { email: 'rui@example.com' }));
-    expect(await list(other)).toEqual([]);
-    expect((await save({ kind: 'cloudflare' }, 'example.com', other)).status).toBe(404);
   });
 
   it.each([
@@ -446,7 +442,7 @@ describe('domínios de envio', () => {
   it('usa o provedor do domínio de quem envia', async () => {
     const sealed = await sealCredential(SECRET, env.ENCRYPTION_KEY, 'example.com');
     const provider = { settings: { kind: 'resend' } as const, credential: sealed };
-    await saveProvider(env.DB, 'example.com', provider, 0);
+    await changeProvider(env.DB, 'example.com', provider, ACTOR);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(respond(422, {}));
     await (await openProvider(env, 'Ana@Example.com')).send(MESSAGE);
@@ -466,11 +462,11 @@ describe('domínios de envio', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     // Cifrada para outro domínio.
     const sealed = await sealCredential(SECRET, env.ENCRYPTION_KEY, 'example.org');
-    await saveProvider(
+    await changeProvider(
       env.DB,
       'example.com',
       { settings: { kind: 'resend' }, credential: sealed },
-      0,
+      ACTOR,
     );
     const provider = await openProvider(env, 'ana@example.com');
     expect(await provider.send(MESSAGE)).toEqual({

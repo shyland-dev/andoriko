@@ -3,6 +3,7 @@ import { and, desc, eq, gt, isNull, lte } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
 import { passkeyChallenges, passkeys, users } from '../../db/schema';
+import { publicUser } from './auth.repository';
 
 export interface Challenge {
   challenge: string;
@@ -78,7 +79,7 @@ export async function findPasskey(
     .select({
       publicKey: passkeys.publicKey,
       counter: passkeys.counter,
-      user: { id: users.id, name: users.name, email: users.email },
+      user: publicUser,
     })
     .from(passkeys)
     .innerJoin(users, eq(users.id, passkeys.userId))

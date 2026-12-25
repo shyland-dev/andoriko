@@ -10,12 +10,21 @@ export type UserId = z.infer<typeof userIdSchema>;
 
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));
 
+/** Do que pode menos ao que pode mais. O papel não dá acesso a mensagem nenhuma. */
+export const roleSchema = z.enum(['member', 'admin', 'owner']);
+export type Role = z.infer<typeof roleSchema>;
+
 export const userSchema = z.strictObject({
   id: userIdSchema,
   name: z.string(),
   email: z.string(),
+  role: roleSchema,
 });
 export type User = z.infer<typeof userSchema>;
+
+export function hasRole({ role }: Pick<User, 'role'>, minimum: Role): boolean {
+  return roleSchema.options.indexOf(role) >= roleSchema.options.indexOf(minimum);
+}
 
 const newPasswordSchema = z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH);
 

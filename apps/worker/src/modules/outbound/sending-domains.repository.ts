@@ -1,26 +1,18 @@
-import type { SendingDomain, SendProviderSettings, UserId } from '@andoriko/contracts';
+import type { SendingDomain, SendProviderSettings, User } from '@andoriko/contracts';
 import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
-import { addresses, mailboxMembers, sendProviders } from '../../db/schema';
+import { addresses, sendProviders } from '../../db/schema';
+import { activityRecord } from '../audit/audit.repository';
 
 const domainOf = sql.raw("substr(a.address, instr(a.address, '@') + 1)");
 
-/**
- * Os domínios em que a pessoa acessa todas as caixas. A escolha vale para o domínio inteiro, e quem
- * só acessa uma caixa desviaria o que as outras pessoas enviam.
- */
-export async function listSendingDomains(
-  database: D1Database,
-  userId: UserId,
-): Promise<SendingDomain[]> {
+/** Os domínios que têm endereço na instalação. */
+export async function listSendingDomains(database: D1Database): Promise<SendingDomain[]> {
   const rows = await drizzle(database).all<{ domain: string; settings: string | null }>(sql`
-    SELECT ${domainOf} AS domain, p.settings
+    SELECT DISTINCT ${domainOf} AS domain, p.settings
     FROM ${addresses} a
-    LEFT JOIN ${mailboxMembers} m ON m.mailbox_id = a.mailbox_id AND m.user_id = ${userId}
     LEFT JOIN ${sendProviders} p ON p.domain = ${domainOf}
-    GROUP BY 1
-    HAVING count(*) = count(m.user_id)
     ORDER BY 1
   `);
   return rows.map(({ domain, settings }) => ({
@@ -48,20 +40,29 @@ export async function findProvider(
   return row;
 }
 
-export async function saveProvider(
+/**
+ * Troca o provedor e registra quem trocou. Sem `provider`, o domínio volta a enviar pelo
+ * Cloudflare, e a credencial deixa de existir.
+ */
+export async function changeProvider(
   database: D1Database,
   domain: string,
-  provider: StoredProvider,
-  changedAt: number,
+  provider: StoredProvider | undefined,
+  actor: User,
 ): Promise<void> {
-  const values = { ...provider, changedAt };
-  await drizzle(database)
-    .insert(sendProviders)
-    .values({ domain, ...values })
-    .onConflictDoUpdate({ target: sendProviders.domain, set: values });
-}
-
-/** O domínio volta a enviar pelo Cloudflare, e a credencial deixa de existir. */
-export async function deleteProvider(database: D1Database, domain: string): Promise<void> {
-  await drizzle(database).delete(sendProviders).where(eq(sendProviders.domain, domain));
+  const db = drizzle(database);
+  const values = provider && { ...provider, changedAt: Date.now() };
+  await db.batch([
+    values === undefined
+      ? db.delete(sendProviders).where(eq(sendProviders.domain, domain))
+      : db
+          .insert(sendProviders)
+          .values({ domain, ...values })
+          .onConflictDoUpdate({ target: sendProviders.domain, set: values }),
+    activityRecord(database, actor, {
+      kind: 'sending_provider_changed',
+      domain,
+      provider: provider?.settings.kind ?? 'cloudflare',
+    }),
+  ]);
 }

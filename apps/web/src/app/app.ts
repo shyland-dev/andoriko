@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { hasRole, type Role } from '@andoriko/contracts';
 import {
   AlertComponent,
   AppShellComponent,
@@ -76,6 +77,11 @@ export class App {
     });
   }
 
+  protected can(minimum: Role): boolean {
+    const user = this.user();
+    return user !== undefined && hasRole(user, minimum);
+  }
+
   protected openCommands(): void {
     this.commands.open();
   }
@@ -98,14 +104,22 @@ export class App {
     if (this.user() === undefined) return [];
     const messages = this.messages();
     const { account, appearance, commands, health, security, signatures, signOut } = messages;
-    const pages = [
+    const pages: { path: string; label: string; icon: string; minimum?: Role }[] = [
       { path: 'account', label: account.title, icon: 'person' },
       { path: 'signatures', label: signatures.title, icon: 'pen' },
-      { path: 'sending', label: messages.sendingDomains.title, icon: 'send' },
+      { path: 'sending', label: messages.sendingDomains.title, icon: 'send', minimum: 'owner' },
       { path: 'appearance', label: appearance.title, icon: 'palette' },
       { path: 'security', label: security.title, icon: 'shield-lock' },
+      {
+        path: 'activities',
+        label: messages.activities.title,
+        icon: 'clock-history',
+        minimum: 'admin',
+      },
       { path: 'installation', label: health.title, icon: 'activity' },
-    ].map(({ path, label, icon }) => ({
+    ];
+    const allowed = pages.filter(({ minimum = 'member' }) => this.can(minimum));
+    const pageCommands = allowed.map(({ path, label, icon }) => ({
       id: `page-${path}`,
       label,
       icon,
@@ -123,7 +137,7 @@ export class App {
           this.composer.write();
         },
       },
-      ...pages,
+      ...pageCommands,
       ...(this.updates.isReady()
         ? [
             {

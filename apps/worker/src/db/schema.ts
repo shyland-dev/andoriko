@@ -1,4 +1,6 @@
 import type {
+  ActivityEvent,
+  ActivityId,
   DraftAttachmentId,
   DraftContent,
   DraftId,
@@ -7,6 +9,7 @@ import type {
   MailboxId,
   MessageId,
   PushLocale,
+  Role,
   SendFailure,
   SendProviderSettings,
   SendStatus,
@@ -34,6 +37,17 @@ export const users = sqliteTable('users', {
   /** SHA-256 da chave que recupera a conta sem senha nem segundo fator. */
   recoveryKeyHash: text('recovery_key_hash'),
   createdAt: integer('created_at').notNull(),
+  role: text('role').$type<Role>().notNull().default('member'),
+});
+
+/** Ações de administração. `actorId` não é chave estrangeira: o registro fica se a pessoa sair. */
+export const auditLog = sqliteTable('audit_log', {
+  /** UUID v7: a ordem do id é a ordem do que aconteceu. */
+  id: text('id').$type<ActivityId>().primaryKey(),
+  occurredAt: integer('occurred_at').notNull(),
+  actorId: text('actor_id').$type<UserId>().notNull(),
+  actorName: text('actor_name').notNull(),
+  event: text('event', { mode: 'json' }).$type<ActivityEvent>().notNull(),
 });
 
 export const sessions = sqliteTable(

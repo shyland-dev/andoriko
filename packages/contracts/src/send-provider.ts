@@ -24,6 +24,7 @@ export const sendProviderSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('smtp'), ...smtpFields }),
 ]);
 export type SendProviderSettings = z.infer<typeof sendProviderSchema>;
+export const sendProviderKindSchema = z.enum(['cloudflare', 'resend', 'smtp']);
 export type SendProviderKind = SendProviderSettings['kind'];
 
 /** Só espaços nas pontas são tirados: eles vêm da cópia, e uma chave não os tem. */
@@ -46,6 +47,6 @@ export const sendingDomainSchema = z.strictObject({
 });
 export type SendingDomain = z.infer<typeof sendingDomainSchema>;
 
-/** `GET /api/sending-domains`: só os domínios em que a pessoa acessa todas as caixas. */
+/** `GET /api/sending-domains`: os domínios que têm endereço na instalação. */
 export const sendingDomainListSchema = z.strictObject({ domains: z.array(sendingDomainSchema) });
 export type SendingDomainList = z.infer<typeof sendingDomainListSchema>;

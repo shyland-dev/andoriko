@@ -575,7 +575,7 @@ export const en: Messages = {
     title: 'Sending',
     description:
       'Where the email from each domain goes out. The choice applies to every mailbox of the domain, including what is already scheduled.',
-    none: 'No domain to set up. Only domains where you can open every mailbox appear here.',
+    none: 'No domain to set up. A domain appears here once it has an address.',
     provider: 'Provider',
     apiKey: 'API key',
     apiKeyHint:
@@ -596,6 +596,16 @@ export const en: Messages = {
     },
     save: 'Save',
     saved: 'Provider saved.',
+  },
+  activities: {
+    title: 'Activity',
+    description:
+      'Who changed what in the administration. It never shows subjects or message content, and nobody can delete it.',
+    emptyHeading: 'No activity yet',
+    emptyDescription: 'Changes made in the administration appear here.',
+    older: 'Show older',
+    sendingProviderChanged: (domain: string, provider: string) =>
+      `Sending for ${domain} switched to ${provider}`,
   },
   signatures: {
     title: 'Signatures',

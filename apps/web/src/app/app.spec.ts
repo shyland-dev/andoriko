@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { openApp, SIGNED_IN } from '../testing/open-app';
+import { openApp, SIGNED_IN, USER } from '../testing/open-app';
 
 const open = async (url: string) => (await openApp(url, SIGNED_IN)).element;
 
@@ -26,6 +26,20 @@ describe('App', () => {
     const current = element.querySelectorAll('nav [aria-current="page"]');
     expect(current).toHaveLength(1);
     expect(current[0]?.textContent).toContain('Aparência e idioma');
+  });
+
+  it.each([
+    ['owner', ['Envio', 'Atividades'], '/settings/sending'],
+    ['admin', ['Atividades'], '/'],
+    ['member', [], '/'],
+  ] as const)('mostra ao papel %s só o que ele alcança', async (role, expected, sending) => {
+    const app = await openApp('/', { status: 'signed_in', user: { ...USER, role } });
+    const items = [...app.element.querySelectorAll('.navigation a')].map((item) =>
+      item.textContent.trim(),
+    );
+    expect(items.filter((item) => ['Envio', 'Atividades'].includes(item))).toEqual(expected);
+    await app.router.navigateByUrl('/settings/sending');
+    expect(app.router.url).toBe(sending);
   });
 
   it('troca o idioma da página e do título na hora', async () => {

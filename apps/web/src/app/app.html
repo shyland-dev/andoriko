@@ -70,21 +70,23 @@
             <shy-icon slot="start" name="pen" />{{ messages().signatures.title }}
           </a>
         </li>
-        <li>
-          <a
-            #sending="routerLinkActive"
-            shyButton
-            block
-            class="link"
-            intent="neutral"
-            routerLink="/settings/sending"
-            routerLinkActive
-            ariaCurrentWhenActive="page"
-            [variant]="sending.isActive ? 'soft' : 'ghost'"
-          >
-            <shy-icon slot="start" name="send" />{{ messages().sendingDomains.title }}
-          </a>
-        </li>
+        @if (can('owner')) {
+          <li>
+            <a
+              #sending="routerLinkActive"
+              shyButton
+              block
+              class="link"
+              intent="neutral"
+              routerLink="/settings/sending"
+              routerLinkActive
+              ariaCurrentWhenActive="page"
+              [variant]="sending.isActive ? 'soft' : 'ghost'"
+            >
+              <shy-icon slot="start" name="send" />{{ messages().sendingDomains.title }}
+            </a>
+          </li>
+        }
         <li>
           <a
             #appearance="routerLinkActive"
@@ -115,6 +117,23 @@
             <shy-icon slot="start" name="shield-lock" />{{ messages().security.title }}
           </a>
         </li>
+        @if (can('admin')) {
+          <li>
+            <a
+              #activities="routerLinkActive"
+              shyButton
+              block
+              class="link"
+              intent="neutral"
+              routerLink="/settings/activities"
+              routerLinkActive
+              ariaCurrentWhenActive="page"
+              [variant]="activities.isActive ? 'soft' : 'ghost'"
+            >
+              <shy-icon slot="start" name="clock-history" />{{ messages().activities.title }}
+            </a>
+          </li>
+        }
         <li>
           <a
             #installation="routerLinkActive"

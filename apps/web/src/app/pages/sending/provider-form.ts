@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import {
+  sendProviderKindSchema,
   sendProviderRequestSchema,
   type SendingDomain,
   type SendProviderKind,
@@ -30,15 +31,14 @@ import { injectRequest } from '../../forms/request';
 import { matchesSchema } from '../../forms/schema-validator';
 import { SettingsSection } from '../../forms/settings-section';
 import { I18n } from '../../i18n/i18n';
+import { PROVIDER_NAMES } from './provider-names';
 import { SendingApi } from './sending-api';
 
 const [, , SMTP] = sendProviderRequestSchema.options;
-/** Nomes próprios: não mudam com o idioma. */
-const PROVIDERS: readonly { kind: SendProviderKind; name: string }[] = [
-  { kind: 'cloudflare', name: 'Cloudflare' },
-  { kind: 'resend', name: 'Resend' },
-  { kind: 'smtp', name: 'SMTP' },
-];
+const PROVIDERS = sendProviderKindSchema.options.map((kind) => ({
+  kind,
+  name: PROVIDER_NAMES[kind],
+}));
 
 /** Escolhe por onde um domínio envia. */
 @Component({

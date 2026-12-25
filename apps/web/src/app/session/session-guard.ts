@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { RedirectCommand, Router, type CanActivateFn } from '@angular/router';
-import type { SessionState } from '@andoriko/contracts';
+import { hasRole, type Role, type SessionState } from '@andoriko/contracts';
 
 import { Session } from './session';
 
@@ -12,14 +12,18 @@ const START_PAGE: Record<Status, string> = {
   signed_in: '/',
 };
 
-/** Deixa abrir a página só no estado certo e leva às demais para o início do estado atual. */
-export function requireStatus(required: Status): CanActivateFn {
+/**
+ * Deixa abrir a página só no estado e com o papel certos. As demais pessoas vão para o início do
+ * estado atual. Quem protege os dados é a API: aqui só se evita uma tela que falharia.
+ */
+export function requireStatus(required: Status, minimum: Role = 'member'): CanActivateFn {
   return async () => {
     const session = inject(Session);
     const router = inject(Router);
     try {
-      const { status } = await session.load();
-      return status === required || router.parseUrl(START_PAGE[status]);
+      const state = await session.load();
+      const isAllowed = state.status !== 'signed_in' || hasRole(state.user, minimum);
+      return (state.status === required && isAllowed) || router.parseUrl(START_PAGE[state.status]);
     } catch {
       // O endereço pedido continua na barra, para a nova tentativa voltar a ele.
       return new RedirectCommand(router.parseUrl('/unavailable'), { skipLocationChange: true });
