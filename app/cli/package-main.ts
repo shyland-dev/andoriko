@@ -10,9 +10,9 @@ import { messagesFor } from './messages.ts';
 import { withSecretsFile } from './secrets-file.ts';
 import { createWrangler } from './wrangler.ts';
 
-/** Este arquivo roda dentro do pacote, em `app/cli`. */
+/** Este arquivo roda em `app/cli`, dentro da cópia da pessoa. */
 const APP = path.resolve(import.meta.dirname, '..');
-const ROOT = path.resolve(APP, '..');
+const COPY = path.resolve(APP, '..');
 const INSTALLED_CONFIG = path.join(APP, 'wrangler.install.json');
 
 const messages = messagesFor(Intl.DateTimeFormat().resolvedOptions().locale);
@@ -28,10 +28,10 @@ try {
     print: (text) => {
       console.log(text);
     },
-    wrangler: createWrangler(ROOT, CLOUDFLARE_ACCOUNT_ID),
+    wrangler: createWrangler(APP, CLOUDFLARE_ACCOUNT_ID),
     workerName: WRANGLER_CI_OVERRIDE_NAME,
     readTemplate: () => readFileSync(path.join(APP, 'wrangler.template.json'), 'utf8'),
-    readConfig: () => readFileSync(path.join(ROOT, 'wrangler.jsonc'), 'utf8'),
+    readConfig: () => readFileSync(path.join(COPY, 'wrangler.jsonc'), 'utf8'),
     readBaseConfig: () => readFileSync(path.join(APP, 'wrangler.json'), 'utf8'),
     writeConfig: (content) => {
       writeFileSync(INSTALLED_CONFIG, content);

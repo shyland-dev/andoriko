@@ -1,0 +1,11 @@
+{
+  "name": "andoriko-app",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "jsonc-parser": "3.3.1",
+    "wrangler": "4.177.0"
+  }
+}

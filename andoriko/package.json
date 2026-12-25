@@ -1,6 +1,5 @@
 {
   "name": "andoriko",
-  "version": "0.1.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -8,11 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "deploy": "node app/cli/package-main.ts"
-  },
-  "dependencies": {
-    "jsonc-parser": "3.3.1",
-    "wrangler": "4.177.0"
+    "deploy": "node deploy.mjs"
   },
   "cloudflare": {
     "bindings": {
@@ -27,21 +22,6 @@
       },
       "BACKUP": {
         "description": "Daily backups."
-      },
-      "INBOUND": {
-        "description": "Received messages. Keep the end of the name: `-inbound`."
-      },
-      "INBOUND_FAILED": {
-        "description": "Messages to retry. Keep the end of the name: `-inbound-failed`."
-      },
-      "OUTBOUND": {
-        "description": "Messages to send. Keep the end of the name: `-outbound`."
-      },
-      "OUTBOUND_EVENTS": {
-        "description": "Delivery notices. Keep the end of the name: `-outbound-events`."
-      },
-      "BACKUPS": {
-        "description": "Backup steps. Keep the end of the name: `-backup`."
       }
     }
   }
