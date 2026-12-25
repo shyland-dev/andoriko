@@ -20,6 +20,7 @@ import { outboxRoutes } from './modules/outbound/outbound.routes';
 import { cloudflareTokenRoutes, domainRoutes } from './modules/domains/domains.routes';
 import { sendingDomainRoutes } from './modules/outbound/sending-domains.routes';
 import { invitationRoutes } from './modules/people/invitation.routes';
+import { overviewRoutes } from './modules/overview/overview.routes';
 import { peopleRoutes } from './modules/people/people.routes';
 import { pushRoutes } from './modules/push/push.routes';
 import { sharedFileRoutes } from './modules/shared-files/shared-files.routes';
@@ -58,6 +59,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/recovery', recoveryRoutes);
   app.route('/api/cloudflare-token', cloudflareTokenRoutes);
   app.route('/api/domains', domainRoutes);
+  app.route('/api/overview', overviewRoutes);
   app.route('/api/sending-domains', sendingDomainRoutes);
   app.route('/api/session', sessionRoutes);
   app.route('/api/session/passkey', passkeySessionRoutes);

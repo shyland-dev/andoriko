@@ -135,6 +135,21 @@
         @if (can('admin')) {
           <li>
             <a
+              #overview="routerLinkActive"
+              shyButton
+              block
+              class="link"
+              intent="neutral"
+              routerLink="/settings/overview"
+              routerLinkActive
+              ariaCurrentWhenActive="page"
+              [variant]="overview.isActive ? 'soft' : 'ghost'"
+            >
+              <shy-icon slot="start" name="bar-chart" />{{ messages().overview.title }}
+            </a>
+          </li>
+          <li>
+            <a
               #managedMailboxes="routerLinkActive"
               shyButton
               block

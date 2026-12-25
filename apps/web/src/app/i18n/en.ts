@@ -723,6 +723,44 @@ export const en: Messages = {
       },
     },
   },
+  overview: {
+    title: 'Overview',
+    description: 'The activity of the whole installation, with nothing from the messages.',
+    received: 'Received',
+    sent: 'Sent',
+    lastDays: (days: number) => `in the last ${days.toString()} days`,
+    showTable: 'See the numbers by day',
+    day: 'Day',
+    unsent: (total: number) =>
+      total === 1
+        ? '1 message did not go out. Whoever sent it sees the warning and can try again.'
+        : `${total.toLocaleString('en')} messages did not go out. Whoever sent them sees the warning and can try again.`,
+    failed: {
+      title: (total: number) =>
+        total === 1
+          ? '1 received message failed'
+          : `${total.toLocaleString('en')} received messages failed`,
+      description: 'The original is stored, and trying again does not duplicate the message.',
+      retryOne: (recipient: string) => `Try the message to ${recipient} again`,
+      noMailbox: 'The address is not in any open mailbox. Add it to one to try again.',
+    },
+    outcomes: {
+      title: 'What happened to the sent ones',
+      description: 'One count per recipient, in the last 30 days.',
+      delivered: 'Delivered',
+      delayed: 'Delayed',
+      bounced: 'Bounced',
+      complained: 'Marked as spam',
+      unknown: 'No news',
+    },
+    usage: {
+      title: 'Cloudflare limits',
+      databaseLabel: 'Database in use',
+      database: (used: string, limit: string) => `Database: ${used} of ${limit}.`,
+      month: (sent: string, included: string) =>
+        `Sent by Andoriko this month: ${sent}. The paid plan includes ${included} emails per month, across every system of the account.`,
+    },
+  },
   managedMailboxes: {
     title: 'Manage mailboxes',
     description:
@@ -844,6 +882,7 @@ export const en: Messages = {
       deleting: (name: string) => `Marked ${name} for deletion`,
     },
     personDeleted: (name: string) => `The account of ${name} was erased at the end of the period`,
+    deliveryRetried: (recipient: string) => `Tried the message to ${recipient} again`,
     cloudflareTokenChanged: {
       saved: 'Stored a Cloudflare token',
       removed: 'Removed the Cloudflare token',

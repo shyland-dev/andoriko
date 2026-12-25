@@ -1,0 +1,116 @@
+<div class="shy-container shy-stack page">
+  <header class="shy-stack">
+    <h1 class="shy-h2">{{ messages().overview.title }}</h1>
+    <p class="description">{{ messages().overview.description }}</p>
+  </header>
+  @if (data.error()) {
+    <shy-alert intent="danger">
+      {{ messages().requestErrors.unknown }}
+      <button
+        shyButton
+        slot="action"
+        type="button"
+        size="sm"
+        variant="outline"
+        intent="neutral"
+        (click)="data.reload()"
+      >
+        {{ messages().common.retry }}
+      </button>
+    </shy-alert>
+  } @else if (view(); as overview) {
+    @if (overview.failedTotal > 0) {
+      <app-settings-section
+        [heading]="messages().overview.failed.title(overview.failedTotal)"
+        [description]="messages().overview.failed.description"
+        [error]="retrying.error()"
+      >
+        <shy-list [attr.aria-label]="messages().overview.failed.title(overview.failedTotal)">
+          @for (delivery of overview.failed; track delivery.id) {
+            <shy-list-item>
+              <shy-icon slot="start" name="exclamation-triangle" />
+              <span class="address">{{ delivery.recipient }}</span>
+              <span slot="secondary">
+                {{ delivery.detail }}
+                @if (!delivery.hasMailbox) {
+                  <span class="note">{{ messages().overview.failed.noMailbox }}</span>
+                }
+              </span>
+              <button
+                shyButton
+                slot="end"
+                type="button"
+                size="sm"
+                variant="outline"
+                intent="neutral"
+                [attr.aria-label]="messages().overview.failed.retryOne(delivery.recipient)"
+                [title]="messages().common.retry"
+                [disabled]="retrying.sending() || !delivery.hasMailbox"
+                (click)="retry(delivery)"
+              >
+                @if (isCompact()) {
+                  <shy-icon name="arrow-clockwise" />
+                } @else {
+                  {{ messages().common.retry }}
+                }
+              </button>
+            </shy-list-item>
+          }
+        </shy-list>
+      </app-settings-section>
+    }
+    @if (overview.unsent > 0) {
+      <shy-alert intent="warning">{{ messages().overview.unsent(overview.unsent) }}</shy-alert>
+    }
+    <div class="charts">
+      <app-daily-chart [heading]="messages().overview.received" [days]="overview.received" />
+      <app-daily-chart [heading]="messages().overview.sent" [days]="overview.sent" />
+    </div>
+    <details class="table">
+      <summary>{{ messages().overview.showTable }}</summary>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{{ messages().overview.day }}</th>
+            <th scope="col">{{ messages().overview.received }}</th>
+            <th scope="col">{{ messages().overview.sent }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of overview.rows; track row.date) {
+            <tr>
+              <th scope="row">{{ row.day }}</th>
+              <td>{{ row.received }}</td>
+              <td>{{ row.sent }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </details>
+    <app-settings-section
+      [heading]="messages().overview.outcomes.title"
+      [description]="messages().overview.outcomes.description"
+    >
+      <dl class="figures">
+        @for (outcome of overview.outcomes; track outcome.kind) {
+          <div class="figure">
+            <dt>{{ outcome.label }}</dt>
+            <dd>{{ outcome.total }}</dd>
+          </div>
+        }
+      </dl>
+    </app-settings-section>
+    <app-settings-section [heading]="messages().overview.usage.title">
+      <div class="shy-stack usage">
+        <p class="line">{{ overview.database }}</p>
+        <shy-progress
+          [value]="overview.databaseShare"
+          [label]="messages().overview.usage.databaseLabel"
+        />
+        <p class="line">{{ overview.month }}</p>
+      </div>
+    </app-settings-section>
+  } @else {
+    <shy-skeleton [lines]="8" />
+  }
+</div>

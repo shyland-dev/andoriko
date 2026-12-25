@@ -739,6 +739,45 @@ export const ptBr = {
       },
     },
   },
+  overview: {
+    title: 'Visão geral',
+    description: 'O movimento da instalação inteira, sem nada do conteúdo das mensagens.',
+    received: 'Recebidas',
+    sent: 'Enviadas',
+    lastDays: (days: number) => `nos últimos ${days.toString()} dias`,
+    showTable: 'Ver os números por dia',
+    day: 'Dia',
+    unsent: (total: number) =>
+      total === 1
+        ? '1 mensagem não saiu. Quem a enviou vê o aviso e pode tentar de novo.'
+        : `${total.toLocaleString('pt-BR')} mensagens não saíram. Quem as enviou vê o aviso e pode tentar de novo.`,
+    failed: {
+      title: (total: number) =>
+        total === 1
+          ? '1 mensagem recebida com falha'
+          : `${total.toLocaleString('pt-BR')} mensagens recebidas com falha`,
+      description: 'O original está guardado, e tentar de novo não duplica a mensagem.',
+      retryOne: (recipient: string) => `Tentar de novo a mensagem para ${recipient}`,
+      noMailbox:
+        'O endereço não está em nenhuma caixa aberta. Inclua-o em uma para tentar de novo.',
+    },
+    outcomes: {
+      title: 'O que aconteceu com as enviadas',
+      description: 'Uma contagem por destinatário, nos últimos 30 dias.',
+      delivered: 'Entregues',
+      delayed: 'Atrasadas',
+      bounced: 'Devolvidas',
+      complained: 'Marcadas como spam',
+      unknown: 'Sem notícia',
+    },
+    usage: {
+      title: 'Limites do Cloudflare',
+      databaseLabel: 'Banco de dados em uso',
+      database: (used: string, limit: string) => `Banco de dados: ${used} de ${limit}.`,
+      month: (sent: string, included: string) =>
+        `Enviadas pelo Andoriko neste mês: ${sent}. O plano pago inclui ${included} e-mails por mês, somando todos os sistemas da conta.`,
+    },
+  },
   managedMailboxes: {
     title: 'Gerenciar caixas',
     description:
@@ -859,6 +898,7 @@ export const ptBr = {
       deleting: (name: string) => `Marcou ${name} para exclusão`,
     },
     personDeleted: (name: string) => `A conta de ${name} foi apagada no fim do prazo`,
+    deliveryRetried: (recipient: string) => `Tentou de novo a mensagem para ${recipient}`,
     cloudflareTokenChanged: {
       saved: 'Guardou um token do Cloudflare',
       removed: 'Removeu o token do Cloudflare',
