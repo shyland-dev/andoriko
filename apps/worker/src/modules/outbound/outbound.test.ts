@@ -174,6 +174,17 @@ describe('enviar', () => {
     expect(await outboxOf(id)).toMatchObject({ status: 'sent', failure: null });
   });
 
+  it.each([{ html: '' }, {}])('só com assunto, sai com uma linha em branco: %j', async (body) => {
+    const { bindings, email } = fakes();
+    const id = await queueMessage(bindings, user, { ...CONTENT, text: '', ...body });
+    passTime(UNDO_DELAY);
+    expect(await consume(id, bindings)).toBe('ack');
+    const [sent] = email.mock.lastCall as unknown as [object];
+    expect(sent).toMatchObject({ text: '\n' });
+    expect(sent).not.toHaveProperty('html');
+    expect(await outboxOf(id)).toMatchObject({ status: 'sent' });
+  });
+
   it('sai uma vez só com dois consumidores ao mesmo tempo', async () => {
     const { bindings, email } = fakes();
     const id = await queueMessage(bindings, user, CONTENT);
