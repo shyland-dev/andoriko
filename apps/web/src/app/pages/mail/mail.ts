@@ -46,6 +46,7 @@ import { filter } from 'rxjs';
 
 import { Commands, type Command } from '../../commands/commands';
 import { Compact } from '../../compact';
+import { Composer } from '../../compose/composer';
 import { Conversation } from '../../conversation/conversation';
 import { I18n } from '../../i18n/i18n';
 import { Live } from '../../live/live';
@@ -120,6 +121,7 @@ export class Mail {
   /** Conversa aberta (`?thread=`). */
   readonly thread = input<string>();
 
+  protected readonly composer = inject(Composer);
   protected readonly list = inject(MailList);
   protected readonly messages = inject(I18n).messages;
   protected readonly isCompact = inject(Compact).isCompact;

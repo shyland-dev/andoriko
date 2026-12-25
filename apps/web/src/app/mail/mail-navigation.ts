@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
-import type { MailboxId } from '@andoriko/contracts';
+import type { MailboxId, MailView } from '@andoriko/contracts';
 import { BadgeComponent, ButtonComponent, IconComponent } from '@shyland-dev/ui';
 import { filter, map } from 'rxjs';
 
@@ -10,6 +10,13 @@ import { I18n } from '../i18n/i18n';
 import { Live } from '../live/live';
 import { FOLDER_ICONS, FOLDER_PATHS, MAIL_VIEWS } from './folders';
 import { Mailboxes } from './mailboxes';
+
+interface Folder {
+  view: MailView | 'drafts';
+  path: string;
+  icon: string;
+  unread: number;
+}
 
 /** Pastas e caixas, no menu do app. */
 @Component({
@@ -44,12 +51,14 @@ export class MailNavigation {
   protected readonly isUnified = computed(() => this.isMailOpen() && this.current() === null);
   protected readonly folders = computed(() => {
     const mailboxId = this.all().find(({ id }) => id === this.current())?.id;
-    return MAIL_VIEWS.map((view) => ({
+    const folders = MAIL_VIEWS.map((view): Folder => ({
       view,
       path: `/${FOLDER_PATHS[view]}`,
       icon: FOLDER_ICONS[view],
       unread: view === 'inbox' || view === 'spam' ? this.mailboxes.unread(view, mailboxId) : 0,
     }));
+    const drafts: Folder = { view: 'drafts', path: '/drafts', icon: 'file-earmark', unread: 0 };
+    return folders.toSpliced(MAIL_VIEWS.indexOf('sent') + 1, 0, drafts);
   });
 
   constructor() {
@@ -63,13 +72,20 @@ export class MailNavigation {
 
   private commands(): Command[] {
     const messages = this.messages();
-    const folders = MAIL_VIEWS.map((view) => ({
+    const folders: Command[] = MAIL_VIEWS.map((view) => ({
       id: `folder-${view}`,
       label: messages[view].title,
       group: messages.commands.goTo,
       icon: FOLDER_ICONS[view],
       run: () => void this.router.navigate([`/${FOLDER_PATHS[view]}`]),
     }));
+    folders.push({
+      id: 'folder-drafts',
+      label: messages.drafts.title,
+      group: messages.commands.goTo,
+      icon: 'file-earmark',
+      run: () => void this.router.navigate(['/drafts']),
+    });
     const mailboxes = this.all().map(({ id, name, addresses }) => ({
       id: `mailbox-${id}`,
       label: name,

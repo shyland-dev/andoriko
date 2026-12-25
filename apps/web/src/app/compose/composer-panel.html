@@ -1,0 +1,171 @@
+<header class="header">
+  <h2 id="composer-heading" class="shy-h5 heading">{{ messages().compose.title }}</h2>
+  <span class="status" role="status">{{ status() }}</span>
+  @if (!isCompact()) {
+    <button
+      shyIconButton
+      type="button"
+      size="sm"
+      [label]="composer.isExpanded() ? messages().compose.shrink : messages().compose.expand"
+      (click)="composer.isExpanded.set(!composer.isExpanded())"
+    >
+      <shy-icon [name]="composer.isExpanded() ? 'arrows-angle-contract' : 'arrows-angle-expand'" />
+    </button>
+  }
+  <button
+    shyIconButton
+    type="button"
+    size="sm"
+    [label]="messages().compose.close"
+    (click)="composer.close()"
+  >
+    <shy-icon name="x-lg" />
+  </button>
+</header>
+
+<div class="content" [inert]="composer.isSending()">
+  @if (composer.conflict(); as conflict) {
+    <shy-alert intent="warning" urgent>
+      {{ messages().compose.conflict[conflict] }}
+      <div class="choices">
+        <button shyButton type="button" size="sm" (click)="composer.keepMine()">
+          {{ messages().compose.keepMine }}
+        </button>
+        @if (conflict === 'changed') {
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            intent="neutral"
+            variant="outline"
+            (click)="composer.useOther()"
+          >
+            {{ messages().compose.useOther }}
+          </button>
+        }
+      </div>
+    </shy-alert>
+  }
+
+  @if (senders().length > 1) {
+    <shy-form-field size="sm" [label]="messages().compose.from">
+      <shy-select
+        [options]="senders()"
+        [value]="composer.content()?.from"
+        (valueChange)="setSender($event)"
+      />
+    </shy-form-field>
+  }
+
+  <div class="recipients">
+    <shy-form-field size="sm" class="field" [label]="messages().compose.to">
+      <shy-chip-input
+        #to
+        [id]="'composer-to'"
+        [value]="chips().to"
+        [parse]="parse"
+        [removeLabel]="removeLabel"
+        [addedText]="addedText"
+        [removedText]="removedText"
+        (valueChange)="setChips('to', $event)"
+      />
+    </shy-form-field>
+    <div class="copies">
+      @if (!hasCopies()) {
+        <button
+          shyButton
+          type="button"
+          size="sm"
+          intent="neutral"
+          variant="ghost"
+          [attr.aria-label]="messages().compose.addCc"
+          (click)="showField('cc')"
+        >
+          {{ messages().compose.cc }}
+        </button>
+      }
+      @if (!hasHiddenCopies()) {
+        <button
+          shyButton
+          type="button"
+          size="sm"
+          intent="neutral"
+          variant="ghost"
+          [attr.aria-label]="messages().compose.addBcc"
+          (click)="showField('bcc')"
+        >
+          {{ messages().compose.bcc }}
+        </button>
+      }
+    </div>
+  </div>
+  @if (hasCopies()) {
+    <shy-form-field size="sm" [label]="messages().compose.cc">
+      <shy-chip-input
+        [id]="'composer-cc'"
+        [value]="chips().cc"
+        [parse]="parse"
+        [removeLabel]="removeLabel"
+        [addedText]="addedText"
+        [removedText]="removedText"
+        (valueChange)="setChips('cc', $event)"
+      />
+    </shy-form-field>
+  }
+  @if (hasHiddenCopies()) {
+    <shy-form-field size="sm" [label]="messages().compose.bcc">
+      <shy-chip-input
+        [id]="'composer-bcc'"
+        [value]="chips().bcc"
+        [parse]="parse"
+        [removeLabel]="removeLabel"
+        [addedText]="addedText"
+        [removedText]="removedText"
+        (valueChange)="setChips('bcc', $event)"
+      />
+    </shy-form-field>
+  }
+
+  <shy-form-field size="sm" [label]="messages().compose.subject">
+    <input
+      shyInput
+      data-start
+      type="text"
+      autocomplete="off"
+      [maxlength]="998"
+      [value]="composer.content()?.subject ?? ''"
+      (input)="setSubject($event)"
+    />
+  </shy-form-field>
+
+  <app-rich-text
+    [initial]="initialBody"
+    [label]="messages().compose.body"
+    (changed)="composer.update({ body: $event })"
+    (submitted)="composer.send()"
+  />
+</div>
+
+<footer class="footer">
+  @if (composer.error(); as error) {
+    <shy-alert class="error" intent="danger" urgent>{{ error }}</shy-alert>
+  }
+  <button
+    shyButton
+    type="button"
+    aria-keyshortcuts="Control+Enter Meta+Enter"
+    [loading]="composer.isSending()"
+    (click)="composer.send()"
+  >
+    <shy-icon slot="start" name="send" />{{ messages().compose.send }}
+  </button>
+  <button
+    shyIconButton
+    type="button"
+    class="discard"
+    [label]="messages().compose.discard"
+    (click)="composer.discard()"
+  >
+    <shy-icon name="trash" />
+  </button>
+</footer>

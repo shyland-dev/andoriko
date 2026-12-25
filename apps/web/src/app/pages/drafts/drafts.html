@@ -1,0 +1,62 @@
+<header class="header">
+  <h1 class="shy-h4 title">{{ messages().drafts.title }}</h1>
+  @if (isCompact()) {
+    <button
+      shyIconButton
+      type="button"
+      variant="solid"
+      intent="primary"
+      [label]="messages().compose.write"
+      (click)="composer.write()"
+    >
+      <shy-icon name="pencil-square" />
+    </button>
+  }
+</header>
+
+@if (hasFailed()) {
+  <shy-alert intent="danger" urgent>
+    {{ messages().drafts.failed }}
+    <button shyButton type="button" size="sm" variant="ghost" intent="neutral" (click)="load()">
+      {{ messages().common.retry }}
+    </button>
+  </shy-alert>
+}
+
+@if (rows(); as drafts) {
+  @if (drafts.length === 0) {
+    <shy-empty-state icon="file-earmark" [heading]="messages().drafts.emptyHeading">
+      {{ messages().drafts.emptyDescription }}
+    </shy-empty-state>
+  } @else {
+    <ul class="rows">
+      @for (draft of drafts; track draft.id) {
+        <li class="row">
+          <button type="button" class="open" (click)="open(draft.id)">
+            <span class="summary">
+              <span class="people">{{ messages().mailList.to(draft.to) }}</span>
+              <time class="date" [attr.datetime]="draft.updated.iso" [title]="draft.updated.full">{{
+                draft.updated.short
+              }}</time>
+            </span>
+            <span class="message">
+              <span class="subject">{{ draft.subject }}</span>
+              <span class="snippet">{{ draft.snippet }}</span>
+            </span>
+          </button>
+          <button
+            shyIconButton
+            type="button"
+            size="sm"
+            [label]="messages().drafts.discard(draft.subject)"
+            (click)="discard(draft.id)"
+          >
+            <shy-icon name="trash" />
+          </button>
+        </li>
+      }
+    </ul>
+  }
+} @else if (!hasFailed()) {
+  <shy-skeleton variant="text" [lines]="6" />
+}

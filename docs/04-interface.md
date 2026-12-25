@@ -72,10 +72,22 @@ O modo compacto usa os mixins da lib ou `@media (max-aspect-ratio: 3/5)`.
 - DMARC reprovado mostra um alerta. Aprovado mostra "Verificado", e sem resultado, "Não verificado".
 - Todo anexo aparece na lista, inclusive a imagem que já está no texto: alguns programas marcam assim o que a pessoa anexou.
 
+## Escrever
+
+- Uma mensagem por vez. O painel fica sobre a lista, e a página atrás continua em uso até ele ser expandido. No celular ocupa a tela inteira.
+- Salva 800 ms depois da última tecla e ao esconder a aba. Sem conexão, mostra "Não salvo", tenta de novo sozinho e não deixa fechar. O navegador pergunta antes de fechar a aba com algo por salvar.
+- Se outra aba salvou depois, nada é gravado até a pessoa escolher entre guardar o dela como novo e ver a outra versão.
+- Enviar fecha o painel e oferece desfazer por 8 segundos, menos que o prazo do servidor. Desfazer reabre a mensagem.
+- Excluir some na hora e só apaga do servidor quando o prazo de desfazer acaba.
+- Endereço inválido continua no campo, marcado, e impede o envio.
+- O editor só produz o que a API aceita. O que é colado perde o resto da formatação.
+- Tab sai do texto, em vez de recuar (WCAG 2.1.2). Escape fecha guardando, e Ctrl+Enter envia.
+- O painel e o editor são baixados na primeira vez que a pessoa escreve.
+
 ## Comandos e atalhos
 
 - Ctrl+K (ou ⌘K) abre a paleta em qualquer tela, com pastas, caixas, páginas e as ações do momento. O menu tem o botão "Comandos", para quem usa toque.
-- Teclas: `/` busca, `j` e `k` trocam de conversa, `e` arquiva, `#` exclui, `!` marca como spam, `i` move para a entrada, `u` alterna lida e não lida, Escape fecha e `?` mostra os comandos.
+- Teclas: `c` escreve, `/` busca, `j` e `k` trocam de conversa, `e` arquiva, `#` exclui, `!` marca como spam, `i` move para a entrada, `u` alterna lida e não lida, Escape fecha e `?` mostra os comandos.
 - Atalhos de uma tecla não valem em campo de texto e podem ser desligados em **Aparência e idioma** (WCAG 2.1.4).
 
 ## App instalável
@@ -88,13 +100,12 @@ Meta: WCAG 2.2 AA. Foco visível, alvo de toque adequado, leitura correta por le
 
 ## O que a lib já cobre
 
-`app-shell`, `drawer`, `list`, `menu`, `dialog`, `tabs`, `segmented`, `table`, `form-field`, `input`, `combobox`, `file-dropzone`, `badge`, `avatar`, `skeleton`, `empty-state`, `snackbar`, `stepper`, `tooltip`, `scrollbar`, `theme-toggle`, `virtual-list`, `splitter` e paleta de comandos, entre outros.
+`app-shell`, `drawer`, `list`, `menu`, `dialog`, `tabs`, `segmented`, `table`, `form-field`, `input`, `combobox`, `chip-input`, `date-time-picker`, `file-dropzone`, `badge`, `avatar`, `skeleton`, `empty-state`, `snackbar`, `stepper`, `tooltip`, `scrollbar`, `theme-toggle`, `virtual-list`, `splitter` e paleta de comandos, entre outros.
 
 ## O que falta na lib
 
-| Componente             | Usado em      | Fase |
-| ---------------------- | ------------- | ---- |
-| Campo com chips        | Destinatários | F3   |
-| Seletor de data e hora | Agendar envio | F3   |
+| O que                                       | Para quê                                                         | Fase |
+| ------------------------------------------- | ---------------------------------------------------------------- | ---- |
+| Entradas separadas por componente no pacote | Hoje o que só uma tela usa entra no primeiro carregamento do app | -    |
 
 O editor de texto fica neste repositório, por ser específico de e-mail.

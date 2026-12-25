@@ -11,7 +11,7 @@
         routerLinkActive
         ariaCurrentWhenActive="page"
         [routerLink]="folder.path"
-        [queryParams]="{ mailbox: current() }"
+        [queryParams]="folder.view === 'drafts' ? {} : { mailbox: current() }"
         [routerLinkActiveOptions]="{
           paths: 'exact',
           queryParams: 'ignored',

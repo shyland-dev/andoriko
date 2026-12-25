@@ -11,6 +11,9 @@ import {
 } from '@shyland-dev/ui';
 
 import { Commands, type Command } from './commands/commands';
+import { Compact } from './compact';
+import { Composer } from './compose/composer';
+import { ComposerPanel } from './compose/composer-panel';
 import { I18n } from './i18n/i18n';
 import { Live } from './live/live';
 import { MailNavigation } from './mail/mail-navigation';
@@ -22,6 +25,7 @@ import { RELOAD_AT, Session } from './session/session';
     AlertComponent,
     AppShellComponent,
     ButtonComponent,
+    ComposerPanel,
     DividerComponent,
     IconComponent,
     MailNavigation,
@@ -40,6 +44,8 @@ export class App {
   private readonly session = inject(Session);
   private readonly reloadAt = inject(RELOAD_AT);
 
+  protected readonly composer = inject(Composer);
+  protected readonly isCompact = inject(Compact).isCompact;
   protected readonly user = this.session.user;
   protected readonly signingOut = signal(false);
   protected readonly signOutFailed = signal(false);
@@ -63,6 +69,8 @@ export class App {
 
   protected async signOut(): Promise<void> {
     this.signOutFailed.set(false);
+    // Sair recarrega a página, e o que ainda não foi salvo se perderia.
+    if (this.composer.isOpen() && !(await this.composer.close())) return;
     this.signingOut.set(true);
     try {
       await this.session.signOut();
@@ -89,6 +97,16 @@ export class App {
       run: () => void this.router.navigate(['/settings', path]),
     }));
     return [
+      {
+        id: 'compose',
+        label: this.messages().compose.write,
+        icon: 'pencil-square',
+        group: commands.mail,
+        key: 'c',
+        run: () => {
+          this.composer.write();
+        },
+      },
       ...pages,
       {
         id: 'sign-out',

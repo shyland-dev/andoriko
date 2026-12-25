@@ -1,0 +1,354 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { computed, DestroyRef, DOCUMENT, inject, Injectable, signal } from '@angular/core';
+import type { Draft, DraftContent, DraftId } from '@andoriko/contracts';
+import { SnackbarService } from '@shyland-dev/ui';
+
+import { Compact } from '../compact';
+import { readRequestError } from '../forms/request-error';
+import { I18n } from '../i18n/i18n';
+import type { Messages } from '../i18n/pt-br';
+import { DraftApi } from './draft-api';
+import { newDraftId } from './new-draft-id';
+import { isValidAddress } from './recipients';
+
+const SAVE_AFTER = 800;
+const RETRY_AFTER = 5_000;
+/** Menor que o prazo do servidor, para quem clica no fim ainda conseguir. */
+const UNDO_FOR = 8_000;
+
+const EMPTY: DraftContent = { from: '', recipients: [], subject: '', body: [] };
+
+type OpenDraft = Pick<Draft, 'id' | 'revision' | 'content'>;
+/** `changed`: outra aba salvou depois. `missing`: foi apagado ou enviado em outra aba. */
+type Conflict = 'changed' | 'missing';
+type SendError = keyof Messages['compose']['errors'];
+
+function isEmpty({ recipients, subject, body }: DraftContent): boolean {
+  const isBlank = body.every(
+    (block) => block.type === 'paragraph' && (block.content ?? []).length === 0,
+  );
+  return recipients.length === 0 && subject.trim() === '' && isBlank;
+}
+
+const SEND_ERRORS: Record<string, SendError> = {
+  no_recipients: 'noRecipients',
+  invalid_recipients: 'invalidRecipients',
+  too_many_recipients: 'tooManyRecipients',
+  sender_not_allowed: 'senderNotAllowed',
+  attachments_not_supported: 'attachments',
+};
+
+/** A mensagem que está sendo escrita. Uma por vez, salva enquanto a pessoa digita. */
+@Injectable({ providedIn: 'root' })
+export class Composer {
+  private readonly api = inject(DraftApi);
+  private readonly document = inject(DOCUMENT);
+  private readonly isCompact = inject(Compact).isCompact;
+  private readonly messages = inject(I18n).messages;
+  private readonly snackbar = inject(SnackbarService);
+
+  private readonly draft = signal<OpenDraft | undefined>(undefined);
+  private readonly sessionState = signal(0);
+  private readonly statusState = signal<'idle' | 'saving' | 'saved' | 'failed'>('idle');
+  private readonly conflictState = signal<Conflict | undefined>(undefined);
+  private readonly sendingState = signal(false);
+  private readonly errorState = signal<SendError | undefined>(undefined);
+  private readonly hiddenState = signal<ReadonlySet<DraftId>>(new Set());
+  private readonly changesState = signal(0);
+
+  private isDirty = false;
+  private saving: Promise<boolean> | undefined;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private returnFocus: HTMLElement | null = null;
+
+  readonly content = computed(() => this.draft()?.content);
+  readonly isOpen = computed(() => this.draft() !== undefined);
+  /** Muda a cada mensagem aberta: a tela começa de novo. */
+  readonly session = this.sessionState.asReadonly();
+  readonly status = this.statusState.asReadonly();
+  readonly conflict = this.conflictState.asReadonly();
+  readonly isSending = this.sendingState.asReadonly();
+  readonly error = computed(() => {
+    const error = this.errorState();
+    return error && this.messages().compose.errors[error];
+  });
+  readonly isExpanded = signal(false);
+  /** Ocupa a tela inteira: o que está atrás não pode receber foco. */
+  readonly coversPage = computed(() => this.isOpen() && (this.isCompact() || this.isExpanded()));
+  /** Rascunhos excluídos que ainda dá para desfazer. */
+  readonly hidden = this.hiddenState.asReadonly();
+  /** Aumenta quando a lista de rascunhos muda por causa desta aba. */
+  readonly changes = this.changesState.asReadonly();
+
+  constructor() {
+    const { defaultView } = this.document;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (this.isDirty || this.saving !== undefined) event.preventDefault();
+    };
+    const saveNow = () => {
+      if (this.document.visibilityState === 'hidden') void this.flush();
+    };
+    defaultView?.addEventListener('beforeunload', warn);
+    this.document.addEventListener('visibilitychange', saveNow);
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.timer);
+      defaultView?.removeEventListener('beforeunload', warn);
+      this.document.removeEventListener('visibilitychange', saveNow);
+    });
+  }
+
+  /** Começa uma mensagem, ou volta para a que está aberta. */
+  write(): void {
+    if (this.isOpen()) {
+      this.document.querySelector<HTMLElement>('app-composer-panel [data-start]')?.focus();
+      return;
+    }
+    const id = newDraftId();
+    this.show({ id, revision: 0, content: EMPTY });
+  }
+
+  async open(id: DraftId): Promise<void> {
+    if (this.draft()?.id === id || !(await this.close())) return;
+    try {
+      this.show(await this.api.read(id));
+    } catch {
+      this.snackbar.show(this.messages().compose.openFailed, { intent: 'danger' });
+      this.notify();
+    }
+  }
+
+  update(change: Partial<DraftContent>): void {
+    this.errorState.set(undefined);
+    this.draft.update((draft) => draft && { ...draft, content: { ...draft.content, ...change } });
+    this.isDirty = true;
+    this.schedule(SAVE_AFTER);
+  }
+
+  /** O endereço escolhido pela tela, e não pela pessoa, não cria um rascunho sozinho. */
+  setDefaultFrom(from: string): void {
+    this.draft.update((draft) => draft && { ...draft, content: { ...draft.content, from } });
+  }
+
+  /** Fecha guardando o rascunho. Devolve `false` se não deu para salvar: fechar perderia o texto. */
+  async close(): Promise<boolean> {
+    const draft = this.draft();
+    if (draft === undefined) return true;
+    if (this.sendingState()) return false;
+    const wasEdited = this.isDirty || this.statusState() !== 'idle';
+    if (!(await this.flush())) return false;
+    // Outra ação pode ter fechado enquanto salvava.
+    const saved = this.draft();
+    if (saved?.id !== draft.id) return saved === undefined;
+    this.hide();
+    if (isEmpty(saved.content)) {
+      if (saved.revision > 0) await this.remove(saved.id);
+    } else if (wasEdited) {
+      this.snackbar.show(this.messages().compose.closed);
+    }
+    this.notify();
+    return true;
+  }
+
+  /** Exclui o rascunho aberto. */
+  async discard(): Promise<void> {
+    const draft = this.draft();
+    if (draft === undefined || this.sendingState()) return;
+    clearTimeout(this.timer);
+    await this.saving;
+    const latest = this.draft() ?? draft;
+    this.hide();
+    if (isEmpty(latest.content)) {
+      if (latest.revision > 0) await this.remove(latest.id);
+      this.notify();
+      return;
+    }
+    await this.discardWithUndo(latest.id, latest.revision > 0, async () => {
+      if (await this.close()) {
+        this.show(latest);
+        // O que não chegou a ser salvo antes de excluir.
+        this.isDirty = true;
+        this.schedule(SAVE_AFTER);
+      }
+    });
+  }
+
+  /** Exclui um rascunho da lista. Só sai do servidor quando o prazo de desfazer acaba. */
+  async discardSaved(id: DraftId): Promise<void> {
+    if (this.draft()?.id === id) await this.discard();
+    else await this.discardWithUndo(id, true, () => undefined);
+  }
+
+  /** Continua com o que está na tela, em um rascunho novo. O outro fica como está. */
+  keepMine(): void {
+    const id = newDraftId();
+    this.draft.update((draft) => draft && { ...draft, id, revision: 0 });
+    this.conflictState.set(undefined);
+    this.isDirty = true;
+    void this.flush();
+  }
+
+  /** Troca o que está na tela pelo que a outra aba salvou. */
+  async useOther(): Promise<void> {
+    const draft = this.draft();
+    if (draft === undefined) return;
+    try {
+      this.show(await this.api.read(draft.id));
+    } catch {
+      this.conflictState.set('missing');
+    }
+  }
+
+  async send(): Promise<void> {
+    const content = this.content();
+    if (content === undefined || this.sendingState()) return;
+    const { recipients } = content;
+    if (recipients.length === 0) this.errorState.set('noRecipients');
+    else if (!recipients.every(({ address }) => isValidAddress(address))) {
+      this.errorState.set('invalidRecipients');
+    } else await this.sendSaved();
+  }
+
+  private async sendSaved(): Promise<void> {
+    // Os campos ficam travados durante o envio, e se ele falhar o foco volta para onde estava.
+    const focused = this.document.activeElement as HTMLElement | null;
+    this.sendingState.set(true);
+    this.errorState.set(undefined);
+    let id: DraftId;
+    let undo: () => Promise<void>;
+    try {
+      if (!(await this.flush())) {
+        if (this.conflictState() === undefined) this.errorState.set('unknown');
+        return;
+      }
+      const draft = this.draft();
+      if (draft === undefined) return;
+      ({ id } = draft);
+      const messageId = await this.api.send(id, draft.revision);
+      undo = () => this.api.undoSend(messageId);
+      this.hide();
+      this.notify();
+    } catch (cause) {
+      const { code } = readRequestError(cause);
+      if (code === 'draft_changed') this.conflictState.set('changed');
+      else if (code === 'not_found') this.conflictState.set('missing');
+      else this.errorState.set(SEND_ERRORS[code] ?? 'unknown');
+      return;
+    } finally {
+      this.sendingState.set(false);
+      if (this.isOpen()) setTimeout(() => focused?.focus());
+    }
+    const texts = this.messages().compose;
+    const options = { label: texts.undo, duration: UNDO_FOR };
+    if ((await this.snackbar.undo(texts.sent, options)) !== 'undo') return;
+    try {
+      await undo();
+      this.snackbar.show(texts.undone);
+    } catch (cause) {
+      const isLate = readRequestError(cause).code === 'already_sent';
+      this.snackbar.show(isLate ? texts.undoLate : texts.undoFailed, { intent: 'danger' });
+      return;
+    }
+    this.notify();
+    await this.open(id);
+  }
+
+  private show(draft: OpenDraft): void {
+    if (!this.isOpen()) this.returnFocus = this.document.activeElement as HTMLElement | null;
+    clearTimeout(this.timer);
+    const { id, revision, content } = draft;
+    this.draft.set({ id, revision, content });
+    this.isDirty = false;
+    this.statusState.set('idle');
+    this.conflictState.set(undefined);
+    this.errorState.set(undefined);
+    this.sessionState.update((session) => session + 1);
+  }
+
+  private hide(): void {
+    clearTimeout(this.timer);
+    this.draft.set(undefined);
+    this.isDirty = false;
+    this.isExpanded.set(false);
+    const target = this.returnFocus;
+    this.returnFocus = null;
+    // Depois que a página deixar de estar inerte.
+    setTimeout(() => {
+      if (!this.isOpen() && target?.isConnected) target.focus();
+    });
+  }
+
+  private notify(): void {
+    this.changesState.update((changes) => changes + 1);
+  }
+
+  private schedule(delay: number): void {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => void this.flush(), delay);
+  }
+
+  /** Salva o que falta. As gravações nunca se cruzam. Devolve se está tudo guardado. */
+  private async flush(): Promise<boolean> {
+    clearTimeout(this.timer);
+    for (;;) {
+      while (this.saving !== undefined) await this.saving;
+      const draft = this.draft();
+      if (draft === undefined || !this.isDirty) return true;
+      if (this.conflictState() !== undefined) return false;
+      if (draft.revision === 0 && isEmpty(draft.content)) {
+        this.isDirty = false;
+        return true;
+      }
+      this.saving = this.save(draft);
+      const isSaved = await this.saving;
+      if (!isSaved) return false;
+    }
+  }
+
+  private async save({ id, revision, content }: OpenDraft): Promise<boolean> {
+    this.isDirty = false;
+    this.statusState.set('saving');
+    try {
+      const next = await this.api.save(id, { revision, content });
+      this.draft.update((draft) => draft && { ...draft, revision: next });
+      this.statusState.set('saved');
+      if (revision === 0) this.notify();
+      return true;
+    } catch (cause) {
+      this.isDirty = true;
+      this.statusState.set('failed');
+      const { code } = readRequestError(cause);
+      if (code === 'draft_changed') this.conflictState.set('changed');
+      else if (code === 'not_found') this.conflictState.set('missing');
+      // Um pedido recusado pelo conteúdo não muda sozinho: espera a próxima edição.
+      else if (!(cause instanceof HttpErrorResponse && cause.status === 400)) {
+        this.schedule(RETRY_AFTER);
+      }
+      return false;
+    } finally {
+      this.saving = undefined;
+    }
+  }
+
+  private async discardWithUndo(
+    id: DraftId,
+    isSaved: boolean,
+    restore: () => void | Promise<void>,
+  ): Promise<void> {
+    this.hiddenState.update((ids) => new Set(ids).add(id));
+    const texts = this.messages().compose;
+    const answer = await this.snackbar.undo(texts.discarded, { label: texts.undo });
+    if (answer === 'undo') await restore();
+    else if (isSaved) await this.remove(id);
+    this.hiddenState.update((ids) => new Set([...ids].filter((hidden) => hidden !== id)));
+    this.notify();
+  }
+
+  private async remove(id: DraftId): Promise<void> {
+    try {
+      await this.api.remove(id);
+    } catch (cause) {
+      if (readRequestError(cause).code === 'not_found') return;
+      this.snackbar.show(this.messages().compose.discardFailed, { intent: 'danger' });
+    }
+  }
+}
