@@ -1,11 +1,16 @@
 import { DestroyRef, DOCUMENT, inject, Injectable, InjectionToken, signal } from '@angular/core';
-import { LIVE_CHANGED, LIVE_PING } from '@andoriko/contracts';
+import {
+  LIVE_CHANGED,
+  LIVE_CHECK_EVERY,
+  LIVE_HIDDEN,
+  LIVE_PING,
+  LIVE_VISIBLE,
+} from '@andoriko/contracts';
 
 export const OPEN_SOCKET = new InjectionToken<(path: string) => WebSocket>('OPEN_SOCKET', {
   factory: () => (path) => new WebSocket(path),
 });
 
-const CHECK_EVERY = 30_000;
 /** Uma conexão que caiu sem avisar continua "aberta": quem não responde a tempo é trocada. */
 const ANSWER_WITHIN = 10_000;
 const FIRST_RETRY = 1_000;
@@ -47,7 +52,7 @@ export class Live {
     this.document.defaultView?.addEventListener('online', this.wake);
     this.checkTimer = setInterval(() => {
       this.check();
-    }, CHECK_EVERY);
+    }, LIVE_CHECK_EVERY);
     this.connect();
   }
 
@@ -64,11 +69,18 @@ export class Live {
 
   /** De volta à aba ou à rede: não espera a próxima tentativa. */
   private readonly wake = (): void => {
+    this.reportVisibility();
     if (this.document.hidden) return;
     if (this.socket === undefined) this.connect();
     else this.check();
     if (this.hasPending) this.announce();
   };
+
+  /** O servidor não manda notificação para o aparelho que está com o Andoriko na tela. */
+  private reportVisibility(): void {
+    if (this.socket?.readyState !== WebSocket.OPEN) return;
+    this.socket.send(this.document.hidden ? LIVE_HIDDEN : LIVE_VISIBLE);
+  }
 
   private connect(): void {
     clearTimeout(this.retryTimer);
@@ -77,6 +89,7 @@ export class Live {
     socket.addEventListener('open', () => {
       if (socket !== this.socket) return;
       this.failures = 0;
+      this.reportVisibility();
       // O que mudou sem conexão não é avisado depois.
       this.announce();
     });

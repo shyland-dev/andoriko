@@ -9,7 +9,7 @@ import {
 } from './cloudflare.ts';
 import type { Messages } from './messages.ts';
 import type { InstallOptions } from './options.ts';
-import { createEncryptionKey, createSetupCode } from './secrets.ts';
+import { createEncryptionKey, createPushKey, createSetupCode } from './secrets.ts';
 import { bucketOf, buildWorkerConfig, queuesOf, readInstalledDomain } from './worker-config.ts';
 import type { Wrangler } from './wrangler.ts';
 
@@ -57,10 +57,14 @@ export async function chooseAccount(environment: Environment): Promise<Account> 
   return chosen;
 }
 
-/** Só cria o que falta: trocar a chave de criptografia deixaria dados ilegíveis. */
+/**
+ * Só cria o que falta: trocar a chave de criptografia deixaria dados ilegíveis, e trocar a das
+ * notificações desligaria todos os aparelhos.
+ */
 function missingSecrets(existing: string[], newSetupCode: boolean): Record<string, string> {
   return {
     ...(!existing.includes('ENCRYPTION_KEY') && { ENCRYPTION_KEY: createEncryptionKey() }),
+    ...(!existing.includes('PUSH_KEY') && { PUSH_KEY: createPushKey() }),
     ...((newSetupCode || !existing.includes('SETUP_CODE')) && { SETUP_CODE: createSetupCode() }),
   };
 }

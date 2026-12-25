@@ -4,3 +4,5 @@ APP_URL=http://localhost:8787
 SETUP_CODE=LOCAL-SETUP-CODE-00000000
 # Também só para desenvolvimento.
 ENCRYPTION_KEY=YW5kb3Jpa28tZGV2LWtleS1ub3QtZm9yLXByb2QtMDA=
+# Também só para desenvolvimento. Assina as notificações.
+PUSH_KEY=BLZibxzOemjQ9KidpaZD0dNc4tWs-0bT5X7FGB7Bxnrry6PUC4OLVx2WgpXa5WglZsfMetdrdZzzSKpJQsacBhw.m34XLIegqaheKlY998hIZxnsaH7JGzghvU_wPFrZPDE

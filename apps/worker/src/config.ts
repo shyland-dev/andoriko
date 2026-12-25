@@ -23,12 +23,20 @@ const configSchema = z.object({
   SETUP_CODE: setupCodeSchema.optional(),
   /** 32 bytes em base64. Cifra o que precisa ser lido de volta, como o segredo do TOTP. */
   ENCRYPTION_KEY: z.string().regex(/^[A-Za-z0-9+/]{43}=$/),
+  /** Assina as notificações: chave pública, ponto e chave privada (P-256, em base64url). */
+  PUSH_KEY: z
+    .templateLiteral([z.string().regex(/^B[\w-]{86}$/), '.', z.string().regex(/^[\w-]{43}$/)])
+    .transform((value) => {
+      const [publicKey = '', privateKey = ''] = value.split('.');
+      return { publicKey, privateKey };
+    }),
 });
 
 export interface Config {
   appUrl: string;
   setupCode: string | undefined;
   encryptionKey: string;
+  pushKey: { publicKey: string; privateKey: string };
 }
 
 /** Falha com o nome das variáveis inválidas, sem os valores, que podem ser segredos. */
@@ -38,6 +46,11 @@ export function loadConfig(env: Env): Config {
     const names = [...new Set(result.error.issues.map((issue) => issue.path.join('.')))];
     throw new Error(`Configuração inválida: ${names.join(', ')}`);
   }
-  const { APP_URL, SETUP_CODE, ENCRYPTION_KEY } = result.data;
-  return { appUrl: APP_URL, setupCode: SETUP_CODE, encryptionKey: ENCRYPTION_KEY };
+  const { APP_URL, SETUP_CODE, ENCRYPTION_KEY, PUSH_KEY } = result.data;
+  return {
+    appUrl: APP_URL,
+    setupCode: SETUP_CODE,
+    encryptionKey: ENCRYPTION_KEY,
+    pushKey: PUSH_KEY,
+  };
 }

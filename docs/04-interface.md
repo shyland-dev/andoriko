@@ -123,7 +123,8 @@ O modo compacto usa os mixins da lib ou `@media (max-aspect-ratio: 3/5)`.
 - Depois que a pessoa entra, os arquivos da interface ficam guardados no aparelho, e o app abre sem internet. Mensagens e respostas de `/api` nunca são guardadas. Quem só abre um link de arquivo não recebe nada disso.
 - Sem internet, o topo mostra o selo "Sem conexão". Aberto assim, o app explica por que não há mensagens e volta sozinho ao mesmo endereço quando a conexão volta.
 - Versão nova avisa e espera: só troca quando a pessoa pede, no aviso, no menu ou na paleta. Com um rascunho por salvar ou um anexo subindo, não troca e diz por quê. O aviso sai da frente de quem escreve.
-- Notificações chegam na [F3.5](fases/F3.5-app.md).
+- **Notificações** são ligadas por aparelho, em **Conta**. A permissão só é pedida no clique. Quando não dá para ligar, a tela diz por quê: app não instalado no iPhone, permissão bloqueada, navegador sem suporte ou serviço desligado no Brave.
+- O aviso mostra remetente e assunto. A pessoa pode trocar por só "Mensagem nova", porque ele aparece na tela bloqueada.
 
 ## Acessibilidade
 

@@ -12,6 +12,6 @@
 - **Aviso conhecido no console:** a lista virtual da lib avisa do `ResizeObserver` ao mudar de largura. Não afeta o uso.
 - **Limite conhecido:** com busca ou filtro de não lidas, não dá para selecionar o que não foi carregado, até a API aceitar o mesmo filtro.
 - **Falta decidir na F4:** a tela para reprocessar entregas com falha. O original e o estado `failed` já ficam guardados.
-- **F3.5 em andamento:** PR 1 pronto. O app abre sem internet para quem já entrou, avisa que está sem conexão e só troca de versão quando a pessoa pede, com o rascunho salvo. Conferido no Chromium com o Worker local; falta testar em um celular de verdade, junto com o convite para instalar.
+- **F3.5, PRs 1 e 2 prontos.** O app abre sem internet para quem já entrou, avisa que está sem conexão e só troca de versão quando a pessoa pede, com o rascunho salvo. As notificações são ligadas por aparelho, em **Conta**, e somem com a sessão. Conferido no Chromium com o Worker local; o serviço de push foi simulado.
 - **Falta provar no Resend e no SMTP:** um envio de verdade, que depende de uma conta. Contra o Gmail (465 e 587) e a API do Resend só foi provada a recusa de uma credencial inventada, com TLS de verdade.
-- **Próximo passo:** as notificações (PR 2 da [F3.5](fases/F3.5-app.md)). O gate da F3 (conversar com Gmail e Outlook sem cair no spam) depende de uma conta do Outlook.
+- **Próximo passo:** o gate da F3.5 (um aviso real no celular, com o app fechado) e o da F3 (conversar com Gmail e Outlook sem cair no spam, que depende de uma conta do Outlook). Depois, a F4.

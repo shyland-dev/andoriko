@@ -15,6 +15,7 @@ export const liveRoutes = new Hono<UserEnv>().use(requireUser).get('/', (context
   const url = new URL('https://live');
   const client = readClientId(context.req.query('client'));
   if (client !== undefined) url.searchParams.set('client', client);
+  url.searchParams.set('session', context.get('session').id);
   const headers = { Upgrade: 'websocket' };
   return context.env.LIVE.getByName(context.get('user').id).fetch(url, { headers });
 });

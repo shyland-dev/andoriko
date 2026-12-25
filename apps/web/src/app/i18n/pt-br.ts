@@ -519,6 +519,19 @@ export const ptBr = {
     changePassword: 'Trocar senha',
     passwordSaved: 'Senha trocada.',
   },
+  notifications: {
+    title: 'Notificações',
+    description: 'Avisa neste aparelho quando chega uma mensagem, mesmo com o app fechado.',
+    enable: 'Ligar neste aparelho',
+    disable: 'Desligar neste aparelho',
+    showContent: 'Mostrar remetente e assunto, também na tela bloqueada',
+    needsInstall: 'No iPhone e no iPad, as notificações só funcionam com o app instalado.',
+    unsupported: 'Este navegador não oferece notificações.',
+    blocked:
+      'As notificações estão bloqueadas para este endereço. Libere nas configurações do navegador e abra esta página de novo.',
+    refused:
+      'O navegador não conseguiu ligar as notificações. No Brave, ligue antes "Usar serviços do Google para mensagens push", em Privacidade e segurança.',
+  },
   sessions: {
     title: 'Sessões ativas',
     description: 'Dispositivos em que sua conta está aberta.',

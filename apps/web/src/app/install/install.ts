@@ -40,7 +40,8 @@ export class Install {
   private readonly session = inject(Session);
   private readonly snackbar = inject(SnackbarService);
 
-  private readonly needsSteps =
+  /** iPhone ou iPad com o Andoriko aberto pelo navegador. */
+  readonly needsSteps =
     this.view !== null && isAppleMobile(this.view.navigator) && !isInstalled(this.view);
   private readonly wasInvited = signal(false);
   private invitation: ShySnackbarRef | undefined;
