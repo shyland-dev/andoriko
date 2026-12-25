@@ -177,6 +177,8 @@ O provedor é uma interface com `send()` e uma classificação de erro em tempor
 - **Anexos** ficam em `drafts/<rascunho>/<anexo>` no R2, até 18 MiB somados. O arquivo é guardado antes do registro, então um anexo listado sempre existe.
 - **Imagens no corpo** são anexos marcados como `is_inline`. O corpo guarda só o id, e o Worker troca por `cid:` ao enviar. A que o corpo não usa mais não sai. O id é criado pela tela e só não se repete no mesmo rascunho: separar um rascunho de outro copia os anexos sem mexer no corpo.
 - **Arquivos grandes** ficam em `shared/<rascunho>/<arquivo>` e em `shared_files`, passam direto para o R2 sem ficar na memória e saem como link ([ADR 0006](adr/0006-link-para-arquivo-grande.md)). O registro sobrevive ao rascunho e some quando vence.
+- **Assinatura** fica em `mailbox_members`, uma por pessoa em cada caixa. O rascunho só guarda se ela vai (`has_signature`): o Worker lê o texto ao enviar, pela caixa do remetente, e o põe entre o texto e a citação.
+- **Sugestão de destinatários** (`GET /api/correspondents`) junta as 1.000 mensagens mais recentes da entrada, das arquivadas e das enviadas de cada caixa da pessoa. Spam e lixeira ficam de fora, e a cópia oculta só aparece para quem a enviou. Não há tabela de contatos até a F10.
 
 ## Modelo de dados
 
@@ -186,7 +188,7 @@ O provedor é uma interface com `send()` e uma classificação de erro em tempor
 | `access_attempts`                                                 | Tentativas de acesso recentes, por conta e por rede |
 | `domains`                                                         | Zona, estado do DNS e do envio                      |
 | `mailboxes`, `addresses`                                          | Caixas e os endereços que chegam nelas              |
-| `mailbox_members`                                                 | Quem acessa cada caixa e com qual permissão         |
+| `mailbox_members`                                                 | Quem acessa cada caixa, e a assinatura de cada um   |
 | `inbound_deliveries`                                              | Cada entrega recebida, seu original e o resultado   |
 | `messages`, `message_recipients`, `message_references`            | Mensagens, com a conversa de cada uma               |
 | `trusted_senders`                                                 | Remetentes com imagens liberadas, por pessoa        |

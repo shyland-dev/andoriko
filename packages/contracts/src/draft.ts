@@ -48,6 +48,8 @@ export const draftContentSchema = z.strictObject({
   subject: headerText(998),
   body: writtenBodySchema,
   source: draftSourceSchema.nullable().default(null),
+  /** O texto da assinatura vem da caixa do remetente, ao enviar. */
+  hasSignature: z.boolean().default(true),
 });
 export type DraftContent = z.infer<typeof draftContentSchema>;
 

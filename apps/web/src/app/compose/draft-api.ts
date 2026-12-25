@@ -1,6 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import {
+  correspondentListSchema,
+  type Correspondent,
   CLIENT_HEADER,
   draftAttachmentListSchema,
   draftAttachmentSchema,
@@ -47,6 +49,11 @@ export class DraftApi {
   async list(): Promise<DraftList['drafts']> {
     const body = await firstValueFrom(this.http.get<unknown>('/api/drafts'));
     return draftListSchema.parse(body).drafts;
+  }
+
+  async correspondents(): Promise<Correspondent[]> {
+    const body = await firstValueFrom(this.http.get<unknown>('/api/correspondents'));
+    return correspondentListSchema.parse(body).correspondents;
   }
 
   async read(id: DraftId): Promise<Draft> {

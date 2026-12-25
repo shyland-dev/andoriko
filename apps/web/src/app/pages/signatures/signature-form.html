@@ -1,0 +1,21 @@
+<app-settings-section
+  [heading]="mailbox().name"
+  [description]="mailbox().addresses.join(', ')"
+  [error]="error()"
+>
+  <app-rich-text
+    class="editor"
+    [initial]="mailbox().signature"
+    [label]="messages().compose.signature + ': ' + mailbox().name"
+    (changed)="change($event)"
+    (submitted)="save()"
+  />
+  @if (saved()) {
+    <shy-alert intent="success">{{ messages().signatures.saved }}</shy-alert>
+  }
+  <div class="shy-cluster">
+    <button shyButton type="button" [loading]="request.sending()" (click)="save()">
+      {{ messages().signatures.save }}
+    </button>
+  </div>
+</app-settings-section>

@@ -122,6 +122,19 @@
   margin-block-start: var(--shy-space-3);
 }
 
+.signature {
+  display: flex;
+  align-items: flex-start;
+  column-gap: var(--shy-space-2);
+}
+
+.signature-text {
+  display: block;
+  flex-shrink: 1;
+  min-inline-size: 0;
+  color: var(--shy-color-text-muted);
+}
+
 .files {
   display: flex;
   flex-direction: column;

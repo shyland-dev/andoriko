@@ -1,4 +1,10 @@
 export {
+  correspondentListSchema,
+  correspondentSchema,
+  type Correspondent,
+  type CorrespondentList,
+} from './correspondent';
+export {
   activeSessionSchema,
   identityConfirmationSchema,
   passwordChangeSchema,
@@ -20,6 +26,9 @@ export {
   type Mailbox,
   type MailboxId,
   type MailboxList,
+  signatureRequestSchema,
+  signatureSchema,
+  type SignatureRequest,
 } from './mailbox';
 export {
   MAX_CHANGED_MESSAGES,

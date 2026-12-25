@@ -11,6 +11,7 @@ import {
   type MessageChangeRequest,
   type MessageChangeResult,
   type MessagePage,
+  type WrittenBody,
 } from '@andoriko/contracts';
 import { firstValueFrom, type Observable } from 'rxjs';
 
@@ -34,6 +35,10 @@ export class MailApi {
   async mailboxes(): Promise<Mailbox[]> {
     const body = await firstValueFrom(this.http.get<unknown>('/api/mailboxes'));
     return mailboxListSchema.parse(body).mailboxes;
+  }
+
+  async saveSignature(id: MailboxId, signature: WrittenBody): Promise<void> {
+    await firstValueFrom(this.http.put(`/api/mailboxes/${id}/signature`, { signature }));
   }
 
   async list(query: MailQuery, cursor?: string): Promise<MessagePage> {

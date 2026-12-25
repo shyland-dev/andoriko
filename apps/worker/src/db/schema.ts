@@ -141,6 +141,7 @@ export const mailboxMembers = sqliteTable(
       .$type<UserId>()
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    signature: text('signature', { mode: 'json' }).$type<WrittenBody>().notNull().default([]),
   },
   (table) => [
     primaryKey({ columns: [table.mailboxId, table.userId] }),
@@ -333,6 +334,7 @@ export const drafts = sqliteTable(
     body: text('body', { mode: 'json' }).$type<WrittenBody>().notNull().default([]),
     /** O que está sendo respondido ou encaminhado. */
     source: text('source', { mode: 'json' }).$type<DraftSource>(),
+    hasSignature: integer('has_signature', { mode: 'boolean' }).notNull().default(true),
     /** Aumenta a cada gravação. */
     revision: integer('revision').notNull().default(1),
     updatedAt: integer('updated_at').notNull(),

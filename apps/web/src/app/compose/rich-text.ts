@@ -122,10 +122,10 @@ export class RichText {
   /** Só o valor inicial: depois, quem manda é o editor. */
   readonly initial = input.required<WrittenBody>();
   readonly label = input.required<string>();
-  /** Guarda o arquivo de uma imagem do corpo. Sem valor, ela não coube. */
-  readonly addImage = input.required<(file: File) => DraftAttachmentId | undefined>();
+  /** Guarda o arquivo de uma imagem do corpo. Sem a função, o texto não aceita imagens. */
+  readonly addImage = input<(file: File) => DraftAttachmentId | undefined>();
   /** Sem valor, a imagem não é desta mensagem. */
-  readonly imageUrl = input.required<(id: DraftAttachmentId) => string | undefined>();
+  readonly imageUrl = input<(id: DraftAttachmentId) => string | undefined>(() => undefined);
   readonly changed = output<WrittenBody>();
   /** Arquivos colados ou soltos no texto que não vão no corpo. */
   readonly filesAdded = output<File[]>();
@@ -204,13 +204,15 @@ export class RichText {
 
   private async addFiles(files: File[]): Promise<void> {
     const others: File[] = [];
+    const addImage = this.addImage();
     for (const file of files) {
-      const image = BODY_IMAGE_TYPES.includes(file.type) ? await readImage(file) : undefined;
-      if (image === undefined) {
+      const canShow = addImage !== undefined && BODY_IMAGE_TYPES.includes(file.type);
+      const image = canShow ? await readImage(file) : undefined;
+      if (addImage === undefined || image === undefined) {
         others.push(file);
         continue;
       }
-      const attachmentId = this.addImage()(file);
+      const attachmentId = addImage(file);
       if (attachmentId === undefined || this.view === undefined) continue;
       this.localImages.set(attachmentId, image.url);
       const node = nodes.image.create({ attachmentId, alt: '', width: image.width });

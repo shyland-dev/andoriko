@@ -189,6 +189,9 @@ export const ptBr = {
       changed: 'Este rascunho foi alterado em outra aba. O que você escreveu aqui não foi salvo.',
       missing: 'Este rascunho foi enviado ou excluído em outra aba.',
     },
+    signature: 'Assinatura',
+    removeSignature: 'Tirar a assinatura desta mensagem',
+    addSignature: 'Incluir assinatura',
     quote: {
       wrote: (date: string, person: string) => `Em ${date}, ${person} escreveu:`,
       forwarded: 'Mensagem encaminhada',
@@ -523,6 +526,14 @@ export const ptBr = {
   unavailable: {
     title: 'Sem resposta do servidor',
     description: 'Não foi possível abrir sua sessão. Verifique sua conexão e tente novamente.',
+  },
+  signatures: {
+    title: 'Assinaturas',
+    description:
+      'Vai no fim do que você escreve, conforme a caixa do remetente. Em uma caixa compartilhada, cada pessoa tem a sua.',
+    save: 'Salvar',
+    saved: 'Assinatura salva.',
+    tooLong: 'A assinatura está longa demais. Encurte o texto.',
   },
   appearance: {
     title: 'Aparência e idioma',

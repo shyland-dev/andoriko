@@ -25,18 +25,27 @@
   >
     <shy-icon name="link-45deg" />
   </button>
-  <button
-    shyIconButton
-    type="button"
-    size="sm"
-    variant="ghost"
-    [label]="messages().editor.image"
-    (mousedown)="keepFocus($event)"
-    (click)="picker.click()"
-  >
-    <shy-icon name="image" />
-  </button>
-  <input #picker hidden type="file" multiple [accept]="imageTypes" (change)="pickImages($event)" />
+  @if (addImage()) {
+    <button
+      shyIconButton
+      type="button"
+      size="sm"
+      variant="ghost"
+      [label]="messages().editor.image"
+      (mousedown)="keepFocus($event)"
+      (click)="picker.click()"
+    >
+      <shy-icon name="image" />
+    </button>
+    <input
+      #picker
+      hidden
+      type="file"
+      multiple
+      [accept]="imageTypes"
+      (change)="pickImages($event)"
+    />
+  }
 </div>
 
 @if (image(); as image) {

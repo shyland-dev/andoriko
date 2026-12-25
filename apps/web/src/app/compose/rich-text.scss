@@ -6,7 +6,7 @@
   flex-grow: 1;
   // O texto rola com o painel: encolher poria o que vem depois por cima dele.
   flex-shrink: 0;
-  min-block-size: calc(var(--shy-responsive-unit) * 100);
+  min-block-size: calc(var(--shy-responsive-unit) * 60);
 }
 
 .rich-text-tools,

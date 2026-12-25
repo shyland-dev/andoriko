@@ -64,6 +64,8 @@
         [id]="'composer-to'"
         [value]="chips().to"
         [parse]="parse"
+        [suggestions]="suggestions()"
+        (queryChange)="query.set($event)"
         [removeLabel]="removeLabel"
         [addedText]="addedText"
         [removedText]="removedText"
@@ -105,6 +107,8 @@
         [id]="'composer-cc'"
         [value]="chips().cc"
         [parse]="parse"
+        [suggestions]="suggestions()"
+        (queryChange)="query.set($event)"
         [removeLabel]="removeLabel"
         [addedText]="addedText"
         [removedText]="removedText"
@@ -118,6 +122,8 @@
         [id]="'composer-bcc'"
         [value]="chips().bcc"
         [parse]="parse"
+        [suggestions]="suggestions()"
+        (queryChange)="query.set($event)"
         [removeLabel]="removeLabel"
         [addedText]="addedText"
         [removedText]="removedText"
@@ -147,6 +153,36 @@
     (changed)="composer.update({ body: $event })"
     (submitted)="composer.send()"
   />
+
+  @if (composer.signature().length > 0) {
+    @if (composer.content()?.hasSignature) {
+      <div class="signature" role="group" [attr.aria-label]="messages().compose.signature">
+        <app-signature-view class="signature-text" [body]="composer.signature()" />
+        <button
+          shyIconButton
+          type="button"
+          size="sm"
+          [label]="messages().compose.removeSignature"
+          (click)="setSignature(false)"
+        >
+          <shy-icon name="x-lg" />
+        </button>
+      </div>
+    } @else {
+      <div>
+        <button
+          shyButton
+          type="button"
+          size="sm"
+          variant="ghost"
+          intent="neutral"
+          (click)="setSignature(true)"
+        >
+          {{ messages().compose.addSignature }}
+        </button>
+      </div>
+    }
+  }
 
   <p class="shy-sr-only" role="status">{{ fileStatus() }}</p>
   @if (files().length > 0) {
