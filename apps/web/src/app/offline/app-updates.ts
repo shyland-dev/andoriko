@@ -39,6 +39,17 @@ export class AppUpdates {
   /** A versão nova já está guardada, e falta recarregar. */
   readonly isReady = this.readyState.asReadonly();
 
+  private readonly overlay = inject(OverlayService);
+
+  /** O aviso está na tela. No celular ele cobriria o botão de enviar. */
+  readonly isOffering = computed(
+    () =>
+      this.readyState() &&
+      !this.wasAnswered() &&
+      !this.composer.isOpen() &&
+      !this.overlay.modalOpen(),
+  );
+
   constructor() {
     if (!this.updates.isEnabled) return;
     this.updates.versionUpdates.pipe(takeUntilDestroyed()).subscribe(({ type }) => {
@@ -62,14 +73,8 @@ export class AppUpdates {
       this.document.removeEventListener('visibilitychange', check);
     });
 
-    const overlay = inject(OverlayService);
-    // No celular o aviso cobriria o botão de enviar.
-    const canOffer = computed(
-      () =>
-        this.readyState() && !this.wasAnswered() && !this.composer.isOpen() && !overlay.modalOpen(),
-    );
     effect((onCleanup) => {
-      if (canOffer()) onCleanup(untracked(() => this.offer()));
+      if (this.isOffering()) onCleanup(untracked(() => this.offer()));
     });
   }
 
@@ -103,7 +108,12 @@ export class AppUpdates {
   /** O aviso fica até a pessoa responder. Devolve como retirá-lo antes disso. */
   private offer(): () => void {
     const { action, ready } = this.messages().updates;
-    const notice = this.snackbar.show(ready, { action: { label: action }, duration: 0 });
+    const notice = this.snackbar.show(ready, {
+      action: { label: action },
+      // Os botões das páginas ficam no começo da linha.
+      align: 'end',
+      duration: 0,
+    });
     let isWithdrawn = false;
     void notice.closed.then((reason) => {
       if (isWithdrawn) return;

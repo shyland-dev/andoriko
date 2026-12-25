@@ -102,13 +102,15 @@ describe('AppUpdates', () => {
   });
 
   it('sai da frente de quem escreve, e volta depois', async () => {
-    const { announce, dismiss, isOpen, reloadAt, settle, show } = setUp();
+    const { announce, dismiss, isOpen, reloadAt, settle, show, updates } = setUp();
     await announce('VERSION_READY');
     isOpen.set(true);
     await settle();
     expect(dismiss).toHaveBeenCalledOnce();
+    expect(updates.isOffering()).toBe(false);
     isOpen.set(false);
     await settle();
+    expect(updates.isOffering()).toBe(true);
     expect(show).toHaveBeenCalledTimes(2);
     expect(reloadAt).not.toHaveBeenCalled();
   });
