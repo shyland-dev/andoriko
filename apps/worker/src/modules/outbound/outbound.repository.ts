@@ -8,13 +8,14 @@ import type {
   ThreadId,
   UserId,
 } from '@andoriko/contracts';
-import { and, asc, eq, inArray, lt, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, lt, lte, or, sql, isNull } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
 import {
   addresses,
   attachments,
   drafts,
+  mailboxes,
   mailboxMembers,
   messageRecipients,
   messageReferences,
@@ -41,7 +42,14 @@ export async function findSendingMailbox(
     .select({ mailboxId: addresses.mailboxId })
     .from(addresses)
     .innerJoin(mailboxMembers, eq(mailboxMembers.mailboxId, addresses.mailboxId))
-    .where(and(eq(addresses.address, address), eq(mailboxMembers.userId, userId)));
+    .innerJoin(mailboxes, eq(mailboxes.id, addresses.mailboxId))
+    .where(
+      and(
+        eq(addresses.address, address),
+        eq(mailboxMembers.userId, userId),
+        isNull(mailboxes.deletesAt),
+      ),
+    );
   return row?.mailboxId;
 }
 

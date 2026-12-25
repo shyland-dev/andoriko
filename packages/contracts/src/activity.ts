@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { roleSchema } from './auth';
+import { mailboxStatusSchema } from './managed-mailbox';
 import { personStatusSchema } from './person';
 import { sendProviderKindSchema } from './send-provider';
 import './zod-config';
@@ -29,6 +30,24 @@ export const activityEventSchema = z.discriminatedUnion('kind', [
     status: personStatusSchema,
   }),
   z.strictObject({ kind: z.literal('person_deleted'), name: z.string() }),
+  z.strictObject({ kind: z.literal('mailbox_created'), mailbox: z.string() }),
+  z.strictObject({ kind: z.literal('mailbox_renamed'), mailbox: z.string(), name: z.string() }),
+  z.strictObject({
+    kind: z.literal('mailbox_status_changed'),
+    mailbox: z.string(),
+    status: mailboxStatusSchema,
+  }),
+  z.strictObject({ kind: z.literal('mailbox_deleted'), mailbox: z.string() }),
+  z.strictObject({
+    kind: z.enum(['address_added', 'address_removed']),
+    address: z.string(),
+    mailbox: z.string(),
+  }),
+  z.strictObject({
+    kind: z.enum(['member_added', 'member_removed']),
+    name: z.string(),
+    mailbox: z.string(),
+  }),
 ]);
 export type ActivityEvent = z.infer<typeof activityEventSchema>;
 

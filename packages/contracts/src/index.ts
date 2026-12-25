@@ -252,3 +252,19 @@ export {
   type Person,
   type PersonStatus,
 } from './person';
+export {
+  domainOf,
+  MAILBOX_DELETION_DAYS,
+  mailboxAddressRequestSchema,
+  mailboxAddressSchema,
+  mailboxCreatedSchema,
+  mailboxNameRequestSchema,
+  mailboxStatusRequestSchema,
+  mailboxStatusSchema,
+  managedMailboxListSchema,
+  managedMailboxSchema,
+  type MailboxCreated,
+  type MailboxStatus,
+  type ManagedMailbox,
+  type ManagedMailboxList,
+} from './managed-mailbox';

@@ -46,6 +46,24 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/sending/sending').then((module) => module.Sending),
   },
   {
+    path: 'settings/mailboxes',
+    title: 'managedMailboxes' satisfies PageKey,
+    canActivate: [requireStatus('signed_in', 'admin')],
+    loadComponent: () =>
+      import('./pages/managed-mailboxes/managed-mailboxes').then(
+        (module) => module.ManagedMailboxes,
+      ),
+  },
+  {
+    path: 'settings/mailboxes/:id',
+    title: 'managedMailboxes' satisfies PageKey,
+    canActivate: [requireStatus('signed_in', 'admin')],
+    loadComponent: () =>
+      import('./pages/managed-mailboxes/managed-mailbox').then(
+        (module) => module.ManagedMailboxPage,
+      ),
+  },
+  {
     path: 'settings/people',
     title: 'people' satisfies PageKey,
     canActivate: [requireStatus('signed_in', 'admin')],

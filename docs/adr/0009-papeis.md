@@ -15,6 +15,7 @@ Com mais de uma pessoa na instalação, é preciso decidir quem administra, e sa
 - **Convite:** link com token de uso único, que vence em 7 dias. O banco guarda só o hash, e o token fica depois do `#`. Um link nunca cria um dono, e deixa de valer se quem convidou perder o papel ou for desativado.
 - **Quem cuida de quem:** o dono, de todos; o admin, só de membros, sem promover ninguém. Ninguém muda a própria conta por essa tela, e por isso sempre sobra um dono, mesmo com dois pedidos ao mesmo tempo.
 - **Desativar** encerra as sessões no mesmo comando. **Excluir** faz o mesmo e apaga a conta em 30 dias, pelo cron; até lá, dá para reativar. Caixas e mensagens ficam, e o que a pessoa agendou sai no horário.
+- **Caixas:** quem cria uma caixa não passa a lê-la. Dono e admin podem se incluir em qualquer uma, e isso fica registrado. Excluir fecha a caixa na hora e apaga tudo em 30 dias; até lá, dá para trazer de volta.
 - O papel é lido do banco a cada pedido, junto com a sessão. Uma mudança vale no pedido seguinte.
 - Cada ação de administração grava uma linha em `audit_log` no mesmo lote da mudança: não existe uma sem a outra.
 - O registro diz quem, o quê e quando, sem assunto nem corpo de mensagem. Guarda o nome da pessoa naquele momento, para continuar legível depois que ela sair. Nenhuma rota o altera ou apaga.

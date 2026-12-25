@@ -1,12 +1,31 @@
 import type { Mailbox, MailboxId, UserId, WrittenBody } from '@andoriko/contracts';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
 import { addresses, mailboxes, mailboxMembers, messages, outbox } from '../../db/schema';
 import { hasSendProblem } from '../messages/send-problem';
 
-/** Os endereços são gravados em minúsculas, e quem envia pode usar qualquer caixa. */
+/**
+ * Os endereços são gravados em minúsculas, e quem envia pode usar qualquer caixa. Uma caixa em
+ * exclusão não recebe: recusar avisa quem enviou.
+ */
 export async function findMailboxByAddress(
+  database: D1Database,
+  address: string,
+): Promise<MailboxId | undefined> {
+  const [row] = await drizzle(database)
+    .select({ mailboxId: addresses.mailboxId })
+    .from(addresses)
+    .innerJoin(mailboxes, eq(mailboxes.id, addresses.mailboxId))
+    .where(and(eq(addresses.address, address.toLowerCase()), isNull(mailboxes.deletesAt)));
+  return row?.mailboxId;
+}
+
+/**
+ * A caixa de um e-mail já aceito. Vale também para a que fechou enquanto ele estava na fila: quem
+ * enviou não será mais avisado, e a caixa ainda pode voltar.
+ */
+export async function findAcceptedMailbox(
   database: D1Database,
   address: string,
 ): Promise<MailboxId | undefined> {
@@ -50,7 +69,7 @@ export async function listMailboxes(database: D1Database, userId: UserId): Promi
     })
     .from(mailboxMembers)
     .innerJoin(mailboxes, eq(mailboxes.id, mailboxMembers.mailboxId))
-    .where(eq(mailboxMembers.userId, userId))
+    .where(and(eq(mailboxMembers.userId, userId), isNull(mailboxes.deletesAt)))
     .orderBy(asc(mailboxes.name), asc(mailboxes.id));
   return rows.map(({ inbox, spam, ...mailbox }) => ({
     ...mailbox,
@@ -69,7 +88,13 @@ export async function updateSignature(
   const rows = await drizzle(database)
     .update(mailboxMembers)
     .set({ signature })
-    .where(and(eq(mailboxMembers.mailboxId, mailboxId), eq(mailboxMembers.userId, userId)))
+    .where(
+      and(
+        eq(mailboxMembers.mailboxId, mailboxId),
+        eq(mailboxMembers.userId, userId),
+        sql`EXISTS (SELECT 1 FROM ${mailboxes} b WHERE b.id = ${mailboxId} AND b.deletes_at IS NULL)`,
+      ),
+    )
     .returning({ mailboxId: mailboxMembers.mailboxId });
   return rows.length > 0;
 }
@@ -84,6 +109,13 @@ export async function findSignature(
     .select({ signature: mailboxMembers.signature })
     .from(addresses)
     .innerJoin(mailboxMembers, eq(mailboxMembers.mailboxId, addresses.mailboxId))
-    .where(and(eq(addresses.address, address.toLowerCase()), eq(mailboxMembers.userId, userId)));
+    .innerJoin(mailboxes, eq(mailboxes.id, addresses.mailboxId))
+    .where(
+      and(
+        eq(addresses.address, address.toLowerCase()),
+        eq(mailboxMembers.userId, userId),
+        isNull(mailboxes.deletesAt),
+      ),
+    );
   return row?.signature ?? [];
 }

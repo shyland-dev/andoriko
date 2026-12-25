@@ -5,7 +5,7 @@ import { toLoggableError } from '../../db/loggable-error';
 import type { Env } from '../../env';
 import { newId } from '../../ids';
 import { notifyMailboxes } from '../live/live.service';
-import { findMailboxByAddress } from '../mailboxes/mailboxes.repository';
+import { findAcceptedMailbox, findMailboxByAddress } from '../mailboxes/mailboxes.repository';
 import { storeFiles } from '../messages/message-files';
 import { findRelatedThreads, insertMessage, isDuplicate } from '../messages/messages.repository';
 import { readMessage } from '../messages/read-message';
@@ -78,7 +78,7 @@ async function processDelivery(env: Env, deliveryId: string): Promise<void> {
   const delivery = await readDelivery(env, deliveryId);
   await insertDelivery(env.DB, delivery);
 
-  const mailboxId = await findMailboxByAddress(env.DB, delivery.recipient);
+  const mailboxId = await findAcceptedMailbox(env.DB, delivery.recipient);
   if (mailboxId === undefined) throw new Error('O endereço não existe mais');
   const original = await env.RAW.get(rawKeyOf(deliveryId));
   if (original === null) throw new Error('O original não está no R2');

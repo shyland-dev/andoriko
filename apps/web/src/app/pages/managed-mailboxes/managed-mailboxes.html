@@ -1,0 +1,68 @@
+<div class="shy-container shy-stack page">
+  <header class="shy-stack">
+    <h1 class="shy-h2">{{ messages().managedMailboxes.title }}</h1>
+    <p class="description">{{ messages().managedMailboxes.description }}</p>
+  </header>
+  @if (data.error()) {
+    <shy-alert intent="danger">
+      {{ messages().requestErrors.unknown }}
+      <button
+        shyButton
+        slot="action"
+        type="button"
+        size="sm"
+        variant="outline"
+        intent="neutral"
+        (click)="data.reload()"
+      >
+        {{ messages().common.retry }}
+      </button>
+    </shy-alert>
+  } @else if (mailboxes(); as items) {
+    @if (items.length === 0) {
+      <shy-empty-state icon="mailbox" [heading]="messages().managedMailboxes.emptyHeading">
+        {{ messages().managedMailboxes.emptyDescription }}
+      </shy-empty-state>
+    } @else {
+      <shy-list [attr.aria-label]="messages().managedMailboxes.title">
+        @for (mailbox of items; track mailbox.id) {
+          <shy-list-item interactive (activated)="open(mailbox.id)">
+            <shy-icon slot="start" name="mailbox" />
+            <span class="name">
+              {{ mailbox.name }}
+              @if (!mailbox.leavesOn && mailbox.members.length === 0) {
+                <shy-badge size="sm" intent="warning">{{
+                  messages().managedMailboxes.nobody
+                }}</shy-badge>
+              }
+            </span>
+            <span slot="secondary" class="detail">
+              {{ mailbox.addresses.join(', ') || messages().managedMailboxes.noAddress }}
+              @if (mailbox.leavesOn; as date) {
+                <span class="leaving">{{ messages().people.leavesOn(date) }}</span>
+              }
+            </span>
+          </shy-list-item>
+        }
+      </shy-list>
+    }
+  } @else {
+    <shy-skeleton [lines]="3" />
+  }
+  <app-settings-section
+    [heading]="messages().managedMailboxes.create"
+    [description]="messages().managedMailboxes.createDescription"
+    [error]="request.error()"
+  >
+    <form class="shy-stack" [formGroup]="form" (ngSubmit)="create()">
+      <shy-form-field [label]="messages().setup.name" [error]="messages().people.nameInvalid">
+        <input shyInput required autocomplete="off" [formControl]="form.controls.name" />
+      </shy-form-field>
+      <div class="shy-cluster">
+        <button shyButton type="submit" [loading]="request.sending()">
+          {{ messages().managedMailboxes.createAction }}
+        </button>
+      </div>
+    </form>
+  </app-settings-section>
+</div>

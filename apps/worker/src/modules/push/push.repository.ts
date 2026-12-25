@@ -1,8 +1,8 @@
 import type { MailboxId, PushDeviceRequest, PushState, UserId } from '@andoriko/contracts';
-import { and, eq, gt, or } from 'drizzle-orm';
+import { and, eq, gt, isNull, or } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
-import { mailboxMembers, pushDevices, sessions } from '../../db/schema';
+import { mailboxes, mailboxMembers, pushDevices, sessions } from '../../db/schema';
 
 export interface PushDevice extends PushDeviceRequest {
   sessionId: string;
@@ -67,5 +67,12 @@ export async function listDevices(
     .from(pushDevices)
     .innerJoin(sessions, eq(sessions.id, pushDevices.sessionId))
     .innerJoin(mailboxMembers, eq(mailboxMembers.userId, sessions.userId))
-    .where(and(eq(mailboxMembers.mailboxId, mailboxId), gt(sessions.expiresAt, now)));
+    .innerJoin(mailboxes, eq(mailboxes.id, mailboxMembers.mailboxId))
+    .where(
+      and(
+        eq(mailboxMembers.mailboxId, mailboxId),
+        gt(sessions.expiresAt, now),
+        isNull(mailboxes.deletesAt),
+      ),
+    );
 }
