@@ -12,7 +12,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, NavigationSkipped, Router } from '@angular/router';
 import {
   mailboxIdSchema,
   MAX_SEARCH_LENGTH,
@@ -41,6 +42,7 @@ import {
   VirtualListComponent,
   type ShyVirtualListEvent,
 } from '@shyland-dev/ui';
+import { filter } from 'rxjs';
 
 import { Commands, type Command } from '../../commands/commands';
 import { Compact } from '../../compact';
@@ -188,6 +190,16 @@ export class Mail {
       if (changes() > 0) untracked(() => void this.list.sync());
     });
     inject(Commands).register(() => this.commands());
+    // Escolher no menu a pasta já aberta sai da busca, que não está no endereço. Com uma conversa
+    // aberta, a navegação repetida é um clique nela mesma.
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationSkipped),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        if (this.threadId() === undefined) this.resetSearch();
+      });
   }
 
   /** Mostra a caixa ou a pasta só quando a lista mistura mais de uma. */
@@ -292,11 +304,14 @@ export class Mail {
   }
 
   protected clearSearch(): void {
-    const field = this.field().nativeElement;
-    field.value = '';
+    this.resetSearch();
+    this.field().nativeElement.focus();
+  }
+
+  private resetSearch(): void {
+    this.field().nativeElement.value = '';
     this.searchText.set('');
     this.searchesEverywhere.set(false);
-    field.focus();
   }
 
   protected toggleLoaded(isSelected: boolean): void {
