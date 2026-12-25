@@ -79,6 +79,7 @@ O modo compacto usa os mixins da lib ou `@media (max-aspect-ratio: 3/5)`.
 - Se outra aba salvou depois, nada é gravado até a pessoa escolher entre guardar o dela como novo e ver a outra versão.
 - Enviar fecha o painel e oferece desfazer por 8 segundos, menos que o prazo do servidor. Desfazer reabre a mensagem.
 - Excluir some na hora e só apaga do servidor quando o prazo de desfazer acaba.
+- Se um destinatário já devolveu ou marcou como spam, a tela diz qual e por quê, e pergunta antes de enviar. Voltar deixa a mensagem aberta como estava.
 - Endereço inválido continua no campo, marcado, e impede o envio.
 - O editor só produz o que a API aceita. O que é colado perde o resto da formatação.
 - Tab sai do texto, em vez de recuar (WCAG 2.1.2). Escape fecha guardando, e Ctrl+Enter envia.

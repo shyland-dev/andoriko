@@ -1,4 +1,5 @@
 import {
+  apiErrorSchema,
   draftAttachmentListSchema,
   draftAttachmentSchema,
   draftListSchema,
@@ -345,6 +346,28 @@ describe('enviar', () => {
     expect(result.status).toBe(202);
     return draftSendResultSchema.parse(await result.json()).messageId;
   }
+
+  it('avisa antes de enviar a quem devolveu ou reclamou, e envia se a pessoa insistir', async () => {
+    await env.DB.prepare(
+      `INSERT INTO suppressed_addresses VALUES ('oculta@example.org', 'complained', 0),
+         ('outra@example.org', 'bounced', 0)`,
+    ).run();
+    const recipients = RECIPIENTS.map((person) => ({
+      ...person,
+      address: person.address.replace('oculta', 'Oculta'),
+    }));
+    await save(1, { recipients });
+    const response = await send(2);
+    expect(response.status).toBe(409);
+    expect(apiErrorSchema.parse(await response.json()).error).toMatchObject({
+      code: 'recipients_suppressed',
+      suppressed: [{ address: 'oculta@example.org', reason: 'complained' }],
+    });
+    expect(await list()).toHaveLength(1);
+
+    const body = { revision: 2, ignoreSuppressed: true };
+    await sent(call('POST', `/api/drafts/${id}/send`, { cookie, body }));
+  });
 
   it('agendada, guarda o rascunho, e cancelar o devolve', async () => {
     const sendAt = Date.now() + 60 * 60 * 1_000;

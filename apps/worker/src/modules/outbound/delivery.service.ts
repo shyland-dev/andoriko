@@ -1,4 +1,4 @@
-import type { DeliveryStatus } from '@andoriko/contracts';
+import type { DeliveryStatus, SuppressionReason } from '@andoriko/contracts';
 import { clip, parseMessageIds } from '@andoriko/core';
 import * as z from 'zod';
 
@@ -22,11 +22,29 @@ const eventSchema = z.object({
   payload: z.object({
     messageId: z.string(),
     recipient: z.string(),
-    delivery: z.object({ smtpResponse: z.string().optional() }).optional(),
-    bounce: z.object({ reason: z.string().optional() }).optional(),
+    delivery: z
+      .object({
+        smtpResponse: z.string().optional(),
+        smtpEnhancedStatusCode: z.string().optional(),
+      })
+      .optional(),
+    bounce: z.object({ type: z.string().optional(), reason: z.string().optional() }).optional(),
     rejection: z.object({ detail: z.string().optional() }).optional(),
   }),
 });
+
+/**
+ * Só o que diz respeito ao endereço. Caixa cheia ou servidor fora do ar passam, e um código `5.7`
+ * é uma recusa por política ou autenticação de quem envia.
+ */
+function toSuppression({
+  type,
+  payload: { bounce, delivery },
+}: z.infer<typeof eventSchema>): SuppressionReason | undefined {
+  if (type === 'cf.email.sending.message.complained') return 'complained';
+  const isPolicy = delivery?.smtpEnhancedStatusCode?.startsWith('5.7.') ?? false;
+  return bounce?.type === 'hard' && !isPolicy ? 'bounced' : undefined;
+}
 
 const MAX_DETAIL = 500;
 /** O aviso pode chegar antes de a resposta do envio ser gravada. */
@@ -35,7 +53,8 @@ const MATCH_DELAY = 30;
 
 /** Devolve em quantos segundos tentar de novo, ou `undefined` se terminou. */
 async function processEvent(env: Env, job: Message): Promise<number | undefined> {
-  const { type, payload } = eventSchema.parse(job.body);
+  const event = eventSchema.parse(job.body);
+  const { type, payload } = event;
   const [providerId] = parseMessageIds(payload.messageId);
   if (providerId === undefined) return undefined;
   const detail =
@@ -44,6 +63,7 @@ async function processEvent(env: Env, job: Message): Promise<number | undefined>
     address: payload.recipient,
     status: STATUSES[type],
     detail: clip(detail, MAX_DETAIL),
+    suppression: toSuppression(event),
   });
   if (mailboxId !== undefined) {
     await notifyMailboxes(env, [mailboxId]);

@@ -385,3 +385,9 @@ export {
   type SpamLevelRequest,
   type SpamReason,
 } from './spam';
+export {
+  suppressedAddressSchema,
+  suppressionReasonSchema,
+  type SuppressedAddress,
+  type SuppressionReason,
+} from './suppressed-address';

@@ -238,6 +238,20 @@ export const en: Messages = {
       heading: (date) => `Files by link, available until ${date}:`,
       lost: 'The attachments and images left with the other draft. Add them again.',
     },
+    suppressed: {
+      title: 'Send anyway?',
+      bounced: (people: string[]) =>
+        people.length === 1
+          ? `A message to ${people.join()} was returned before: the address may no longer exist.`
+          : `Messages to ${people.join(', ')} were returned before: the addresses may no longer exist.`,
+      complained: (people: string[]) =>
+        people.length === 1
+          ? `${people.join()} has marked a message of yours as spam.`
+          : `${people.join(', ')} have marked messages of yours as spam.`,
+      risk: 'Insisting may send future emails from your domain to spam.',
+      confirm: 'Send',
+      cancel: 'Back',
+    },
     keepMine: 'Save mine as new',
     useOther: 'See the other version',
     errors: {
