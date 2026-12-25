@@ -22,8 +22,8 @@
 | R14 | Baixar e ver o original                                                   | F2   |
 | R15 | Texto citado recolhido                                                    | F2   |
 | R16 | Leitura em duas ou três colunas                                           | F2   |
-| R17 | Descadastro em um clique                                                  | F5   |
-| R18 | Adiar mensagem                                                            | F5   |
+| R17 | Descadastro em um clique                                                  | F5.5 |
+| R18 | Adiar mensagem                                                            | F5.5 |
 | R19 | Logo do remetente (BIMI), buscado pelo servidor                           | F9   |
 
 ## 2. Organizar e buscar
@@ -33,7 +33,7 @@
 | O01 | Busca por palavra, prefixo, frase exata e exclusão                 | F2   |
 | O02 | Operadores: remetente, destinatário, assunto, anexo, estado e data | F2   |
 | O03 | Resultados sem falhar com muitos itens (acima de 100)              | F2   |
-| O04 | Pastas e etiquetas: criar, renomear e excluir                      | F5   |
+| O04 | Pastas e etiquetas: criar, renomear e excluir                      | F5.5 |
 | O05 | Filtros com condições e ações, com prévia do que seria afetado     | F5   |
 | O06 | Bloquear remetente ou domínio                                      | F5   |
 | O07 | Atalhos de teclado e paleta de comandos                            | F2   |
@@ -41,50 +41,54 @@
 
 ## 3. Escrever e enviar
 
-| ID  | Recurso                                                           | Fase                                          |
-| --- | ----------------------------------------------------------------- | --------------------------------------------- |
-| E01 | Editor rico, com versão em texto simples                          | F3                                            |
-| E02 | Responder, responder a todos e encaminhar com anexos              | F3                                            |
-| E03 | Rascunho salvo automaticamente                                    | F3                                            |
-| E04 | Assinatura por caixa, que não some ao digitar                     | F3                                            |
-| E05 | Sugestão de destinatários                                         | F3                                            |
-| E06 | Desfazer envio                                                    | F3                                            |
-| E07 | Agendar envio                                                     | F3                                            |
-| E08 | Anexos e imagens no corpo; arquivo grande vira link com validade  | F3                                            |
-| E09 | Escolher o endereço de envio entre caixa e aliases                | F3                                            |
-| E10 | Falha de envio sempre visível, com nova tentativa                 | F3                                            |
-| E11 | Provedores: Cloudflare, Resend, Amazon SES, Brevo, Mailjet e SMTP | Cloudflare, Resend e SMTP na F3; demais na F5 |
-| E12 | Troca automática de provedor no limite                            | F5                                            |
-| E13 | Modelos de mensagem                                               | F5                                            |
-| E14 | Resposta automática, no máximo uma por dia por remetente          | F5                                            |
-| E15 | Lembrete se ninguém responder                                     | F7                                            |
-| E16 | Grupos de destinatários                                           | F7                                            |
-| E17 | Enviar por endereço externo verificado                            | Avaliar                                       |
-| E18 | Criptografia OpenPGP                                              | Avaliar                                       |
-| E19 | Confirmação de leitura                                            | Não: conflita com a privacidade               |
+| ID  | Recurso                                                           | Fase                                            |
+| --- | ----------------------------------------------------------------- | ----------------------------------------------- |
+| E01 | Editor rico, com versão em texto simples                          | F3                                              |
+| E02 | Responder, responder a todos e encaminhar com anexos              | F3                                              |
+| E03 | Rascunho salvo automaticamente                                    | F3                                              |
+| E04 | Assinatura por caixa, que não some ao digitar                     | F3                                              |
+| E05 | Sugestão de destinatários                                         | F3                                              |
+| E06 | Desfazer envio                                                    | F3                                              |
+| E07 | Agendar envio                                                     | F3                                              |
+| E08 | Anexos e imagens no corpo; arquivo grande vira link com validade  | F3                                              |
+| E09 | Escolher o endereço de envio entre caixa e aliases                | F3                                              |
+| E10 | Falha de envio sempre visível, com nova tentativa                 | F3                                              |
+| E11 | Provedores: Cloudflare, Resend, Amazon SES, Brevo, Mailjet e SMTP | Cloudflare, Resend e SMTP na F3; demais na F5.5 |
+| E12 | Troca automática de provedor no limite                            | F5.5                                            |
+| E13 | Modelos de mensagem                                               | F5.5                                            |
+| E14 | Resposta automática, no máximo uma por dia por remetente          | F5.5                                            |
+| E15 | Lembrete se ninguém responder                                     | F7                                              |
+| E16 | Grupos de destinatários                                           | F7                                              |
+| E17 | Enviar por endereço externo verificado                            | Avaliar                                         |
+| E18 | Criptografia OpenPGP                                              | Avaliar                                         |
+| E19 | Confirmação de leitura                                            | Não: conflita com a privacidade                 |
 
 ## 4. Domínios, caixas e usuários
 
-| ID  | Recurso                                                              | Fase    |
-| --- | -------------------------------------------------------------------- | ------- |
-| A01 | Conectar domínio com DNS e rotas configurados                        | F4      |
-| A02 | Mostrar o que será alterado no DNS antes de aplicar                  | F4      |
-| A03 | Diagnóstico do domínio e reparo por item                             | F4      |
-| A04 | Avisar sobre regras que desviam mensagens                            | F4      |
-| A05 | Caixas sem limite                                                    | F4      |
-| A06 | Aliases, `nome+etiqueta@` e catch-all                                | F4      |
-| A07 | Endereço mascarado que pode ser desligado                            | F5      |
-| A08 | Encaminhar cópia para endereço verificado                            | F5      |
-| A09 | Usuários sem limite, com papéis: dono, admin e membro                | F4      |
-| A10 | Admin não lê caixas alheias sem se adicionar, e isso fica registrado | F4      |
-| A11 | Desativar e excluir com prazo de recuperação                         | F4      |
-| A12 | Painel com tráfego, entregas e uso dos limites do Cloudflare         | F4      |
-| A13 | Registro de atividades e de entregas                                 | F4      |
-| A14 | Nome, logo e favicon próprios                                        | F5      |
-| A15 | Caixas compartilhadas com permissão de ler, enviar e gerenciar       | F8      |
-| A16 | Atribuir conversa e notas internas                                   | F8      |
-| A17 | Criar e desativar contas em lote                                     | F8      |
-| A18 | Domínios em outras contas Cloudflare                                 | Avaliar |
+| ID  | Recurso                                                                   | Fase    |
+| --- | ------------------------------------------------------------------------- | ------- |
+| A01 | Conectar domínio com DNS e rotas configurados                             | F4      |
+| A02 | Mostrar o que será alterado no DNS antes de aplicar                       | F4      |
+| A03 | Diagnóstico do domínio e reparo por item                                  | F4      |
+| A04 | Avisar sobre regras que desviam mensagens                                 | F4      |
+| A05 | Caixas sem limite                                                         | F4      |
+| A06 | Aliases, `nome+etiqueta@` e catch-all                                     | F4      |
+| A07 | Endereço mascarado que pode ser desligado                                 | F5.5    |
+| A08 | Encaminhar cópia para endereço verificado                                 | F5.5    |
+| A09 | Usuários sem limite, com papéis: dono, admin e membro                     | F4      |
+| A10 | Admin não lê caixas alheias sem se adicionar, e isso fica registrado      | F4      |
+| A11 | Desativar e excluir com prazo de recuperação                              | F4      |
+| A12 | Painel com tráfego, entregas e uso dos limites do Cloudflare              | F4      |
+| A13 | Registro de atividades e de entregas                                      | F4      |
+| A14 | Nome, logo e favicon próprios                                             | F5.5    |
+| A15 | Caixas compartilhadas com permissão de ler, enviar e gerenciar            | F8      |
+| A16 | Atribuir conversa e notas internas                                        | F8      |
+| A17 | Criar e desativar contas em lote                                          | F8      |
+| A18 | Domínios em outras contas Cloudflare                                      | Avaliar |
+| A19 | Foto da pessoa e da caixa, com recorte                                    | F5.5    |
+| A20 | Avatares prontos, com cores e desenhos                                    | F5.5    |
+| A21 | Foto de quem escreve: logo da empresa (BIMI) e, para quem ligar, Gravatar | F5.5    |
+| A22 | Guia para a foto aparecer em outros serviços                              | F5.5    |
 
 ## 5. Conta e segurança
 

@@ -130,6 +130,7 @@ export class App {
         icon: 'clock-history',
         minimum: 'admin',
       },
+      { path: 'backup', label: messages.backup.title, icon: 'database-check', minimum: 'admin' },
       { path: 'installation', label: health.title, icon: 'activity' },
     ];
     const allowed = pages.filter(({ minimum = 'member' }) => this.can(minimum));

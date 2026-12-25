@@ -26,9 +26,11 @@ A ordem é a da tabela: o backup vem antes de tudo o que apaga ou move mensagens
 - **Spam nunca some.** A pontuação só escolhe a pasta. A pessoa vê o motivo e corrige com um botão.
 - **O que a pessoa ensina vale para a caixa dela** e não sai da instalação.
 
-## A decidir com o dono
+- **Uma cópia por dia, guardada por 7 dias.** A última boa nunca é apagada. Um original ou anexo é copiado uma vez só ([ADR 0011](../adr/0011-backup.md)).
 
-O levantamento põe outros recursos na F5: R17, R18, O04, E11 (Amazon SES, Brevo e Mailjet), E12, E13, E14, A07, A08 e A14. Juntos, dobrariam a fase, e nenhum é preciso para o gate. A proposta é deixá-los para uma F5.5, depois da v0.1.
+## O que foi para a F5.5
+
+O dono decidiu em 2026-12-25: R17, R18, O04, E11 (Amazon SES, Brevo e Mailjet), E12, E13, E14, A07, A08 e A14 ficam para a [F5.5](F5.5-conforto.md), depois da v0.1, junto com as fotos de perfil.
 
 ## Gate
 

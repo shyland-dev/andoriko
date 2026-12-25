@@ -17,6 +17,7 @@ const PROVIDER = '/api/sending-domains/example.com';
 /** Toda rota de administração, com o menor papel que a alcança. Rota nova entra aqui. */
 const ADMIN_ROUTES = [
   { method: 'GET', path: '/api/activities', minimum: 'admin' },
+  { method: 'GET', path: '/api/backups', minimum: 'admin' },
   { method: 'GET', path: '/api/managed-mailboxes', minimum: 'admin' },
   { method: 'POST', path: '/api/managed-mailboxes', minimum: 'admin', body: { name: 'Nova' } },
   { method: 'GET', path: '/api/overview', minimum: 'admin' },
@@ -70,6 +71,7 @@ it.each([
   ['DELETE', `/api/managed-mailboxes/${newId()}/addresses/a@example.com`, undefined],
   ['PUT', `/api/managed-mailboxes/${newId()}/members/${newId()}`, undefined],
   ['DELETE', `/api/managed-mailboxes/${newId()}/members/${newId()}`, undefined],
+  ['POST', '/api/backups', undefined],
 ])('%s %s recusa um membro', async (method, path, body) => {
   expect((await call(method, path, { body })).status).toBe(401);
   expect((await call(method, path, { cookie: other, body })).status).toBe(403);

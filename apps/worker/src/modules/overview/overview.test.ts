@@ -65,6 +65,25 @@ beforeEach(async () => {
 });
 
 describe('visão geral', () => {
+  it('avisa do backup que falhou ou que não termina há dias', async () => {
+    const add = (id: string, status: string, startedAt: number) =>
+      run(
+        `INSERT INTO backups (id, trigger, status, phase, started_at, changed_at)
+         VALUES (?, 'automatic', ?, 'files', ?, 1)`,
+        id,
+        status,
+        startedAt,
+      );
+    const now = Date.now();
+    expect((await read()).backupProblem).toBeNull();
+    await add('1', 'complete', now - 3 * DAY);
+    expect((await read()).backupProblem).toBe('late');
+    await add('2', 'complete', now - DAY);
+    expect((await read()).backupProblem).toBeNull();
+    await add('3', 'failed', now);
+    expect((await read()).backupProblem).toBe('failed');
+  });
+
   it('conta por dia, com os vazios, e só o que chegou ou saiu', async () => {
     const now = Date.now();
     await addDelivery('processed', now);

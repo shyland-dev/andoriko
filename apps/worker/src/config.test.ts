@@ -25,6 +25,8 @@ describe('loadConfig', () => {
       loadConfig({
         DB: env.DB,
         RAW: env.RAW,
+        BACKUP: env.BACKUP,
+        BACKUPS: env.BACKUPS,
         INBOUND: env.INBOUND,
         OUTBOUND: env.OUTBOUND,
         EMAIL: env.EMAIL,

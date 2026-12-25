@@ -1,6 +1,8 @@
 import { createApp } from './app';
 import { toLoggableError } from './db/loggable-error';
 import type { Env } from './env';
+import { handleBackupBatch } from './modules/backup/backup.service';
+import { maintainBackups } from './modules/backup/maintain-backups';
 import { handleInboundBatch, receiveEmail } from './modules/inbound/inbound.service';
 import { recoverDeliveries } from './modules/inbound/recover-deliveries';
 import { removeExpiredMailboxes } from './modules/mailboxes/remove-expired-mailboxes';
@@ -18,6 +20,7 @@ const app = createApp();
 const HANDLERS = {
   '-outbound': handleOutboundBatch,
   '-outbound-events': handleDeliveryBatch,
+  '-backup': handleBackupBatch,
 };
 
 function handleBatch(batch: MessageBatch, env: Env): Promise<void> {
@@ -34,6 +37,7 @@ async function recover(env: Env, now: number): Promise<void> {
     removeUnusedFiles(env, now),
     removeExpiredPeople(env, now),
     removeExpiredMailboxes(env, now),
+    maintainBackups(env, now),
   ]);
   const failure = results.find((result) => result.status === 'rejected');
   if (failure !== undefined) throw toLoggableError(failure.reason);

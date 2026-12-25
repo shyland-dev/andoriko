@@ -840,6 +840,11 @@ export const en: Messages = {
       total === 1
         ? '1 message did not go out. Whoever sent it sees the warning and can try again.'
         : `${total.toLocaleString('en')} messages did not go out. Whoever sent them sees the warning and can try again.`,
+    backupProblem: {
+      failed: 'The last backup failed.',
+      late: 'No backup has finished for more than two days.',
+    },
+    openBackup: 'See backups',
     failed: {
       title: (total: number) =>
         total === 1
@@ -865,6 +870,38 @@ export const en: Messages = {
       month: (sent: string, included: string) =>
         `Sent by Andoriko this month: ${sent}. The paid plan includes ${included} emails per month, across every system of the account.`,
     },
+  },
+  backup: {
+    title: 'Backup',
+    description: (days: number) =>
+      `One copy a day, with messages, attachments, mailboxes and people, kept for ${days.toString()} days. The last good one is never deleted.`,
+    scope:
+      'Copies are stored in another bucket (R2) of the same Cloudflare account. They protect against mistakes and defects, but not against losing the account.',
+    secrets:
+      'Sending credentials, the Cloudflare token and two-step verification are not included and must be set up again after restoring.',
+    start: 'Back up now',
+    listHeading: 'Copies',
+    emptyHeading: 'No copies yet',
+    emptyDescription: 'The first one starts by itself within 15 minutes.',
+    phases: {
+      messages: 'Copying the messages',
+      tables: 'Copying mailboxes, people and settings',
+      files: 'Copying originals and attachments',
+      check_parts: 'Checking the data',
+      check_files: 'Checking the files',
+    },
+    complete: 'Done and checked',
+    failures: {
+      interrupted: 'It stopped halfway and was discarded.',
+      damaged: (total: number) =>
+        total === 1
+          ? '1 item is different or missing in the bucket. The next backup copies it again.'
+          : `${total.toLocaleString('en')} items are different or missing in the bucket. The next backup copies them again.`,
+      error: 'Cloudflare did not answer as expected. Andoriko tries again in 6 hours.',
+    },
+    triggers: { automatic: 'Automatic', manual: 'Requested' },
+    counts: (messages: number, files: number, size: string) =>
+      `${messages.toLocaleString('en')} ${messages === 1 ? 'message' : 'messages'}, ${files.toLocaleString('en')} ${files === 1 ? 'file' : 'files'}, ${size}`,
   },
   managedMailboxes: {
     title: 'Manage mailboxes',
@@ -996,6 +1033,12 @@ export const en: Messages = {
       deleting: (name: string) => `Marked ${name} for deletion`,
     },
     personDeleted: (name: string) => `The account of ${name} was erased at the end of the period`,
+    backupRequested: 'Requested a backup',
+    backupFailed: {
+      interrupted: 'The backup stopped halfway',
+      damaged: 'The backup did not pass the check',
+      error: 'The backup failed',
+    },
     deliveryRetried: (recipient: string) => `Tried the message to ${recipient} again`,
     receivingRequested: (host: string) => `Asked Cloudflare to turn on receiving for ${host}`,
     addressRouteRequested: (address: string, from: string) =>

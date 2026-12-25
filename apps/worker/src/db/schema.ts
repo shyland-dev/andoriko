@@ -1,6 +1,11 @@
 import type {
   ActivityEvent,
   ActivityId,
+  BackupFailure,
+  BackupId,
+  BackupPhase,
+  BackupStatus,
+  BackupTrigger,
   DraftAttachmentId,
   DraftContent,
   DraftId,
@@ -21,7 +26,14 @@ import type {
 } from '@andoriko/contracts';
 import type { CheckResult } from '@andoriko/core';
 import { sql } from 'drizzle-orm';
-import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
 
 /** Configuração da instalação. O valor é JSON, validado por quem lê. */
 export const settings = sqliteTable('settings', {
@@ -473,4 +485,64 @@ export const draftAttachments = sqliteTable(
     isInline: integer('is_inline', { mode: 'boolean' }).notNull().default(false),
   },
   (table) => [primaryKey({ columns: [table.draftId, table.id] })],
+);
+
+/** Cada cópia de segurança e o ponto em que ela está. */
+export const backups = sqliteTable(
+  'backups',
+  {
+    id: text('id').$type<BackupId>().primaryKey(),
+    trigger: text('trigger').$type<BackupTrigger>().notNull(),
+    status: text('status').$type<BackupStatus>().notNull(),
+    phase: text('phase').$type<BackupPhase>().notNull(),
+    /** Onde a fase parou. O formato é de cada fase, e vazio é o começo. */
+    position: text('position').notNull().default(''),
+    /** Passos já dados. Um aviso repetido da fila traz um número antigo e não faz nada. */
+    step: integer('step').notNull().default(0),
+    startedAt: integer('started_at').notNull(),
+    changedAt: integer('changed_at').notNull(),
+    finishedAt: integer('finished_at'),
+    failure: text('failure').$type<BackupFailure>(),
+    damaged: integer('damaged').notNull().default(0),
+    messages: integer('messages').notNull().default(0),
+    files: integer('files').notNull().default(0),
+    bytes: integer('bytes').notNull().default(0),
+  },
+  (table) => [
+    index('backups_started_at_idx').on(table.startedAt),
+    // Uma por vez.
+    uniqueIndex('backups_running_idx')
+      .on(table.status)
+      .where(sql`status = 'running'`),
+  ],
+);
+
+/** Arquivos que uma cópia gravou: os dados do banco e a lista dos originais e anexos. */
+export const backupParts = sqliteTable(
+  'backup_parts',
+  {
+    backupId: text('backup_id')
+      .$type<BackupId>()
+      .notNull()
+      .references(() => backups.id, { onDelete: 'cascade' }),
+    /** Começa pelo número do passo: a ordem do nome é a da cópia. */
+    name: text('name').notNull(),
+    rows: integer('rows').notNull(),
+    size: integer('size').notNull(),
+    sha256: text('sha256').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.backupId, table.name] })],
+);
+
+/** Originais e anexos que já estão no bucket de backup. Um arquivo só é copiado uma vez. */
+export const backupFiles = sqliteTable(
+  'backup_files',
+  {
+    key: text('key').primaryKey(),
+    etag: text('etag').notNull(),
+    size: integer('size').notNull(),
+    /** Última cópia que encontrou o arquivo na instalação. */
+    backupId: text('backup_id').$type<BackupId>().notNull(),
+  },
+  (table) => [index('backup_files_backup_id_idx').on(table.backupId, table.key)],
 );

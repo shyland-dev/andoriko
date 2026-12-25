@@ -15,6 +15,7 @@ const OVERVIEW: Overview = {
   failedDeliveries: [],
   failedTotal: 0,
   databaseBytes: 2_500_000_000,
+  backupProblem: null,
   sentThisMonth: 12,
 };
 
@@ -50,6 +51,14 @@ describe('OverviewPage', () => {
     const { element } = await open();
     expect(element.querySelector('app-overview shy-list')).toBeNull();
     expect(element.querySelector('app-overview shy-alert')).toBeNull();
+  });
+
+  it('avisa quando o backup falhou e leva até ele', async () => {
+    const { element } = await open({ backupProblem: 'failed' });
+    expect(element.querySelector('app-overview shy-alert')?.textContent).toContain('backup falhou');
+    expect(element.querySelector('app-overview shy-alert a')?.getAttribute('href')).toBe(
+      '/settings/backup',
+    );
   });
 
   it('tenta de novo e recarrega, mas não quando falta a caixa', async () => {

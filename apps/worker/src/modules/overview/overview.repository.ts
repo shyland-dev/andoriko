@@ -10,10 +10,21 @@ import {
   outbox,
 } from '../../db/schema';
 import { activityRecordIfChanged } from '../audit/audit.repository';
+import { readLatest } from '../backup/backup.repository';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const MAX_FAILED = 50;
+/** A cópia é diária: dois dias sem nenhuma já é sinal de defeito. */
+const BACKUP_LATE = 2 * DAY;
+
+function findBackupProblem(
+  { latest, complete }: Awaited<ReturnType<typeof readLatest>>,
+  now: number,
+): Overview['backupProblem'] {
+  if (latest?.status === 'failed') return 'failed';
+  return complete !== undefined && complete.startedAt < now - BACKUP_LATE ? 'late' : null;
+}
 
 /** Contagens da instalação inteira. Nunca lê remetente, assunto nem corpo. */
 export async function readOverview(
@@ -30,7 +41,7 @@ export async function readOverview(
   const db = drizzle(database);
 
   const byDay = (time: unknown) => sql<number>`(${time} + ${shift}) / ${DAY}`;
-  const [received, sent, outcomes, counts, failedDeliveries, size] = await Promise.all([
+  const [received, sent, outcomes, counts, failedDeliveries, size, backup] = await Promise.all([
     db.all<{ day: number; total: number }>(sql`
       SELECT CAST(${byDay(sql`received_at`)} AS INTEGER) AS day, count(*) AS total
       FROM ${inboundDeliveries}
@@ -59,6 +70,7 @@ export async function readOverview(
       ORDER BY d.received_at DESC LIMIT ${MAX_FAILED}`),
     // O D1 diz o tamanho do banco na resposta de qualquer consulta.
     database.prepare('SELECT 1').run(),
+    readLatest(database),
   ]);
 
   const totals = (rows: { day: number; total: number }[]) =>
@@ -86,6 +98,7 @@ export async function readOverview(
     })),
     failedTotal: counts.failed,
     databaseBytes: size.meta.size_after,
+    backupProblem: findBackupProblem(backup, now),
     sentThisMonth: counts.month,
   };
 }

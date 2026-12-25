@@ -42,6 +42,8 @@ export const overviewSchema = z.strictObject({
   failedDeliveries: z.array(failedDeliverySchema),
   failedTotal: z.int(),
   databaseBytes: z.int(),
+  /** `failed`: a última cópia falhou. `late`: faz dias que nenhuma termina. */
+  backupProblem: z.enum(['failed', 'late']).nullable(),
   /** Mensagens que saíram pelo Andoriko neste mês. */
   sentThisMonth: z.int(),
 });

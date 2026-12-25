@@ -12,17 +12,22 @@ const BASE = `{
   "main": "src/index.ts",
   "limits": { "cpu_ms": 30000 },
   "d1_databases": [{ "binding": "DB", "database_name": "andoriko", "migrations_dir": "migrations" }],
-  "r2_buckets": [{ "binding": "RAW", "bucket_name": "andoriko-raw" }],
+  "r2_buckets": [
+    { "binding": "RAW", "bucket_name": "andoriko-raw" },
+    { "binding": "BACKUP", "bucket_name": "andoriko-backup" },
+  ],
   "queues": {
     "producers": [
       { "binding": "INBOUND", "queue": "andoriko-inbound" },
       { "binding": "OUTBOUND", "queue": "andoriko-outbound" },
+      { "binding": "BACKUPS", "queue": "andoriko-backup" },
     ],
     "consumers": [
       { "queue": "andoriko-inbound", "dead_letter_queue": "andoriko-inbound-failed" },
       { "queue": "andoriko-inbound-failed" },
       { "queue": "andoriko-outbound" },
       { "queue": "andoriko-outbound-events" },
+      { "queue": "andoriko-backup" },
     ],
   },
 }`;
@@ -140,7 +145,7 @@ describe('instalar', () => {
   it('cria tudo e mostra o código aceito pela API', async () => {
     await install(cloud, OPTIONS);
     expect(cloud.databases).toHaveLength(1);
-    expect(cloud.buckets).toEqual(['andoriko-raw']);
+    expect(cloud.buckets).toEqual(['andoriko-raw', 'andoriko-backup']);
     expect(cloud.secrets?.ENCRYPTION_KEY).toMatch(/^[A-Za-z0-9+/]{43}=$/);
     const code = cloud.secrets?.SETUP_CODE ?? '';
     expect(setupCodeSchema.safeParse(code).success).toBe(true);
@@ -165,17 +170,22 @@ describe('instalar', () => {
           migrations_dir: 'migrations',
         },
       ],
-      r2_buckets: [{ binding: 'RAW', bucket_name: 'andoriko-raw' }],
+      r2_buckets: [
+        { binding: 'RAW', bucket_name: 'andoriko-raw' },
+        { binding: 'BACKUP', bucket_name: 'andoriko-backup' },
+      ],
       queues: {
         producers: [
           { binding: 'INBOUND', queue: 'andoriko-inbound' },
           { binding: 'OUTBOUND', queue: 'andoriko-outbound' },
+          { binding: 'BACKUPS', queue: 'andoriko-backup' },
         ],
         consumers: [
           { queue: 'andoriko-inbound', dead_letter_queue: 'andoriko-inbound-failed' },
           { queue: 'andoriko-inbound-failed' },
           { queue: 'andoriko-outbound' },
           { queue: 'andoriko-outbound-events' },
+          { queue: 'andoriko-backup' },
         ],
       },
     });
@@ -184,6 +194,7 @@ describe('instalar', () => {
       'andoriko-inbound-failed',
       'andoriko-outbound',
       'andoriko-outbound-events',
+      'andoriko-backup',
     ]);
   });
 
@@ -194,7 +205,9 @@ describe('instalar', () => {
       'teste-inbound-failed',
       'teste-outbound',
       'teste-outbound-events',
+      'teste-backup',
     ]);
+    expect(cloud.buckets).toEqual(['teste-raw', 'teste-backup']);
     expect(cloud.config).not.toContain('andoriko');
   });
 
@@ -235,8 +248,8 @@ describe('instalar', () => {
       cloud.failing = undefined;
       await install(cloud, OPTIONS);
       expect(cloud.databases).toHaveLength(1);
-      expect(cloud.buckets).toHaveLength(1);
-      expect(cloud.queues).toHaveLength(4);
+      expect(cloud.buckets).toHaveLength(2);
+      expect(cloud.queues).toHaveLength(5);
       expect(cloud.printed).toContain(cloud.secrets?.SETUP_CODE);
     }
   });

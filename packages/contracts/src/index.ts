@@ -322,3 +322,20 @@ export {
   type PasswordResetRequest,
   type RecoveryEmailRequest,
 } from './recovery-email';
+export {
+  BACKUP_DAYS,
+  backupFailureSchema,
+  backupIdSchema,
+  backupListSchema,
+  backupPhaseSchema,
+  backupSchema,
+  backupStatusSchema,
+  backupTriggerSchema,
+  type Backup,
+  type BackupFailure,
+  type BackupId,
+  type BackupList,
+  type BackupPhase,
+  type BackupStatus,
+  type BackupTrigger,
+} from './backup';

@@ -14,6 +14,7 @@ import {
 } from './modules/auth/email-links.routes';
 import { passkeyRoutes, passkeySessionRoutes } from './modules/auth/passkey.routes';
 import { securityRoutes } from './modules/auth/security.routes';
+import { backupRoutes } from './modules/backup/backup.routes';
 import { draftRoutes } from './modules/drafts/drafts.routes';
 import { healthRoutes } from './modules/health/health.routes';
 import { liveRoutes } from './modules/live/live.routes';
@@ -51,6 +52,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/account/recovery-email', recoveryEmailRoutes);
   app.route('/api/account', securityRoutes);
   app.route('/api/activities', activityRoutes);
+  app.route('/api/backups', backupRoutes);
   app.route('/api/correspondents', correspondentRoutes);
   app.route('/api/drafts', draftRoutes);
   app.route('/api/health', healthRoutes);

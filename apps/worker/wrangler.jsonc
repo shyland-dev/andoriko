@@ -17,7 +17,10 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "andoriko", "migrations_dir": "migrations" },
   ],
-  "r2_buckets": [{ "binding": "RAW", "bucket_name": "andoriko-raw" }],
+  "r2_buckets": [
+    { "binding": "RAW", "bucket_name": "andoriko-raw" },
+    { "binding": "BACKUP", "bucket_name": "andoriko-backup" },
+  ],
   "send_email": [{ "name": "EMAIL" }],
   // Avisa as telas abertas, uma instância por pessoa.
   "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "LiveUpdates" }] },
@@ -28,6 +31,7 @@
     "producers": [
       { "binding": "INBOUND", "queue": "andoriko-inbound" },
       { "binding": "OUTBOUND", "queue": "andoriko-outbound" },
+      { "binding": "BACKUPS", "queue": "andoriko-backup" },
     ],
     "consumers": [
       {
@@ -48,6 +52,15 @@
       },
       // Avisos de entrega do Cloudflare. A assinatura é criada por domínio, pela CLI.
       { "queue": "andoriko-outbound-events", "max_retries": 20, "retry_delay": 60 },
+      // Um passo de cada vez. O Worker desiste antes da fila, para registrar a falha.
+      {
+        "queue": "andoriko-backup",
+        "max_batch_size": 1,
+        "max_batch_timeout": 0,
+        "max_concurrency": 1,
+        "max_retries": 10,
+        "retry_delay": 60,
+      },
     ],
   },
 }

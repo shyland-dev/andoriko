@@ -5,8 +5,10 @@ declare namespace Cloudflare {
   interface Env {
     DB: D1Database;
     RAW: R2Bucket;
+    BACKUP: R2Bucket;
     INBOUND: Queue<import('../src/modules/inbound/inbound.service').InboundJob>;
     OUTBOUND: Queue<import('../src/modules/outbound/outbound.service').OutboundJob>;
+    BACKUPS: Queue<import('../src/modules/backup/backup.service').BackupJob>;
     EMAIL: SendEmail;
     LIVE: DurableObjectNamespace<import('../src/modules/live/live-updates').LiveUpdates>;
     APP_URL: string;
