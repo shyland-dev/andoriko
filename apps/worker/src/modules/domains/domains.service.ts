@@ -175,6 +175,6 @@ export async function connectReceiving(
     if (plan.isReady) return;
     if (plan.version !== version || plan.blockers.length > 0) throw previewOutdated();
     await recordRequest(env.DB, actor, { kind: 'receiving_requested', host });
-    await api.enableRouting(zone.id, host);
+    await api.enableRouting(zone.id, host === zone.name ? undefined : host);
   });
 }

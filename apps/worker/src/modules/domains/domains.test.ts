@@ -77,6 +77,10 @@ function fakeCloudflare(
     }
     const path = url.pathname.replace('/client/v4', '');
     if (status(path) !== 200) return Promise.resolve(new Response('{}', { status: status(path) }));
+    // Como na conta real: o nome do próprio domínio é recusado.
+    if (path.endsWith('/email/routing/dns') && body === '{"name":"example.com"}') {
+      return Promise.resolve(Response.json({ errors: [{ code: 2007 }] }, { status: 422 }));
+    }
     if (request.method !== 'GET') {
       return Promise.resolve(Response.json({ result: null }, { status: change() }));
     }
@@ -419,9 +423,7 @@ describe('ligar o recebimento', () => {
     const requests = reset(OFF);
     const { version } = await preview();
     expect((await connect(version)).status).toBe(204);
-    expect(changesIn(requests)).toEqual([
-      [`/client/v4/zones/${ZONE}/email/routing/dns`, '{"name":"example.com"}'],
-    ]);
+    expect(changesIn(requests)).toEqual([[`/client/v4/zones/${ZONE}/email/routing/dns`, '{}']]);
     expect(await recorded()).toBe(1);
   });
 
