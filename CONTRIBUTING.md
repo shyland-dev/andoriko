@@ -1,6 +1,6 @@
 # Como contribuir
 
-O projeto está no começo. A melhor ajuda agora é comentar o [planejamento](docs/01-planejamento.md) em uma issue. / The project is at an early stage. The best way to help now is to comment on the plan in an issue. English is welcome.
+A melhor ajuda agora é [instalar](docs/instalacao.md), usar e contar em uma issue o que não funcionou ou não ficou claro. / The best way to help now is to [install it](docs/installation.md), use it and tell us in an issue what failed or was unclear. English is welcome.
 
 ## Ambiente
 
