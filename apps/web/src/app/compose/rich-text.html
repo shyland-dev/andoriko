@@ -25,7 +25,36 @@
   >
     <shy-icon name="link-45deg" />
   </button>
+  <button
+    shyIconButton
+    type="button"
+    size="sm"
+    variant="ghost"
+    [label]="messages().editor.image"
+    (mousedown)="keepFocus($event)"
+    (click)="picker.click()"
+  >
+    <shy-icon name="image" />
+  </button>
+  <input #picker hidden type="file" multiple [accept]="imageTypes" (change)="pickImages($event)" />
 </div>
+
+@if (image(); as image) {
+  <div class="rich-text-link">
+    <input
+      shyInput="sm"
+      type="text"
+      autocomplete="off"
+      [maxlength]="1000"
+      [attr.aria-label]="messages().editor.imageDescription"
+      [placeholder]="messages().editor.imageDescription"
+      [value]="image.alt"
+      (input)="describeImage($event)"
+      (keydown.enter)="leaveImage($event)"
+      (keydown.escape)="leaveImage($event)"
+    />
+  </div>
+}
 
 @if (isLinking()) {
   <div class="rich-text-link">

@@ -1,7 +1,14 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import type { DraftContent, DraftId, Mailbox, MessageId } from '@andoriko/contracts';
+import {
+  MAX_ATTACHMENTS_SIZE,
+  type DraftAttachment,
+  type DraftContent,
+  type DraftId,
+  type Mailbox,
+  type MessageId,
+} from '@andoriko/contracts';
 import { SnackbarService } from '@shyland-dev/ui';
 
 import { createMessage, MAILBOX } from '../../testing/mail';
@@ -24,9 +31,25 @@ function refuse(status: number, code: string): HttpErrorResponse {
   return new HttpErrorResponse({ status, error: { error: { code, message: 'Recusado' } } });
 }
 
+const createFile = (name: string, size = 1) => {
+  const file = new File(['a'], name, { type: 'application/pdf' });
+  Object.defineProperty(file, 'size', { value: size });
+  return file;
+};
+
+const toAttachment = (id: DraftAttachment['id'], { name, type, size }: File, isInline = false) => ({
+  id,
+  fileName: name,
+  contentType: type,
+  size,
+  isInline,
+});
+
+const settle = () => vi.advanceTimersByTimeAsync(0);
+
 function setUp() {
   const api = {
-    read: vi.fn((id: DraftId) =>
+    read: vi.fn<DraftApi['read']>((id) =>
       Promise.resolve({
         id,
         revision: 3,
@@ -38,6 +61,11 @@ function setUp() {
     ),
     save: vi.fn<DraftApi['save']>((...[, { revision }]) => Promise.resolve(revision + 1)),
     remove: vi.fn<DraftApi['remove']>().mockResolvedValue(),
+    attach: vi.fn<DraftApi['attach']>((_, { id, file, isInline }) =>
+      Promise.resolve(toAttachment(id, file, isInline)),
+    ),
+    detach: vi.fn<DraftApi['detach']>().mockResolvedValue(),
+    copyAttachments: vi.fn<DraftApi['copyAttachments']>().mockResolvedValue([]),
     send: vi.fn<DraftApi['send']>().mockResolvedValue(MESSAGE),
     undoSend: vi.fn<DraftApi['undoSend']>().mockResolvedValue(),
   };
@@ -178,7 +206,7 @@ describe('Composer', () => {
     expect(api.save).toHaveBeenCalledTimes(1);
     expect([composer.conflict(), await composer.close()]).toEqual(['changed', false]);
 
-    composer.keepMine();
+    await composer.keepMine();
     await vi.advanceTimersByTimeAsync(0);
     const [id, request] = api.save.mock.lastCall ?? [];
     expect(id).not.toBe(SAVED);
@@ -323,6 +351,181 @@ describe('Composer', () => {
       await composer.answer('replyAll', createMessage(1));
       expect(composer.isOpen()).toBe(false);
       expect(snackbar.show).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('anexos', () => {
+    it('salva o rascunho vazio antes de subir, e ele não some ao fechar', async () => {
+      const { api, composer } = setUp();
+      composer.write();
+      composer.attach([createFile('a.pdf')]);
+      expect(composer.uploads()).toHaveLength(1);
+      await settle();
+      expect(api.save).toHaveBeenCalledBefore(api.attach);
+      expect(composer.uploads()).toEqual([]);
+      expect(composer.attachments().map(({ fileName }) => fileName)).toEqual(['a.pdf']);
+
+      await composer.close();
+      expect(api.remove).not.toHaveBeenCalled();
+    });
+
+    it('não passa do limite, e diz qual arquivo não coube', async () => {
+      const { api, composer } = setUp();
+      composer.write();
+      composer.attach([createFile('a.pdf', MAX_ATTACHMENTS_SIZE), createFile('b.pdf')]);
+      await settle();
+      expect(api.attach).toHaveBeenCalledTimes(1);
+      expect(composer.fileError()).toContain('b.pdf');
+      expect(composer.fileError()).not.toContain('a.pdf');
+    });
+
+    it('uma imagem tirada do corpo dá lugar a outro arquivo', async () => {
+      const { api, composer } = setUp();
+      composer.write();
+      const [image] = composer.attach([createFile('a.png', MAX_ATTACHMENTS_SIZE)], true);
+      await settle();
+      composer.attach([createFile('b.pdf')]);
+      await settle();
+      expect(api.detach).toHaveBeenCalledWith(expect.anything(), image);
+      expect(composer.attachments().map(({ fileName }) => fileName)).toEqual(['b.pdf']);
+    });
+
+    it('não envia enquanto um arquivo sobe, nem se ele falhou', async () => {
+      const { api, composer } = setUp();
+      let fail: (cause: unknown) => void = () => undefined;
+      api.attach.mockReturnValueOnce(
+        new Promise((_, reject) => {
+          fail = reject;
+        }),
+      );
+      composer.write();
+      composer.update({ recipients: [TO] });
+      const [id] = composer.attach([createFile('a.pdf')]);
+      await settle();
+      expect(leavePage()).toBe(false);
+      await composer.send();
+      expect(composer.error()).toContain('subindo');
+
+      fail(refuse(500, 'unknown'));
+      await settle();
+      await composer.send();
+      expect(composer.error()).toContain('não subiu');
+      expect(api.send).not.toHaveBeenCalled();
+
+      if (id !== undefined) composer.retryUpload(id);
+      await settle();
+      expect(api.attach.mock.lastCall?.[1].id).toBe(id);
+      const sending = composer.send();
+      await settle();
+      expect(api.send).toHaveBeenCalledTimes(1);
+      void sending;
+    });
+
+    it('remover durante o envio apaga o que já tiver chegado', async () => {
+      const { api, composer } = setUp();
+      let finish: (file: DraftAttachment) => void = () => undefined;
+      api.attach.mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      composer.write();
+      const file = createFile('a.pdf');
+      const [id] = composer.attach([file]);
+      await settle();
+      if (id === undefined) throw new Error('O arquivo não entrou');
+      await composer.removeAttachment(id);
+      expect(api.attach.mock.lastCall?.[2].signal.aborted).toBe(true);
+      finish(toAttachment(id, file));
+      await settle();
+      expect(composer.attachments()).toEqual([]);
+      expect(api.detach).toHaveBeenCalledWith(expect.anything(), id);
+    });
+
+    it('avisa se um arquivo falhar depois de a mensagem ser fechada', async () => {
+      const { api, composer, snackbar } = setUp();
+      let fail: (cause: unknown) => void = () => undefined;
+      api.attach.mockReturnValueOnce(
+        new Promise((_, reject) => {
+          fail = reject;
+        }),
+      );
+      composer.write();
+      composer.attach([createFile('a.pdf')]);
+      await settle();
+      await composer.close();
+      fail(refuse(500, 'unknown'));
+      await settle();
+      expect(snackbar.show).toHaveBeenLastCalledWith(expect.stringContaining('a.pdf'), {
+        intent: 'danger',
+      });
+    });
+
+    it('se não der para remover, o anexo volta', async () => {
+      const { api, composer, snackbar } = setUp();
+      composer.write();
+      const [id] = composer.attach([createFile('a.pdf')]);
+      await settle();
+      api.detach.mockRejectedValueOnce(refuse(500, 'unknown'));
+      if (id !== undefined) await composer.removeAttachment(id);
+      expect(composer.attachments()).toHaveLength(1);
+      expect(snackbar.show).toHaveBeenCalled();
+    });
+
+    async function openChanged(code: string) {
+      const context = setUp();
+      const { api, composer } = context;
+      const file = createFile('a.pdf');
+      const attachment = toAttachment(SAVED as string as DraftAttachment['id'], file, true);
+      api.read.mockResolvedValueOnce({
+        id: SAVED,
+        revision: 3,
+        content: {
+          ...CONTENT,
+          body: [
+            {
+              type: 'paragraph',
+              content: [
+                { type: 'image', attrs: { attachmentId: attachment.id, alt: '', width: 9 } },
+              ],
+            },
+          ],
+        },
+        attachments: [attachment],
+        sourceAttachments: [],
+        updatedAt: 0,
+      });
+      await composer.open(SAVED);
+      api.save.mockRejectedValueOnce(refuse(409, code));
+      composer.update({ subject: 'Meu' });
+      await vi.advanceTimersByTimeAsync(1_000);
+      return { ...context, attachment };
+    }
+
+    it('separar da outra aba leva os anexos', async () => {
+      const { api, composer, attachment } = await openChanged('draft_changed');
+      api.copyAttachments.mockResolvedValueOnce([attachment]);
+      await composer.keepMine();
+      expect(api.copyAttachments).toHaveBeenCalledWith(SAVED, api.save.mock.lastCall?.[0]);
+      expect(composer.attachments()).toEqual([attachment]);
+      expect(composer.conflict()).toBeUndefined();
+    });
+
+    it('se o outro rascunho não existe mais, o texto fica e a perda é avisada', async () => {
+      const { api, composer } = await openChanged('not_found');
+      api.copyAttachments.mockRejectedValueOnce(refuse(404, 'not_found'));
+      await composer.keepMine();
+      expect(composer.attachments()).toEqual([]);
+      expect(composer.content()?.body).toEqual([{ type: 'paragraph' }]);
+      expect(composer.fileError()).toBeTruthy();
+    });
+
+    it('sem conexão ao separar, continua no rascunho de antes', async () => {
+      const { api, composer } = await openChanged('draft_changed');
+      api.copyAttachments.mockRejectedValueOnce(refuse(0, ''));
+      await composer.keepMine();
+      expect(composer.attachments()).toHaveLength(1);
+      expect(composer.conflict()).toBe('changed');
     });
   });
 });

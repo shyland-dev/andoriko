@@ -19,7 +19,28 @@ const markSchema = z.union([
   }),
 ]);
 
+export const draftAttachmentIdSchema = z.uuid({ version: 'v7' }).brand<'DraftAttachmentId'>();
+export type DraftAttachmentId = z.infer<typeof draftAttachmentIdSchema>;
+
+/** Imagens que os programas de e-mail mostram no corpo. As demais vão como anexo. */
+export const BODY_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+/** Largura do texto na maioria dos programas de e-mail. */
+export const MAX_IMAGE_WIDTH = 640;
+
+/** Uma imagem que a pessoa pôs no corpo. O arquivo é um anexo do rascunho. */
+const imageSchema = z.strictObject({
+  type: z.literal('image'),
+  attrs: z.strictObject({
+    attachmentId: draftAttachmentIdSchema,
+    /** Descrição para quem não vê a imagem. */
+    alt: z.string().max(1_000),
+    width: z.int().min(1).max(MAX_IMAGE_WIDTH),
+  }),
+  marks: z.array(markSchema).max(5).optional(),
+});
+
 const inlineSchema = z.union([
+  imageSchema,
   z.strictObject({
     type: z.literal('text'),
     text: z.string().min(1),
@@ -63,3 +84,16 @@ export const writtenBodySchema = z
   .array(blockSchema)
   .refine((body) => JSON.stringify(body).length <= MAX_LENGTH);
 export type WrittenBody = z.infer<typeof writtenBodySchema>;
+
+/** Os anexos que aparecem no corpo. */
+export function listBodyImages(body: WrittenBody): DraftAttachmentId[] {
+  return body.flatMap((block) =>
+    block.type === 'paragraph'
+      ? (block.content ?? []).flatMap((inline) =>
+          inline.type === 'image' ? [inline.attrs.attachmentId] : [],
+        )
+      : block.type === 'blockquote'
+        ? listBodyImages(block.content)
+        : block.content.flatMap(({ content }) => listBodyImages(content)),
+  );
+}

@@ -4,6 +4,8 @@
   display: flex;
   flex-direction: column;
   flex-grow: 1;
+  // O texto rola com o painel: encolher poria o que vem depois por cima dele.
+  flex-shrink: 0;
   min-block-size: calc(var(--shy-responsive-unit) * 100);
 }
 
@@ -85,6 +87,23 @@
     border-inline-start-width: calc(var(--shy-responsive-unit) * 1.5);
     border-inline-start-style: solid;
     border-inline-start-color: var(--shy-color-line);
+  }
+
+  img {
+    max-inline-size: 100%;
+    block-size: auto;
+    vertical-align: bottom;
+  }
+
+  // O ProseMirror cria esta depois de uma imagem, para o cursor caber no fim da linha.
+  img.ProseMirror-separator {
+    display: inline;
+    inline-size: 0;
+    block-size: 0;
+  }
+
+  img.ProseMirror-selectednode {
+    @include focus-ring;
   }
 
   a {

@@ -197,6 +197,20 @@ export const en: Messages = {
       attachments: 'Attachments from the original message',
       removeAttachment: (name) => `Remove ${name}`,
     },
+    files: {
+      attach: 'Attach files',
+      label: 'Attachments',
+      unnamed: 'Unnamed file',
+      uploading: 'Uploading the attachments',
+      attached: (count) => (count === 1 ? '1 file attached' : `${count.toString()} files attached`),
+      failed: 'Not uploaded',
+      retry: (name) => `Try again: ${name}`,
+      uploadFailed: (name) => `“${name}” was not attached. Open the draft and try again.`,
+      removeFailed: (name) => `Could not remove “${name}”.`,
+      tooLarge: (names) =>
+        `Did not fit: ${names.join(', ')}. Attachments and images can add up to 18 MB per message.`,
+      lost: 'The attachments and images left with the other draft. Add them again.',
+    },
     keepMine: 'Save mine as new',
     useOther: 'See the other version',
     errors: {
@@ -206,6 +220,8 @@ export const en: Messages = {
       senderNotAllowed: 'You cannot send from this address. Choose another one.',
       tooLarge: 'The message is over 18 MB. Remove an attachment or the quoted text.',
       attachmentMissing: 'One of the attachments is no longer available. Remove it to send.',
+      uploading: 'The attachments are still uploading. Send when they finish.',
+      uploadFailed: 'A file was not uploaded. Try again or remove it to send.',
       sourceMissing:
         'The original message is no longer available. Remove its quoted text and attachments to send.',
       unknown: 'Could not send. Your text is still here: try again.',
@@ -222,6 +238,8 @@ export const en: Messages = {
     blockquote: 'Quote',
     link: 'Add link',
     unlink: 'Remove link',
+    image: 'Add image',
+    imageDescription: 'Image description, for those who cannot see it',
     linkAddress: 'Link address',
     addLink: 'Add',
     linkInvalid: 'Write a full address, such as example.com.',

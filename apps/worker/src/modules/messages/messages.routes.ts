@@ -16,6 +16,7 @@ import type * as z from 'zod';
 
 import { HttpError } from '../../http/errors';
 import { readJson, smallBody } from '../../http/json';
+import { sendFile, toSafeType } from '../../http/send-file';
 import { requireUser, type UserEnv } from '../auth/require-user';
 import { rawKeyOf } from '../inbound/inbound.service';
 import { readClientId } from '../live/client-id';
@@ -29,7 +30,7 @@ import {
 } from './message-detail.repository';
 import { attachmentKeyOf, htmlKeyOf } from './message-files';
 import { listMessages } from './message-list.repository';
-import { fetchRemoteImage, SAFE_IMAGES } from './remote-image';
+import { fetchRemoteImage } from './remote-image';
 import { distrustSender, findSender, trustSender } from './trusted-senders.repository';
 
 /** Acima disso, a interface travaria ao montar a mensagem. O original continua disponível. */
@@ -52,25 +53,14 @@ function parseId<T extends z.ZodType>(schema: T, value: string): z.output<T> {
   return result.data;
 }
 
-/** O arquivo vem de fora: sempre baixa, e nunca abre como página no endereço do Andoriko. */
 async function download(
   context: Context<UserEnv>,
   key: string,
-  { fileName, contentType }: { fileName: string; contentType: string },
+  file: { fileName: string; contentType: string },
 ): Promise<Response> {
   const object = await context.env.RAW.get(key);
   if (object === null) throw notFound();
-  const name = encodeURIComponent(fileName).replace(
-    /['()*]/g,
-    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
-  );
-  return context.body(object.body, 200, {
-    'Content-Type': contentType,
-    'Content-Length': object.size.toString(),
-    'Content-Disposition': `attachment; filename*=UTF-8''${name}`,
-    'Content-Security-Policy': "default-src 'none'; sandbox",
-    'X-Content-Type-Options': 'nosniff',
-  });
+  return sendFile(context, object, file);
 }
 
 export const messageRoutes = new Hono<UserEnv>()
@@ -115,11 +105,11 @@ export const messageRoutes = new Hono<UserEnv>()
     const position = Number(context.req.param('position'));
     const file = await findAttachment(context.env.DB, context.get('user').id, id, position);
     if (file === undefined) throw notFound();
-    const contentType = SAFE_IMAGES.includes(file.contentType)
-      ? file.contentType
-      : 'application/octet-stream';
     const fileName = file.fileName || `attachment-${(position + 1).toString()}`;
-    return download(context, attachmentKeyOf(id, position), { fileName, contentType });
+    return download(context, attachmentKeyOf(id, position), {
+      fileName,
+      contentType: toSafeType(file.contentType),
+    });
   })
   // `POST` para o endereço da imagem, que pode identificar a pessoa, não aparecer em log.
   .post('/:id/remote-image', smallBody, async (context) => {

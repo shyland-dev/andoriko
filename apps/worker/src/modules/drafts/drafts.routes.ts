@@ -1,11 +1,15 @@
 import {
   CLIENT_HEADER,
+  draftAttachmentCopySchema,
   draftAttachmentIdSchema,
+  draftAttachmentQuerySchema,
   draftIdSchema,
   draftSaveRequestSchema,
   draftSendRequestSchema,
   FILE_NAME_HEADER,
   MAX_ATTACHMENTS_SIZE,
+  type DraftAttachmentId,
+  type DraftAttachmentList,
   type DraftId,
   type DraftSaveResult,
   type DraftSendResult,
@@ -14,13 +18,17 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 
 import { HttpError } from '../../http/errors';
+import { sendFile, toSafeType } from '../../http/send-file';
 import { readJson, smallBody } from '../../http/json';
 import { requireUser, type UserEnv } from '../auth/require-user';
 import { readClientId } from '../live/client-id';
 import {
   attachFile,
+  attachmentNotFound,
+  copyFiles,
   detachFile,
   draftNotFound,
+  readAttachment,
   readDraft,
   readDrafts,
   removeDraft,
@@ -42,6 +50,12 @@ const limit = (maxSize: number, code: string) =>
 function readId(value: string): DraftId {
   const id = draftIdSchema.safeParse(value);
   if (!id.success) throw draftNotFound();
+  return id.data;
+}
+
+function readAttachmentId(value: string): DraftAttachmentId {
+  const id = draftAttachmentIdSchema.safeParse(value);
+  if (!id.success) throw attachmentNotFound();
   return id.data;
 }
 
@@ -88,12 +102,32 @@ export const draftRoutes = new Hono<UserEnv>()
     const messageId = await sendDraft(context.env, context.get('user'), id, revision);
     return context.json({ messageId } satisfies DraftSendResult, 202);
   })
-  .post(
-    '/:id/attachments',
+  .post('/:id/attachments', smallBody, async (context) => {
+    const id = readId(context.req.param('id'));
+    const { from } = await readJson(context, draftAttachmentCopySchema);
+    const attachments = await copyFiles(context.env, context.get('user').id, from, id);
+    return context.json({ attachments } satisfies DraftAttachmentList);
+  })
+  .get('/:id/attachments/:attachmentId', async (context) => {
+    const id = readId(context.req.param('id'));
+    const attachmentId = readAttachmentId(context.req.param('attachmentId'));
+    const { id: userId } = context.get('user');
+    const { attachment, file } = await readAttachment(context.env, userId, id, attachmentId);
+    return sendFile(context, file, {
+      fileName: attachment.fileName || attachment.id,
+      contentType: toSafeType(attachment.contentType),
+    });
+  })
+  .put(
+    '/:id/attachments/:attachmentId',
     limit(MAX_ATTACHMENTS_SIZE, 'attachments_too_large'),
     async (context) => {
       const id = readId(context.req.param('id'));
+      const query = draftAttachmentQuerySchema.safeParse(context.req.query());
+      if (!query.success) throw new HttpError(400, 'invalid_request', 'Dados inválidos');
       const file = {
+        id: readAttachmentId(context.req.param('attachmentId')),
+        isInline: query.data.inline === 'true',
         fileName: readFileName(context.req.header(FILE_NAME_HEADER)),
         contentType: readContentType(context.req.header('Content-Type')),
       };
@@ -104,8 +138,7 @@ export const draftRoutes = new Hono<UserEnv>()
   )
   .delete('/:id/attachments/:attachmentId', async (context) => {
     const id = readId(context.req.param('id'));
-    const attachmentId = draftAttachmentIdSchema.safeParse(context.req.param('attachmentId'));
-    if (!attachmentId.success) throw new HttpError(404, 'not_found', 'Anexo não encontrado');
-    await detachFile(context.env, context.get('user').id, id, attachmentId.data);
+    const attachmentId = readAttachmentId(context.req.param('attachmentId'));
+    await detachFile(context.env, context.get('user').id, id, attachmentId);
     return context.body(null, 204);
   });
