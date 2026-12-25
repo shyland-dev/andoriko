@@ -1,6 +1,11 @@
-export function formatSize(bytes: number, locale: string): string {
+/** Arquivos contam de 1024 em 1024. Os limites do Cloudflare, de 1000 em 1000. */
+export function formatSize(bytes: number, locale: string, step = 1024): string {
   const [value, unit] =
-    bytes >= 1024 * 1024 ? [bytes / (1024 * 1024), 'megabyte'] : [bytes / 1024, 'kilobyte'];
+    bytes >= step ** 3
+      ? [bytes / step ** 3, 'gigabyte']
+      : bytes >= step ** 2
+        ? [bytes / step ** 2, 'megabyte']
+        : [bytes / step, 'kilobyte'];
   return Math.max(value, 0.1).toLocaleString(locale, {
     style: 'unit',
     unit,

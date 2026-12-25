@@ -31,10 +31,10 @@ describe('App', () => {
   it.each([
     [
       'owner',
-      ['Domínios', 'Envio', 'Gerenciar caixas', 'Pessoas', 'Atividades'],
+      ['Domínios', 'Envio', 'Visão geral', 'Gerenciar caixas', 'Pessoas', 'Atividades'],
       '/settings/sending',
     ],
-    ['admin', ['Gerenciar caixas', 'Pessoas', 'Atividades'], '/'],
+    ['admin', ['Visão geral', 'Gerenciar caixas', 'Pessoas', 'Atividades'], '/'],
     ['member', [], '/'],
   ] as const)('mostra ao papel %s só o que ele alcança', async (role, expected, sending) => {
     const app = await openApp('/', { status: 'signed_in', user: { ...USER, role } });
@@ -43,7 +43,9 @@ describe('App', () => {
     );
     expect(
       items.filter((item) =>
-        ['Domínios', 'Envio', 'Gerenciar caixas', 'Pessoas', 'Atividades'].includes(item),
+        ['Domínios', 'Envio', 'Visão geral', 'Gerenciar caixas', 'Pessoas', 'Atividades'].includes(
+          item,
+        ),
       ),
     ).toEqual(expected);
     await app.router.navigateByUrl('/settings/sending');

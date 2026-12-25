@@ -48,6 +48,7 @@ export const activityEventSchema = z.discriminatedUnion('kind', [
     name: z.string(),
     mailbox: z.string(),
   }),
+  z.strictObject({ kind: z.literal('delivery_retried'), recipient: z.string() }),
   z.strictObject({
     kind: z.literal('cloudflare_token_changed'),
     change: z.enum(['saved', 'removed']),

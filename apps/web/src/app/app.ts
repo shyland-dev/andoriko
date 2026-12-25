@@ -112,6 +112,12 @@ export class App {
       { path: 'appearance', label: appearance.title, icon: 'palette' },
       { path: 'security', label: security.title, icon: 'shield-lock' },
       {
+        path: 'overview',
+        label: messages.overview.title,
+        icon: 'bar-chart',
+        minimum: 'admin',
+      },
+      {
         path: 'mailboxes',
         label: messages.managedMailboxes.title,
         icon: 'mailbox',

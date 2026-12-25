@@ -1,0 +1,88 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.heading,
+.readout {
+  margin-block-start: 0;
+  margin-block-end: 0;
+}
+
+.readout,
+.ends,
+.max {
+  color: var(--shy-color-text-muted);
+}
+
+.value {
+  color: var(--shy-color-text);
+  font-size: var(--shy-text-3xl);
+}
+
+.plot {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  block-size: calc(var(--shy-responsive-unit) * 70);
+  margin-block-start: var(--shy-space-2);
+  padding-block-start: calc(var(--shy-responsive-unit) * 12);
+  border-block-start-width: var(--shy-border-width);
+  border-block-start-style: solid;
+  border-block-start-color: var(--shy-color-line);
+  border-block-end-width: var(--shy-border-width);
+  border-block-end-style: solid;
+  border-block-end-color: var(--shy-color-border);
+}
+
+// O topo do gráfico é o maior dia.
+.max {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  font-size: var(--shy-text-xs);
+}
+
+// O alvo é a faixa inteira do dia, e não só a coluna.
+.day {
+  display: flex;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  align-items: flex-end;
+  justify-content: center;
+  min-inline-size: 0;
+  padding-inline-start: calc(var(--shy-responsive-unit) * 0.5);
+  padding-inline-end: calc(var(--shy-responsive-unit) * 0.5);
+}
+
+.day.is-pointed {
+  background-color: var(--shy-color-neutral-soft);
+}
+
+.bar {
+  inline-size: 100%;
+  max-inline-size: calc(var(--shy-responsive-unit) * 12);
+  // Um dia com poucas mensagens não pode sumir ao lado de um cheio.
+  min-block-size: calc(var(--shy-responsive-unit) * 1);
+  border-start-start-radius: calc(var(--shy-responsive-unit) * 2);
+  border-start-end-radius: calc(var(--shy-responsive-unit) * 2);
+  background-color: var(--shy-color-primary);
+}
+
+.bar.is-empty {
+  min-block-size: 0;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  margin-block-start: var(--shy-space-1);
+  font-size: var(--shy-text-xs);
+}
+
+@media (forced-colors: active) {
+  .bar {
+    background-color: CanvasText;
+  }
+}

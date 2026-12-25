@@ -1,0 +1,26 @@
+<h2 class="shy-h4 heading">{{ heading() }}</h2>
+<p class="readout">
+  <strong class="value">{{ format(readout().value) }}</strong> {{ readout().label }}
+</p>
+@if (max() > 0) {
+  <div aria-hidden="true">
+    <div class="plot" (pointerleave)="pointed.set(undefined)">
+      <span class="max">{{ format(max()) }}</span>
+      @for (bar of bars(); track bar.date; let index = $index) {
+        <div
+          class="day"
+          [class.is-pointed]="pointed() === index"
+          (pointerenter)="pointed.set(index)"
+          (pointerdown)="pointed.set(index)"
+        >
+          <div class="bar" [class.is-empty]="bar.total === 0" [appBarHeight]="bar.height"></div>
+        </div>
+      }
+    </div>
+    <div class="ends">
+      @for (end of ends(); track $index) {
+        <span>{{ end }}</span>
+      }
+    </div>
+  </div>
+}
