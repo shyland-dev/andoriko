@@ -14,12 +14,13 @@ import {
 } from '@andoriko/contracts';
 import { createSnippet } from '@andoriko/core';
 
-import { toLoggableError } from '../../db/loggable-error';
 import type { Env } from '../../env';
 import { HttpError } from '../../http/errors';
 import { newId } from '../../ids';
 import { notifyUser } from '../live/live.service';
+import { findSourceAttachments } from '../messages/message-detail.repository';
 import { queueMessage } from '../outbound/outbound.service';
+import { draftFileKeyOf, removeDraftFile, removeDraftFiles } from './draft-files';
 import {
   deleteAttachment,
   deleteDraft,
@@ -31,10 +32,8 @@ import {
   listDrafts,
   updateDraft,
 } from './drafts.repository';
+import { quoteSource } from './quote-source';
 import { renderHtml, renderText } from './render-body';
-
-const prefixOf = (id: DraftId) => `drafts/${id}/`;
-const keyOf = (id: DraftId, attachmentId: DraftAttachmentId) => `${prefixOf(id)}${attachmentId}`;
 
 export const draftNotFound = () => new HttpError(404, 'not_found', 'Rascunho não encontrado');
 const tooLarge = () => new HttpError(413, 'attachments_too_large', 'Os anexos passam do limite');
@@ -75,7 +74,13 @@ export async function saveDraft(
 export async function readDraft(env: Env, userId: UserId, id: DraftId): Promise<Draft> {
   const draft = await findDraft(env.DB, userId, id);
   if (draft === undefined) throw draftNotFound();
-  return { ...draft, attachments: await listAttachments(env.DB, id) };
+  const { source } = draft.content;
+  return {
+    ...draft,
+    attachments: await listAttachments(env.DB, id),
+    sourceAttachments:
+      source === null ? [] : await findSourceAttachments(env.DB, userId, source.messageId),
+  };
 }
 
 export async function readDrafts(env: Env, userId: UserId): Promise<DraftList> {
@@ -89,16 +94,6 @@ export async function readDrafts(env: Env, userId: UserId): Promise<DraftList> {
   };
 }
 
-/** O rascunho já saiu do banco: um arquivo que sobra não aparece para ninguém. */
-async function removeFiles(env: Env, find: () => Promise<string[]>): Promise<void> {
-  try {
-    const keys = await find();
-    if (keys.length > 0) await env.RAW.delete(keys);
-  } catch (error) {
-    console.error('Falha ao apagar arquivos de um rascunho', toLoggableError(error));
-  }
-}
-
 export async function removeDraft(
   env: Env,
   userId: UserId,
@@ -106,10 +101,7 @@ export async function removeDraft(
   client?: string,
 ): Promise<void> {
   if (!(await deleteDraft(env.DB, userId, id))) throw draftNotFound();
-  await removeFiles(env, async () => {
-    const { objects } = await env.RAW.list({ prefix: prefixOf(id) });
-    return objects.map(({ key }) => key);
-  });
+  await removeDraftFiles(env.RAW, id);
   await notifyUser(env, userId, client);
 }
 
@@ -125,9 +117,9 @@ export async function attachFile(
   const id = newId() as DraftAttachmentId;
   const attachment = { id, ...file, size: content.byteLength };
   // O arquivo vem antes do registro: um anexo listado sempre existe.
-  await env.RAW.put(keyOf(draftId, id), content);
+  await env.RAW.put(draftFileKeyOf(draftId, id), content);
   if (await insertAttachment(env.DB, userId, draftId, attachment)) return attachment;
-  await removeFiles(env, () => Promise.resolve([keyOf(draftId, id)]));
+  await removeDraftFile(env.RAW, draftId, id);
   // O rascunho pode ter sido apagado enquanto o arquivo subia.
   if ((await findDraft(env.DB, userId, draftId)) === undefined) throw draftNotFound();
   throw tooLarge();
@@ -142,7 +134,7 @@ export async function detachFile(
   if (!(await deleteAttachment(env.DB, userId, draftId, id))) {
     throw new HttpError(404, 'not_found', 'Anexo não encontrado');
   }
-  await removeFiles(env, () => Promise.resolve([keyOf(draftId, id)]));
+  await removeDraftFile(env.RAW, draftId, id);
 }
 
 /** Um endereço repetido recebe uma vez, no campo mais visível. */
@@ -184,18 +176,27 @@ export async function sendDraft(
   if (draft.revision !== revision) {
     throw new HttpError(409, 'draft_changed', 'O rascunho mudou em outra aba');
   }
-  // Os anexos ainda não entram na mensagem: sair sem eles seria pior do que não sair.
-  if ((await listAttachments(env.DB, id)).length > 0) {
-    throw new HttpError(409, 'attachments_not_supported', 'Ainda não é possível enviar anexos');
-  }
-  const { from, recipients, subject, body } = draft.content;
+  const { from, recipients, subject, body, source } = draft.content;
+  const people = readRecipients(recipients);
+  const own = renderText(body);
+  const quote = await quoteSource(env, user.id, source);
+  const files = (await listAttachments(env.DB, id)).map(({ id: fileId, ...file }) => ({
+    ...file,
+    key: draftFileKeyOf(id, fileId),
+    contentId: null,
+    isInline: false,
+  }));
   try {
     return await queueMessage(env, user, {
       from,
-      recipients: readRecipients(recipients),
+      recipients: people,
       subject,
-      text: renderText(body),
-      html: renderHtml(body),
+      text: own + quote.text,
+      html: renderHtml(body) + quote.html,
+      // O resumo na lista é do que a pessoa escreveu, e não da citação.
+      summary: own,
+      files: [...files, ...quote.files],
+      ...(quote.parent && { parent: quote.parent }),
       draftId: id,
     });
   } catch (error) {

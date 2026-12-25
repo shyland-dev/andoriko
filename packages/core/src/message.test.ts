@@ -4,6 +4,7 @@ import {
   cleanFileName,
   clip,
   createSnippet,
+  formatReferences,
   htmlToText,
   isRiskyFile,
   parseAuthentication,
@@ -104,4 +105,15 @@ it.each([
   ['script.js. .', true],
 ])('isRiskyFile("%s") é %s', (name, expected) => {
   expect(isRiskyFile(name)).toBe(expected);
+});
+
+describe('formatReferences', () => {
+  it('junta na ordem e aceita uma lista vazia', () => {
+    expect(formatReferences(['a@x', 'b@x'], 100)).toBe('<a@x> <b@x>');
+    expect(formatReferences([], 100)).toBe('');
+  });
+
+  it('sem espaço, fica com a primeira e as mais próximas', () => {
+    expect(formatReferences(['a@x', 'b@x', 'c@x', 'd@x'], 17)).toBe('<a@x> <c@x> <d@x>');
+  });
 });

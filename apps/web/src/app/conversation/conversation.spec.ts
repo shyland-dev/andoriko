@@ -4,6 +4,7 @@ import { SnackbarService } from '@shyland-dev/ui';
 
 import { createMessage, createRow, MAILBOX } from '../../testing/mail';
 import { openApp, SIGNED_IN, type OpenedApp } from '../../testing/open-app';
+import { Composer } from '../compose/composer';
 
 const CHANGES = { method: 'POST', url: '/api/messages/changes' };
 const ROW = createRow(1, { unreadCount: 1 });
@@ -290,5 +291,57 @@ describe('Conversation', () => {
     request.flush({ undo: [], hasMore: false });
     await app.settle();
     expect(conversation(app).textContent).not.toContain('Nova');
+  });
+
+  describe('responder', () => {
+    const FILE = {
+      ...{ position: 0, fileName: 'nota.pdf', contentType: 'application/pdf', contentId: null },
+      ...{ isInline: false, isRisky: false, size: 2_048 },
+    };
+
+    async function answer(app: OpenedApp, text: string): Promise<HTMLElement> {
+      app.click(text);
+      return vi.waitFor(async () => {
+        await app.settle();
+        const panel = app.element.querySelector<HTMLElement>('app-composer-panel');
+        if (panel === null) throw new Error('O painel não abriu');
+        return panel;
+      });
+    }
+
+    it('abre a resposta com o destinatário e mostra a citação', async () => {
+      const app = await openWith([createMessage(1)]);
+      expect(hasButton(app, 'Responder a todos')).toBe(false);
+      const panel = await answer(app, 'Responder');
+      expect(panel.querySelector('h2')?.textContent).toBe('Resposta');
+      expect(panel.textContent).toContain('Bia');
+      expect(panel.querySelector('app-quoted-message')).toBeNull();
+      app.click('Mostrar texto citado');
+      await app.settle();
+      const quote = panel.querySelector('app-quoted-message');
+      expect(quote?.textContent).toContain('escreveu:');
+      expect(quote?.textContent).toContain('Olá');
+
+      app.click('Remover texto citado');
+      await app.settle();
+      expect(panel.querySelector('.quote')).toBeNull();
+      expect(TestBed.inject(Composer).content()?.source?.hasQuote).toBe(false);
+    });
+
+    it('encaminha com os anexos, que podem ser tirados', async () => {
+      const app = await openWith([createMessage(1, { attachments: [FILE] })]);
+      const panel = await answer(app, 'Encaminhar');
+      expect(panel.querySelector('.files')?.textContent).toContain('nota.pdf');
+      panel.querySelector<HTMLElement>('[aria-label="Remover nota.pdf"]')?.click();
+      await app.settle();
+      expect(panel.querySelector('.files')).toBeNull();
+    });
+
+    it('a tecla R responde à última mensagem', async () => {
+      const app = await openWith([createMessage(1), createMessage(2)]);
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true }));
+      await app.settle();
+      expect(TestBed.inject(Composer).content()?.source?.messageId).toBe(createMessage(2).id);
+    });
   });
 });

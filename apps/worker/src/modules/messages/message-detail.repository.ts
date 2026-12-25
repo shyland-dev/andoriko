@@ -1,9 +1,15 @@
-import type { Message, MessageId, Thread, ThreadId, UserId } from '@andoriko/contracts';
+import type { Attachment, Message, MessageId, Thread, ThreadId, UserId } from '@andoriko/contracts';
 import { isRiskyFile } from '@andoriko/core';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
-import { attachments, messageRecipients, messages, outbox } from '../../db/schema';
+import {
+  attachments,
+  messageRecipients,
+  messageReferences,
+  messages,
+  outbox,
+} from '../../db/schema';
 import { isAccessibleTo } from './access';
 import { isSenderTrustedBy } from './trusted-senders.repository';
 
@@ -25,6 +31,23 @@ const summary = {
   isUnreadable: messages.isUnreadable,
   authentication: { spf: messages.spf, dkim: messages.dkim, dmarc: messages.dmarc },
 };
+
+const toAttachment = ({
+  position,
+  fileName,
+  contentType,
+  contentId,
+  isInline,
+  size,
+}: typeof attachments.$inferSelect): Attachment => ({
+  position,
+  fileName,
+  contentType,
+  contentId,
+  isInline,
+  isRisky: isRiskyFile(fileName),
+  size,
+});
 
 export async function findThread(
   database: D1Database,
@@ -77,15 +100,7 @@ export async function findThread(
             address,
             delivery: deliveryStatus && { status: deliveryStatus, detail: deliveryDetail ?? '' },
           })),
-        attachments: (filesOf.get(message.id) ?? []).map((file) => ({
-          position: file.position,
-          fileName: file.fileName,
-          contentType: file.contentType,
-          contentId: file.contentId,
-          isInline: file.isInline,
-          isRisky: isRiskyFile(file.fileName),
-          size: file.size,
-        })),
+        attachments: (filesOf.get(message.id) ?? []).map(toAttachment),
       };
     }),
   };
@@ -123,3 +138,60 @@ export async function findAttachment(
     .where(and(ownMessage(userId, id), eq(attachments.position, position)));
   return file;
 }
+
+export async function findSourceAttachments(
+  database: D1Database,
+  userId: UserId,
+  id: MessageId,
+): Promise<Attachment[]> {
+  const rows = await drizzle(database)
+    .select({ file: attachments })
+    .from(attachments)
+    .innerJoin(messages, eq(messages.id, attachments.messageId))
+    .where(ownMessage(userId, id))
+    .orderBy(asc(attachments.position));
+  return rows.map(({ file }) => toAttachment(file));
+}
+
+/** O que é preciso para responder ou encaminhar. */
+export async function findSource(database: D1Database, userId: UserId, id: MessageId) {
+  const db = drizzle(database);
+  const [message] = await db
+    .select({
+      id: messages.id,
+      mailboxId: messages.mailboxId,
+      threadId: messages.threadId,
+      rfcId: messages.rfcId,
+      text: messages.text,
+      hasHtml: messages.hasHtml,
+    })
+    .from(messages)
+    .where(ownMessage(userId, id));
+  if (message === undefined) return undefined;
+  const [references, files] = await db.batch([
+    db
+      .select({ rfcId: messageReferences.rfcId })
+      .from(messageReferences)
+      .where(eq(messageReferences.messageId, id))
+      // A ordem em que foram gravadas é a do cabeçalho.
+      .orderBy(sql`rowid`),
+    db
+      .select()
+      .from(attachments)
+      .where(eq(attachments.messageId, id))
+      .orderBy(asc(attachments.position)),
+  ]);
+  return {
+    ...message,
+    references: references.map(({ rfcId }) => rfcId),
+    attachments: files.map(({ position, fileName, contentType, contentId, isInline, size }) => ({
+      position,
+      fileName,
+      contentType,
+      contentId,
+      isInline,
+      size,
+    })),
+  };
+}
+export type SourceMessage = NonNullable<Awaited<ReturnType<typeof findSource>>>;

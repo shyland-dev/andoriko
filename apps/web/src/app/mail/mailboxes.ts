@@ -1,4 +1,4 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import type { Mailbox, MailboxId } from '@andoriko/contracts';
 
 import { MailApi } from './mail-api';
@@ -12,6 +12,10 @@ export class Mailboxes {
 
   /** `undefined` enquanto não foram lidas. */
   readonly all = this.state.asReadonly();
+  /** Todos os endereços da pessoa, em minúsculas. */
+  readonly addresses = computed(
+    () => new Set((this.state() ?? []).flatMap(({ addresses }) => addresses)),
+  );
 
   async refresh(): Promise<void> {
     const read = (this.lastRead += 1);

@@ -18,6 +18,7 @@ import {
   AvatarComponent,
   BadgeComponent,
   ButtonComponent,
+  IconButtonComponent,
   IconComponent,
   SkeletonComponent,
   SnackbarService,
@@ -25,7 +26,10 @@ import {
 import { firstValueFrom } from 'rxjs';
 
 import { I18n } from '../i18n/i18n';
+import type { AnswerKind } from '../compose/answer';
+import { Compact } from '../compact';
 import { describeDate } from '../mail/describe-date';
+import { formatSize } from '../mail/format-size';
 import { cleanMessage, type ImageSource } from '../mail/message-html';
 import { splitLinks, splitQuote } from '../mail/message-text';
 import { ConversationApi } from './conversation-api';
@@ -37,16 +41,6 @@ const PREVIEWS = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/a
 
 type Person = Message['from'];
 type BodyState = 'closed' | 'loading' | 'failed' | MessageBody;
-
-function formatSize(bytes: number, locale: string): string {
-  const [value, unit] =
-    bytes >= 1024 * 1024 ? [bytes / (1024 * 1024), 'megabyte'] : [bytes / 1024, 'kilobyte'];
-  return Math.max(value, 0.1).toLocaleString(locale, {
-    style: 'unit',
-    unit,
-    maximumFractionDigits: value < 10 ? 1 : 0,
-  });
-}
 
 function formatPerson({ name, address }: Person): string {
   return name === '' || name === address ? address : `${name} <${address}>`;
@@ -60,6 +54,7 @@ function formatPerson({ name, address }: Person): string {
     AvatarComponent,
     BadgeComponent,
     ButtonComponent,
+    IconButtonComponent,
     IconComponent,
     MessageFrame,
     SkeletonComponent,
@@ -79,8 +74,12 @@ export class MessageView {
   /** Vale para as outras mensagens da mesma pessoa. */
   readonly trustChanged = output<boolean>();
   readonly opened = output();
+  /** Mostra "Responder a todos". */
+  readonly hasOthers = input(false);
+  readonly answered = output<AnswerKind>();
 
   protected readonly messages = this.i18n.messages;
+  protected readonly isCompact = inject(Compact).isCompact;
   protected readonly isOpen = linkedSignal(() => this.startsOpen());
   protected readonly showsDetails = signal(false);
   protected readonly showsQuote = signal(false);
@@ -164,6 +163,20 @@ export class MessageView {
             { label: 'DMARC', value: texts.checks[authentication.dmarc] },
           ]),
     ].filter(({ value }) => value !== '');
+  });
+  protected readonly answers = computed(() => {
+    const { answers } = this.messages();
+    return [
+      { kind: 'reply', icon: 'reply', label: answers.reply, isShown: true },
+      { kind: 'replyAll', icon: 'reply-all', label: answers.replyAll, isShown: this.hasOthers() },
+      // Do que não foi lido, só o original serve, e ele pode ser baixado e anexado.
+      {
+        kind: 'forward',
+        icon: 'forward',
+        label: answers.forward,
+        isShown: !this.message().isUnreadable,
+      },
+    ].filter(({ isShown }) => isShown) as { kind: AnswerKind; icon: string; label: string }[];
   });
   protected readonly originalUrl = computed(() => this.api.originalUrl(this.message().id));
 

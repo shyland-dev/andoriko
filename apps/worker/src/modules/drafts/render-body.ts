@@ -6,12 +6,13 @@ const ENTITIES: Record<string, string> = {
   '>': '&gt;',
   '"': '&quot;',
 };
-const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) => ENTITIES[char] ?? char);
+export const escapeHtml = (text: string) =>
+  text.replace(/[&<>"]/g, (char) => ENTITIES[char] ?? char);
 
 const TAGS = { strong: 'strong', em: 'em', underline: 'u', strike: 's' } as const;
 
 /** Sem isto, o HTML juntaria os espaços seguidos que a pessoa escreveu. */
-const keepSpaces = (text: string) =>
+export const keepSpaces = (text: string) =>
   text.replace(/^ | {2}/g, (spaces) => spaces.replace(' ', '&nbsp;'));
 
 function inlineToHtml(inline: WrittenInline): string {
@@ -26,7 +27,7 @@ function inlineToHtml(inline: WrittenInline): string {
 }
 
 /** Medidas em `px`: é o que os programas de e-mail entendem. */
-const QUOTE_STYLE = 'margin:0 0 0 8px;border-left:2px solid #cccccc;padding-left:12px';
+export const QUOTE_STYLE = 'margin:0 0 0 8px;border-left:2px solid #cccccc;padding-left:12px';
 
 function blockToHtml(block: WrittenBlock): string {
   switch (block.type) {

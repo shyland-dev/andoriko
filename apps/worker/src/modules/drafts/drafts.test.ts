@@ -38,6 +38,7 @@ const CONTENT: DraftContent = {
   ],
   subject: 'Orçamento',
   body: say('Segue o', 'valor.'),
+  source: null,
 };
 
 let cookie: string;
@@ -353,9 +354,28 @@ describe('enviar', () => {
     expect(await errorCode(await send(1))).toBe('draft_changed');
   });
 
-  it('não envia deixando os anexos para trás', async () => {
+  it('leva os anexos, e os arquivos do rascunho somem depois do envio', async () => {
+    await upload(new Uint8Array([1, 2]), { 'Content-Type': 'application/pdf' });
+    const messageId = await sent(send());
+    expect(await files()).toBe(1);
+    const email = await deliver(messageId);
+    expect(email.mock.lastCall).toMatchObject([
+      { attachments: [{ filename: 'a.pdf', type: 'application/pdf', disposition: 'attachment' }] },
+    ]);
+    expect(await files()).toBe(0);
+    const file = await call('GET', `/api/messages/${messageId}/attachments/0`, { cookie });
+    expect(new Uint8Array(await file.arrayBuffer())).toEqual(new Uint8Array([1, 2]));
+  });
+
+  it('sem o arquivo de um anexo, não envia e não deixa sobras', async () => {
     await upload(new Uint8Array(1));
-    expect(await errorCode(await send())).toBe('attachments_not_supported');
+    const stored = async () => (await env.RAW.list({ prefix: 'messages/' })).objects.length;
+    const before = await stored();
+    const { objects } = await env.RAW.list({ prefix: `drafts/${id}/` });
+    await env.RAW.delete(objects.map(({ key }) => key));
+    expect(await errorCode(await send())).toBe('attachment_missing');
+    expect(await stored()).toBe(before);
+    expect(await list()).toHaveLength(1);
   });
 
   it('ninguém mais envia', async () => {

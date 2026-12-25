@@ -2,7 +2,7 @@ export { parseAuthentication, type Authentication, type CheckResult } from './au
 export { encodeBase32 } from './base32';
 export { clientNetwork } from './client-network';
 export { describeDevice, type Device } from './describe-device';
-export { parseMessageIds } from './message-ids';
+export { formatReferences, parseMessageIds } from './message-ids';
 export { cleanFileName, clip, createSnippet, htmlToText } from './message-text';
 export {
   parseSearch,

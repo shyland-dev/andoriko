@@ -1,5 +1,5 @@
 <header class="header">
-  <h2 id="composer-heading" class="shy-h5 heading">{{ messages().compose.title }}</h2>
+  <h2 id="composer-heading" class="shy-h5 heading">{{ heading() }}</h2>
   <span class="status" role="status">{{ status() }}</span>
   @if (!isCompact()) {
     <button
@@ -144,6 +144,60 @@
     (changed)="composer.update({ body: $event })"
     (submitted)="composer.send()"
   />
+
+  @if (files().length > 0) {
+    <ul class="files" [attr.aria-label]="messages().compose.quote.attachments">
+      @for (file of files(); track file.position) {
+        <li class="file">
+          <shy-icon name="paperclip" />
+          <span class="file-name">{{ file.name }}</span>
+          <span class="file-size">{{ file.size }}</span>
+          <button
+            shyIconButton
+            type="button"
+            size="sm"
+            [label]="messages().compose.quote.removeAttachment(file.name)"
+            (click)="removeFile(file.position)"
+          >
+            <shy-icon name="x-lg" />
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (composer.content()?.source; as source) {
+    @if (source.hasQuote) {
+      <div class="quote">
+        <div class="quote-actions">
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            [attr.aria-expanded]="showsQuote()"
+            (click)="showsQuote.set(!showsQuote())"
+          >
+            {{ showsQuote() ? messages().message.hideQuote : messages().message.showQuote }}
+          </button>
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            (click)="removeQuote()"
+          >
+            {{ messages().compose.quote.remove }}
+          </button>
+        </div>
+        @if (showsQuote()) {
+          <app-quoted-message [source]="source" [attachments]="composer.sourceAttachments()" />
+        }
+      </div>
+    }
+  }
 </div>
 
 <footer class="footer">

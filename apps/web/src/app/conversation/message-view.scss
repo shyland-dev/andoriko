@@ -200,6 +200,13 @@
   color: var(--shy-color-text-muted);
 }
 
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--shy-space-2);
+  column-gap: var(--shy-space-2);
+}
+
 .attachments-title {
   margin-block-start: 0;
   margin-block-end: var(--shy-space-2);

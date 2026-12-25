@@ -285,5 +285,32 @@
         </ul>
       </section>
     }
+
+    <div class="answers" role="group" [attr.aria-label]="messages().answers.label(sender())">
+      @for (answer of answers(); track answer.kind) {
+        @if (isCompact()) {
+          <button
+            shyIconButton
+            type="button"
+            variant="outline"
+            [label]="answer.label"
+            (click)="answered.emit(answer.kind)"
+          >
+            <shy-icon [name]="answer.icon" />
+          </button>
+        } @else {
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            variant="outline"
+            intent="neutral"
+            (click)="answered.emit(answer.kind)"
+          >
+            <shy-icon slot="start" [name]="answer.icon" />{{ answer.label }}
+          </button>
+        }
+      }
+    </div>
   </div>
 }
