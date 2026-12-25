@@ -10,6 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import type { DraftAttachmentId } from '@andoriko/contracts';
 import {
   AlertComponent,
   ButtonComponent,
@@ -30,6 +31,8 @@ import { Composer } from './composer';
 import { parseChips, toChip, toRecipient, type RecipientKind } from './recipients';
 import { QuotedMessage } from './quoted-message';
 import { RichText } from './rich-text';
+
+const hasFiles = ({ dataTransfer }: DragEvent) => dataTransfer?.types.includes('Files') ?? false;
 
 const KINDS = ['to', 'cc', 'bcc'] as const;
 
@@ -56,6 +59,12 @@ const KINDS = ['to', 'cc', 'bcc'] as const;
     'aria-labelledby': 'composer-heading',
     '[attr.aria-modal]': 'composer.coversPage() ? "true" : null',
     '[class.covering]': 'composer.coversPage()',
+    '[class.receiving]': 'isReceiving()',
+    '(dragover)': 'dragOver($event)',
+    '(dragleave)': 'dragLeave($event)',
+    '(drop)': 'drop($event)',
+    '(document:dragover)': 'keepPage($event)',
+    '(document:drop)': 'keepPage($event)',
     '(keydown.escape)': 'escape($any($event))',
     '(keydown.control.enter)': 'sendByKey($event)',
     '(keydown.meta.enter)': 'sendByKey($event)',
@@ -103,13 +112,54 @@ export class ComposerPanel {
     return kind === undefined ? compose.title : answers.title[kind];
   });
   protected readonly showsQuote = signal(false);
-  protected readonly files = computed(() =>
+  protected readonly originalFiles = computed(() =>
     this.composer.keptAttachments().map(({ position, fileName, size }) => ({
       position,
       name: fileName || this.messages().attachments.unnamed(position + 1),
       size: formatSize(size, this.i18n.locale()),
     })),
   );
+  /** As imagens do corpo só aparecem aqui enquanto sobem, ou se falharem. */
+  protected readonly files = computed(() => {
+    const locale = this.i18n.locale();
+    const { unnamed, failed } = this.messages().compose.files;
+    return [
+      ...this.composer
+        .attachments()
+        .filter(({ isInline }) => !isInline)
+        .map(({ id, fileName, size }) => ({
+          id,
+          name: fileName,
+          detail: formatSize(size, locale),
+          url: this.composer.attachmentUrl(id),
+          hasFailed: false,
+        })),
+      ...this.composer.uploads().map(({ id, file, progress, hasFailed }) => ({
+        id,
+        name: file.name,
+        detail: hasFailed
+          ? failed
+          : progress.toLocaleString(locale, { style: 'percent', maximumFractionDigits: 0 }),
+        url: undefined,
+        hasFailed,
+      })),
+    ].map((file) => ({ ...file, name: file.name || unnamed }));
+  });
+  /** Só o que muda de fato: ler cada porcentagem atrapalharia. */
+  protected readonly fileStatus = computed(() => {
+    const uploads = this.composer.uploads();
+    const { uploading, attached } = this.messages().compose.files;
+    if (uploads.some(({ hasFailed }) => !hasFailed)) return uploading;
+    const count = this.composer.attachments().length;
+    return this.hasAttached() && uploads.length === 0 && count > 0 ? attached(count) : '';
+  });
+  private readonly hasAttached = signal(false);
+  protected readonly isReceiving = signal(false);
+  protected readonly addImage = (file: File) => {
+    this.hasAttached.set(true);
+    return this.composer.attach([file], true)[0];
+  };
+  protected readonly imageUrl = (id: DraftAttachmentId) => this.composer.attachmentUrl(id);
   protected readonly senders = computed(() => {
     const addresses = (this.mailboxes.all() ?? []).flatMap((mailbox) => mailbox.addresses);
     // Um endereço que a pessoa deixou de acessar aparece, para ela ver por que não envia.
@@ -174,6 +224,48 @@ export class ComposerPanel {
   protected removeQuote(): void {
     this.composer.updateSource({ hasQuote: false });
     this.editor().focus();
+  }
+
+  protected pickFiles(event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const files = [...(field.files ?? [])];
+    // Para escolher o mesmo arquivo de novo valer.
+    field.value = '';
+    this.attach(files);
+  }
+
+  protected attach(files: File[]): void {
+    if (files.length === 0) return;
+    this.hasAttached.set(true);
+    this.composer.attach(files);
+  }
+
+  protected removeUpload(id: DraftAttachmentId): void {
+    this.editor().removeImage(id);
+    void this.composer.removeAttachment(id);
+    this.editor().focus();
+  }
+
+  protected dragOver(event: DragEvent): void {
+    if (hasFiles(event) && !this.composer.isSending()) this.isReceiving.set(true);
+  }
+
+  protected dragLeave({ relatedTarget, currentTarget }: DragEvent): void {
+    const isInside = (currentTarget as Element).contains(relatedTarget as Element | null);
+    if (!isInside) this.isReceiving.set(false);
+  }
+
+  protected drop(event: DragEvent): void {
+    this.isReceiving.set(false);
+    // O editor já recebeu o que foi solto no texto.
+    if (event.defaultPrevented || !hasFiles(event) || this.composer.isSending()) return;
+    event.preventDefault();
+    this.attach([...(event.dataTransfer?.files ?? [])]);
+  }
+
+  /** Soltar um arquivo fora do painel abriria o arquivo no lugar da mensagem. */
+  protected keepPage(event: DragEvent): void {
+    if (hasFiles(event)) event.preventDefault();
   }
 
   protected removeFile(position: number): void {

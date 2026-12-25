@@ -1,4 +1,6 @@
-import type { DraftId } from '@andoriko/contracts';
+import type { DraftAttachmentId, DraftId } from '@andoriko/contracts';
+
+export const newAttachmentId = () => newDraftId() as string as DraftAttachmentId;
 
 /** UUIDv7, como os ids do servidor: os primeiros 48 bits são a hora, e o resto é sorteado. */
 export function newDraftId(): DraftId {

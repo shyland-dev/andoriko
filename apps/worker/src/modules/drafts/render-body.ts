@@ -1,4 +1,9 @@
-import type { WrittenBlock, WrittenBody, WrittenInline } from '@andoriko/contracts';
+import type {
+  DraftAttachmentId,
+  WrittenBlock,
+  WrittenBody,
+  WrittenInline,
+} from '@andoriko/contracts';
 
 const ENTITIES: Record<string, string> = {
   '&': '&amp;',
@@ -15,14 +20,33 @@ const TAGS = { strong: 'strong', em: 'em', underline: 'u', strike: 's' } as cons
 export const keepSpaces = (text: string) =>
   text.replace(/^ | {2}/g, (spaces) => spaces.replace(' ', '&nbsp;'));
 
+/** Liga a imagem do corpo ao arquivo que vai na mensagem. */
+export const contentIdOf = (id: DraftAttachmentId) => `${id}@andoriko`;
+
+function contentToHtml(inline: WrittenInline): string {
+  switch (inline.type) {
+    case 'text':
+      return keepSpaces(escapeHtml(inline.text));
+    case 'hard_break':
+      return '<br>';
+    case 'image': {
+      const { attachmentId, alt, width } = inline.attrs;
+      // O Outlook ignora o estilo e só respeita o atributo de largura.
+      return (
+        `<img src="cid:${contentIdOf(attachmentId)}" alt="${escapeHtml(alt)}" ` +
+        `width="${width.toString()}" style="max-width:100%;height:auto">`
+      );
+    }
+  }
+}
+
 function inlineToHtml(inline: WrittenInline): string {
-  const content = inline.type === 'text' ? keepSpaces(escapeHtml(inline.text)) : '<br>';
   return (inline.marks ?? []).reduceRight(
     (inner, mark) =>
       mark.type === 'link'
         ? `<a href="${escapeHtml(mark.attrs.href)}">${inner}</a>`
         : `<${TAGS[mark.type]}>${inner}</${TAGS[mark.type]}>`,
-    content,
+    contentToHtml(inline),
   );
 }
 
@@ -55,6 +79,7 @@ const MAX_INDENT = 10;
 
 function inlineToText(inline: WrittenInline): string {
   if (inline.type === 'hard_break') return '\n';
+  if (inline.type === 'image') return inline.attrs.alt === '' ? '' : `[${inline.attrs.alt}]`;
   const link = inline.marks?.find((mark) => mark.type === 'link');
   if (link === undefined) return inline.text;
   const { href } = link.attrs;

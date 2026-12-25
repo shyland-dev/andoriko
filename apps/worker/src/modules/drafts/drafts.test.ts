@@ -1,4 +1,5 @@
 import {
+  draftAttachmentListSchema,
   draftAttachmentSchema,
   draftListSchema,
   draftSaveResultSchema,
@@ -7,6 +8,7 @@ import {
   FILE_NAME_HEADER,
   MAX_ATTACHMENTS_SIZE,
   MAX_DRAFTS,
+  type DraftAttachmentId,
   type DraftContent,
   type WrittenBody,
 } from '@andoriko/contracts';
@@ -71,12 +73,39 @@ const upload = (
   content: Uint8Array<ArrayBuffer>,
   headers: Record<string, string> = {},
   as = cookie,
+  file = newId(),
 ) =>
-  exports.default.fetch(`${ORIGIN}/api/drafts/${id}/attachments`, {
-    method: 'POST',
+  exports.default.fetch(`${ORIGIN}/api/drafts/${id}/attachments/${file}`, {
+    method: 'PUT',
     headers: { Origin: ORIGIN, Cookie: as, [FILE_NAME_HEADER]: 'a.pdf', ...headers },
     body: content,
   });
+
+/** Uma imagem no corpo. */
+async function uploadImage(content: Uint8Array<ArrayBuffer>): Promise<string> {
+  const response = await upload(
+    content,
+    { 'Content-Type': 'image/png' },
+    cookie,
+    `${newId()}?inline=true`,
+  );
+  return draftAttachmentSchema.parse(await response.json()).id;
+}
+
+const picture = (attachmentId: string, alt = ''): WrittenBody => [
+  {
+    type: 'paragraph',
+    content: [
+      {
+        type: 'image',
+        attrs: { attachmentId: attachmentId as DraftAttachmentId, alt, width: 320 },
+      },
+    ],
+  },
+];
+
+const copy = (from: string, to = id, as = cookie) =>
+  call('POST', `/api/drafts/${to}/attachments`, { cookie: as, body: { from } });
 
 const files = async () => (await env.RAW.list({ prefix: `drafts/${id}/` })).objects.length;
 
@@ -244,6 +273,61 @@ describe('anexos', () => {
   });
 });
 
+describe('imagens e cópias', () => {
+  it('repetir um envio sem resposta não duplica o anexo', async () => {
+    await save(0);
+    const file = newId();
+    await upload(new Uint8Array([1]), {}, cookie, file);
+    const again = await upload(new Uint8Array([1]), {}, cookie, file);
+    expect(again.status).toBe(201);
+    expect((await read()).attachments).toHaveLength(1);
+  });
+
+  it('mostra a imagem do corpo, sem contar como anexo na lista', async () => {
+    await save(0);
+    const image = await uploadImage(new Uint8Array([7]));
+    expect((await read()).attachments).toMatchObject([{ id: image, isInline: true }]);
+    expect((await list())[0]?.hasAttachments).toBe(false);
+    const response = await call('GET', `/api/drafts/${id}/attachments/${image}`, { cookie });
+    expect(response.headers.get('Content-Type')).toBe('image/png');
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([7]));
+  });
+
+  it('um arquivo que não é imagem segura nunca abre como página', async () => {
+    await save(0);
+    const file = newId();
+    await upload(new Uint8Array([1]), { 'Content-Type': 'text/html' }, cookie, file);
+    const response = await call('GET', `/api/drafts/${id}/attachments/${file}`, { cookie });
+    await response.arrayBuffer();
+    expect(response.headers.get('Content-Type')).toBe('application/octet-stream');
+    expect(response.headers.get('Content-Disposition')).toMatch(/^attachment/);
+  });
+
+  it('separar um rascunho leva os anexos, com os mesmos ids', async () => {
+    await save(0);
+    const image = await uploadImage(new Uint8Array([7]));
+    const other = newId();
+    await save(0, { body: picture(image) }, cookie, other);
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const { attachments } = draftAttachmentListSchema.parse(await (await copy(id, other)).json());
+      expect(attachments).toMatchObject([{ id: image, isInline: true }]);
+    }
+    await call('DELETE', `/api/drafts/${id}`, { cookie });
+    const response = await call('GET', `/api/drafts/${other}/attachments/${image}`, { cookie });
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([7]));
+  });
+
+  it('remover em um rascunho não remove na cópia', async () => {
+    await save(0);
+    const image = await uploadImage(new Uint8Array([7]));
+    const other = newId();
+    await save(0, {}, cookie, other);
+    await copy(id, other);
+    await call('DELETE', `/api/drafts/${other}/attachments/${image}`, { cookie });
+    expect((await read()).attachments).toHaveLength(1);
+  });
+});
+
 describe('enviar', () => {
   const RECIPIENTS: DraftContent['recipients'] = [
     { kind: 'cc', name: '', address: 'BIA@example.org' },
@@ -367,6 +451,29 @@ describe('enviar', () => {
     expect(new Uint8Array(await file.arrayBuffer())).toEqual(new Uint8Array([1, 2]));
   });
 
+  it('a imagem vai no corpo, e a que foi tirada dele não vai', async () => {
+    const image = await uploadImage(new Uint8Array([7]));
+    await uploadImage(new Uint8Array([8]));
+    await save(1, { recipients: RECIPIENTS, body: picture(image, 'Vista "norte"') });
+    const email = await deliver(await sent(send(2)));
+    const contentId = `${image}@andoriko`;
+    expect(email.mock.lastCall).toMatchObject([
+      {
+        text: '[Vista "norte"]',
+        html:
+          `<div><img src="cid:${contentId}" alt="Vista &quot;norte&quot;" width="320" ` +
+          'style="max-width:100%;height:auto"></div>',
+        attachments: [{ type: 'image/png', disposition: 'inline', contentId }],
+      },
+    ]);
+    expect((email.mock.lastCall?.[0] as { attachments: unknown[] }).attachments).toHaveLength(1);
+  });
+
+  it('não envia com uma imagem que não está mais guardada', async () => {
+    await save(1, { recipients: RECIPIENTS, body: picture(newId()) });
+    expect(await errorCode(await send(2))).toBe('attachment_missing');
+  });
+
   it('sem o arquivo de um anexo, não envia e não deixa sobras', async () => {
     await upload(new Uint8Array(1));
     const stored = async () => (await env.RAW.list({ prefix: 'messages/' })).objects.length;
@@ -407,10 +514,16 @@ describe('acesso', () => {
       await save(1, { body: say('invadido') }, other),
       await call('DELETE', `/api/drafts/${id}`, { cookie: other }),
       await upload(new Uint8Array(1), {}, other),
+      await call('GET', `/api/drafts/${id}/attachments/${attachmentId}`, { cookie: other }),
       await call('DELETE', `/api/drafts/${id}/attachments/${attachmentId}`, { cookie: other }),
     ];
-    expect(refused.map(({ status }) => status)).toEqual([404, 404, 404, 404, 404]);
+    expect(refused.map(({ status }) => status)).toEqual([404, 404, 404, 404, 404, 404]);
     expect((await save(0, { body: say('invadido') }, other)).ok).toBe(false);
+    // Nem para dentro, nem para fora de um rascunho de outra pessoa.
+    const own = newId();
+    await save(0, {}, other, own);
+    expect((await copy(id, own, other)).status).toBe(404);
+    expect((await copy(own, id, other)).status).toBe(404);
     expect(await read()).toMatchObject({ revision: 1, content: CONTENT });
     expect(await files()).toBe(1);
   });
@@ -422,8 +535,10 @@ describe('acesso', () => {
       await save(0, {}, ''),
       await call('DELETE', `/api/drafts/${id}`),
       await upload(new Uint8Array(1), {}, ''),
+      await call('GET', `/api/drafts/${id}/attachments/${newId()}`),
       await call('DELETE', `/api/drafts/${id}/attachments/${newId()}`),
+      await copy(newId(), id, ''),
     ];
-    expect(responses.map(({ status }) => status)).toEqual([401, 401, 401, 401, 401, 401]);
+    expect(responses.map(({ status }) => status)).toEqual(Array(8).fill(401));
   });
 });

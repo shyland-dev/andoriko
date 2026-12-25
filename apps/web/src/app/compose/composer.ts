@@ -1,6 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, DestroyRef, DOCUMENT, inject, Injectable, signal } from '@angular/core';
-import type { Draft, DraftContent, DraftId, DraftSource, Message } from '@andoriko/contracts';
+import {
+  listBodyImages,
+  MAX_ATTACHMENTS_SIZE,
+  MAX_DRAFT_ATTACHMENTS,
+  type Draft,
+  type DraftAttachment,
+  type DraftAttachmentId,
+  type DraftContent,
+  type DraftId,
+  type DraftSource,
+  type Message,
+} from '@andoriko/contracts';
 import { SnackbarService } from '@shyland-dev/ui';
 
 import { Compact } from '../compact';
@@ -8,10 +19,12 @@ import { readRequestError } from '../forms/request-error';
 import { I18n } from '../i18n/i18n';
 import type { Messages } from '../i18n/pt-br';
 import { Mailboxes } from '../mail/mailboxes';
-import { createAnswer, type AnswerKind } from './answer';
-import { DraftApi } from './draft-api';
-import { newDraftId } from './new-draft-id';
+import { createAnswer, isBodyImage, type AnswerKind } from './answer';
+import { withoutImages } from './body-images';
+import { attachmentUrl, DraftApi } from './draft-api';
+import { newAttachmentId, newDraftId } from './new-draft-id';
 import { isValidAddress } from './recipients';
+import { Uploads, type Upload } from './uploads';
 
 const SAVE_AFTER = 800;
 const RETRY_AFTER = 5_000;
@@ -20,7 +33,7 @@ const UNDO_FOR = 8_000;
 
 const EMPTY: DraftContent = { from: '', recipients: [], subject: '', body: [], source: null };
 
-type OpenDraft = Pick<Draft, 'id' | 'revision' | 'content' | 'sourceAttachments'>;
+type OpenDraft = Pick<Draft, 'id' | 'revision' | 'content' | 'attachments' | 'sourceAttachments'>;
 /** `changed`: outra aba salvou depois. `missing`: foi apagado ou enviado em outra aba. */
 type Conflict = 'changed' | 'missing';
 type SendError = keyof Messages['compose']['errors'];
@@ -31,6 +44,9 @@ function isEmpty({ recipients, subject, body }: DraftContent): boolean {
   );
   return recipients.length === 0 && subject.trim() === '' && isBlank;
 }
+
+const sizeOf = (files: readonly { size: number }[]) =>
+  files.reduce((total, { size }) => total + size, 0);
 
 const SEND_ERRORS: Record<string, SendError> = {
   no_recipients: 'noRecipients',
@@ -52,6 +68,7 @@ export class Composer {
   private readonly mailboxes = inject(Mailboxes);
   private readonly messages = this.i18n.messages;
   private readonly snackbar = inject(SnackbarService);
+  private readonly allUploads = inject(Uploads);
 
   private readonly draft = signal<OpenDraft | undefined>(undefined);
   private readonly sessionState = signal(0);
@@ -59,6 +76,7 @@ export class Composer {
   private readonly conflictState = signal<Conflict | undefined>(undefined);
   private readonly sendingState = signal(false);
   private readonly errorState = signal<SendError | undefined>(undefined);
+  private readonly fileErrorState = signal<string | undefined>(undefined);
   private readonly hiddenState = signal<ReadonlySet<DraftId>>(new Set());
   private readonly changesState = signal(0);
 
@@ -74,6 +92,12 @@ export class Composer {
     return this.sourceAttachments().filter(({ position }) => kept.includes(position));
   });
   readonly sourceAttachments = computed(() => this.draft()?.sourceAttachments ?? []);
+  readonly attachments = computed(() => this.draft()?.attachments ?? []);
+  /** Arquivos desta mensagem que ainda não subiram. */
+  readonly uploads = computed(() => {
+    const id = this.draft()?.id;
+    return id === undefined ? [] : this.allUploads.of(id);
+  });
   readonly isOpen = computed(() => this.draft() !== undefined);
   /** Muda a cada mensagem aberta: a tela começa de novo. */
   readonly session = this.sessionState.asReadonly();
@@ -84,6 +108,8 @@ export class Composer {
     const error = this.errorState();
     return error && this.messages().compose.errors[error];
   });
+  /** Arquivos que não entraram. */
+  readonly fileError = this.fileErrorState.asReadonly();
   readonly isExpanded = signal(false);
   /** Ocupa a tela inteira: o que está atrás não pode receber foco. */
   readonly coversPage = computed(() => this.isOpen() && (this.isCompact() || this.isExpanded()));
@@ -95,7 +121,8 @@ export class Composer {
   constructor() {
     const { defaultView } = this.document;
     const warn = (event: BeforeUnloadEvent) => {
-      if (this.isDirty || this.saving !== undefined) event.preventDefault();
+      if (this.isDirty || this.saving !== undefined || this.allUploads.isActive())
+        event.preventDefault();
     };
     const saveNow = () => {
       if (this.document.visibilityState === 'hidden') void this.flush();
@@ -116,7 +143,7 @@ export class Composer {
       return;
     }
     const id = newDraftId();
-    this.show({ id, revision: 0, content: EMPTY, sourceAttachments: [] });
+    this.show({ id, revision: 0, content: EMPTY, attachments: [], sourceAttachments: [] });
   }
 
   /** Responde ou encaminha. O que estava aberto é guardado antes. */
@@ -136,7 +163,63 @@ export class Composer {
       locale: this.i18n.locale(),
     });
     const { attachments: sourceAttachments } = message;
-    this.show({ id: newDraftId(), revision: 0, content, sourceAttachments });
+    this.show({ id: newDraftId(), revision: 0, content, attachments: [], sourceAttachments });
+  }
+
+  /** O endereço da imagem ou do arquivo. Sem valor, ele não é desta mensagem. */
+  attachmentUrl(id: DraftAttachmentId): string | undefined {
+    const draftId = this.draft()?.id;
+    const isKnown = [...this.attachments(), ...this.uploads()].some((file) => file.id === id);
+    return draftId !== undefined && isKnown ? attachmentUrl(draftId, id) : undefined;
+  }
+
+  /** Inclui os arquivos que cabem e diz quais não couberam. Devolve o id de cada um. */
+  attach(files: readonly File[], isInline = false): (DraftAttachmentId | undefined)[] {
+    this.fileErrorState.set(undefined);
+    const refused: string[] = [];
+    const ids = files.map((file) => {
+      const draft = this.draft();
+      if (draft === undefined) return undefined;
+      if (!this.fits(file)) this.dropUnusedImages();
+      if (!this.fits(file)) {
+        refused.push(file.name);
+        return undefined;
+      }
+      const id = newAttachmentId();
+      if (draft.revision === 0) this.isDirty = true;
+      void this.upload(draft.id, { id, file, isInline });
+      return id;
+    });
+    if (refused.length > 0) {
+      this.fileErrorState.set(this.messages().compose.files.tooLarge(refused));
+    }
+    return ids;
+  }
+
+  retryUpload(id: DraftAttachmentId): void {
+    const upload = this.uploads().find((item) => item.id === id);
+    if (upload !== undefined) void this.upload(upload.draftId, upload);
+  }
+
+  async removeAttachment(id: DraftAttachmentId): Promise<void> {
+    this.errorState.set(undefined);
+    this.fileErrorState.set(undefined);
+    if (this.allUploads.has(id)) {
+      this.allUploads.cancel(id);
+      return;
+    }
+    const draftId = this.draft()?.id;
+    const removed = this.attachments().find((file) => file.id === id);
+    if (draftId === undefined || removed === undefined) return;
+    this.setAttachments(draftId, (files) => files.filter((file) => file !== removed));
+    try {
+      await this.api.detach(draftId, id);
+    } catch (cause) {
+      if (readRequestError(cause).code === 'not_found') return;
+      this.setAttachments(draftId, (files) => [...files, removed]);
+      const { removeFailed } = this.messages().compose.files;
+      this.snackbar.show(removeFailed(removed.fileName), { intent: 'danger' });
+    }
   }
 
   /** Muda o que vai da mensagem original. */
@@ -178,7 +261,7 @@ export class Composer {
     const saved = this.draft();
     if (saved?.id !== draft.id) return saved === undefined;
     this.hide();
-    if (isEmpty(saved.content)) {
+    if (this.isBlank(saved)) {
       if (saved.revision > 0) await this.remove(saved.id);
     } else if (wasEdited) {
       this.snackbar.show(this.messages().compose.closed);
@@ -195,7 +278,7 @@ export class Composer {
     await this.saving;
     const latest = this.draft() ?? draft;
     this.hide();
-    if (isEmpty(latest.content)) {
+    if (this.isBlank(latest)) {
       if (latest.revision > 0) await this.remove(latest.id);
       this.notify();
       return;
@@ -203,6 +286,7 @@ export class Composer {
     await this.discardWithUndo(latest.id, latest.revision > 0, async () => {
       if (await this.close()) {
         this.show(latest);
+        void this.refreshAttachments(latest);
         // O que não chegou a ser salvo antes de excluir.
         this.isDirty = true;
         this.schedule(SAVE_AFTER);
@@ -217,12 +301,56 @@ export class Composer {
   }
 
   /** Continua com o que está na tela, em um rascunho novo. O outro fica como está. */
-  keepMine(): void {
+  async keepMine(): Promise<void> {
+    const conflict = this.conflictState();
+    if (conflict === undefined || this.sendingState()) return;
+    this.sendingState.set(true);
+    try {
+      // Os que estão subindo vão para o rascunho antigo, e são copiados com os outros.
+      if (this.uploads().length > 0) await this.allUploads.settle();
+      const draft = this.draft();
+      if (draft !== undefined) await this.separate(draft, conflict);
+    } finally {
+      this.sendingState.set(false);
+    }
+  }
+
+  private async separate(draft: OpenDraft, conflict: Conflict): Promise<void> {
     const id = newDraftId();
-    this.draft.update((draft) => draft && { ...draft, id, revision: 0 });
+    const goBack = () => {
+      this.draft.set({ ...draft, content: this.content() ?? draft.content });
+      this.conflictState.set(conflict);
+      this.allUploads.move(id, draft.id);
+    };
+    this.draft.set({ ...draft, id, revision: 0 });
+    this.allUploads.move(draft.id, id);
     this.conflictState.set(undefined);
     this.isDirty = true;
-    void this.flush();
+    const isSaved = await this.flush();
+    if (draft.attachments.length === 0) return;
+    if (!isSaved) {
+      goBack();
+      return;
+    }
+    try {
+      const attachments = await this.api.copyAttachments(draft.id, id);
+      this.setAttachments(id, () => attachments);
+    } catch (cause) {
+      const { code } = readRequestError(cause);
+      if (code !== 'not_found' && code !== 'attachment_missing') {
+        await this.remove(id);
+        goBack();
+        return;
+      }
+      // Os arquivos saíram junto com o outro rascunho. O texto continua.
+      const saved = this.draft();
+      if (saved === undefined) return;
+      const body = withoutImages(saved.content.body);
+      this.show({ ...saved, attachments: [], content: { ...saved.content, body } });
+      this.fileErrorState.set(this.messages().compose.files.lost);
+      this.isDirty = true;
+      this.schedule(0);
+    }
   }
 
   /** Troca o que está na tela pelo que a outra aba salvou. */
@@ -243,7 +371,77 @@ export class Composer {
     if (recipients.length === 0) this.errorState.set('noRecipients');
     else if (!recipients.every(({ address }) => isValidAddress(address))) {
       this.errorState.set('invalidRecipients');
-    } else await this.sendSaved();
+    } else if (this.uploads().some(({ hasFailed }) => hasFailed)) {
+      this.errorState.set('uploadFailed');
+    } else if (this.uploads().length > 0) this.errorState.set('uploading');
+    else await this.sendSaved();
+  }
+
+  private async upload(
+    draftId: DraftId,
+    file: Pick<Upload, 'id' | 'file' | 'isInline'>,
+  ): Promise<void> {
+    this.errorState.set(undefined);
+    const attachment = await this.allUploads.send(draftId, file, () =>
+      this.draft()?.id === draftId ? this.flush() : Promise.resolve(true),
+    );
+    const isOpen = this.draft()?.id === draftId;
+    if (attachment !== undefined) {
+      this.setAttachments(draftId, (files) => [...files, attachment]);
+      if (this.errorState() === 'uploading') this.errorState.set(undefined);
+      this.notify();
+    } else if (!isOpen && this.allUploads.has(file.id) && !this.hidden().has(draftId)) {
+      const { uploadFailed } = this.messages().compose.files;
+      this.snackbar.show(uploadFailed(file.file.name), { intent: 'danger' });
+    }
+  }
+
+  private setAttachments(
+    draftId: DraftId,
+    change: (files: readonly DraftAttachment[]) => DraftAttachment[],
+  ): void {
+    this.draft.update((draft) =>
+      draft?.id === draftId ? { ...draft, attachments: change(draft.attachments) } : draft,
+    );
+  }
+
+  /** O que subiu enquanto a mensagem estava fechada. */
+  private async refreshAttachments({ id, revision }: OpenDraft): Promise<void> {
+    if (revision === 0) return;
+    try {
+      const { attachments } = await this.api.read(id);
+      this.setAttachments(id, () => attachments);
+    } catch {
+      // Fica a lista de antes.
+    }
+  }
+
+  /** Conta também o que segue da mensagem original. */
+  private fits(file: File): boolean {
+    const source = this.content()?.source;
+    const quoted = source?.hasQuote ? this.sourceAttachments().filter(isBodyImage) : [];
+    const original = new Set([...this.keptAttachments(), ...quoted]);
+    const uploading = this.uploads();
+    const used =
+      sizeOf(this.attachments()) +
+      sizeOf([...original]) +
+      sizeOf(uploading.map((item) => item.file));
+    return (
+      used + file.size <= MAX_ATTACHMENTS_SIZE &&
+      this.attachments().length + uploading.length < MAX_DRAFT_ATTACHMENTS
+    );
+  }
+
+  /** As imagens tiradas do corpo ficam guardadas para o desfazer, até faltar espaço. */
+  private dropUnusedImages(): void {
+    const used = new Set(listBodyImages(this.content()?.body ?? []));
+    this.attachments()
+      .filter(({ id, isInline }) => isInline && !used.has(id))
+      .forEach(({ id }) => void this.removeAttachment(id));
+  }
+
+  private isBlank({ id, content, attachments }: OpenDraft): boolean {
+    return isEmpty(content) && attachments.length === 0 && this.allUploads.of(id).length === 0;
   }
 
   private async sendSaved(): Promise<void> {
@@ -295,12 +493,17 @@ export class Composer {
   private show(draft: OpenDraft): void {
     if (!this.isOpen()) this.returnFocus = this.document.activeElement as HTMLElement | null;
     clearTimeout(this.timer);
-    const { id, revision, content, sourceAttachments } = draft;
-    this.draft.set({ id, revision, content, sourceAttachments });
+    const { id, revision, content, attachments, sourceAttachments } = draft;
+    this.draft.set({ id, revision, content, attachments, sourceAttachments });
+    // A resposta se perdeu, mas o arquivo chegou.
+    attachments.forEach((file) => {
+      this.allUploads.forget(file.id);
+    });
     this.isDirty = false;
     this.statusState.set('idle');
     this.conflictState.set(undefined);
     this.errorState.set(undefined);
+    this.fileErrorState.set(undefined);
     this.sessionState.update((session) => session + 1);
   }
 
@@ -334,7 +537,7 @@ export class Composer {
       const draft = this.draft();
       if (draft === undefined || !this.isDirty) return true;
       if (this.conflictState() !== undefined) return false;
-      if (draft.revision === 0 && isEmpty(draft.content)) {
+      if (draft.revision === 0 && this.isBlank(draft)) {
         this.isDirty = false;
         return true;
       }
@@ -384,6 +587,9 @@ export class Composer {
   }
 
   private async remove(id: DraftId): Promise<void> {
+    this.allUploads.of(id).forEach((upload) => {
+      this.allUploads.cancel(upload.id);
+    });
     try {
       await this.api.remove(id);
     } catch (cause) {

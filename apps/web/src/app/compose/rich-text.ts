@@ -12,7 +12,7 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import type { WrittenBody } from '@andoriko/contracts';
+import { BODY_IMAGE_TYPES, type DraftAttachmentId, type WrittenBody } from '@andoriko/contracts';
 import {
   ButtonComponent,
   IconButtonComponent,
@@ -30,13 +30,21 @@ import {
 import { history, redo, undo } from 'prosemirror-history';
 import { inputRules, wrappingInputRule } from 'prosemirror-inputrules';
 import { keymap } from 'prosemirror-keymap';
-import type { MarkType, NodeType } from 'prosemirror-model';
+import type { MarkType, Node, NodeType } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list';
-import { EditorState, TextSelection, type Command } from 'prosemirror-state';
-import { EditorView } from 'prosemirror-view';
+import { EditorState, NodeSelection, TextSelection, type Command } from 'prosemirror-state';
+import { EditorView, type NodeView } from 'prosemirror-view';
 
 import { I18n } from '../i18n/i18n';
-import { editorSchema, toBody, toDocument, toHref } from './editor-schema';
+import {
+  editorSchema,
+  keepImages,
+  toBody,
+  toDocument,
+  toHref,
+  type ImageAttributes,
+} from './editor-schema';
+import { readImage } from './read-image';
 
 const { marks, nodes } = editorSchema;
 
@@ -108,15 +116,24 @@ export class RichText {
     read: ElementRef,
   });
   private view: EditorView | undefined;
+  /** As que acabaram de entrar aparecem antes de subir. */
+  private readonly localImages = new Map<DraftAttachmentId, string>();
 
   /** Só o valor inicial: depois, quem manda é o editor. */
   readonly initial = input.required<WrittenBody>();
   readonly label = input.required<string>();
+  /** Guarda o arquivo de uma imagem do corpo. Sem valor, ela não coube. */
+  readonly addImage = input.required<(file: File) => DraftAttachmentId | undefined>();
+  /** Sem valor, a imagem não é desta mensagem. */
+  readonly imageUrl = input.required<(id: DraftAttachmentId) => string | undefined>();
   readonly changed = output<WrittenBody>();
+  /** Arquivos colados ou soltos no texto que não vão no corpo. */
+  readonly filesAdded = output<File[]>();
   readonly submitted = output();
 
   protected readonly messages = inject(I18n).messages;
   protected readonly formats = FORMATS;
+  protected readonly imageTypes = BODY_IMAGE_TYPES.join(',');
   private readonly state = signal<EditorState | undefined>(undefined);
   protected readonly active = computed(() => {
     const state = this.state();
@@ -130,6 +147,13 @@ export class RichText {
       ),
     );
   });
+  /** A imagem selecionada. */
+  protected readonly image = computed(() => {
+    const selection = this.state()?.selection;
+    return selection instanceof NodeSelection && selection.node.type === nodes.image
+      ? (selection.node.attrs as ImageAttributes)
+      : undefined;
+  });
   protected readonly isLinking = signal(false);
   protected readonly linkFailed = signal(false);
 
@@ -142,6 +166,80 @@ export class RichText {
 
   focus(): void {
     this.view?.focus();
+  }
+
+  /** Tira do texto uma imagem que não vai sair. */
+  removeImage(id: DraftAttachmentId): void {
+    if (this.view === undefined) return;
+    const change = this.view.state.tr;
+    this.view.state.doc.descendants((node, position) => {
+      if (node.type !== nodes.image || (node.attrs as ImageAttributes).attachmentId !== id) return;
+      const start = change.mapping.map(position);
+      change.delete(start, start + node.nodeSize);
+    });
+    if (change.docChanged) this.view.dispatch(change);
+  }
+
+  protected pickImages(event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const files = [...(field.files ?? [])];
+    // Para escolher o mesmo arquivo de novo valer.
+    field.value = '';
+    void this.addFiles(files);
+  }
+
+  protected describeImage(event: Event): void {
+    const { view } = this;
+    if (view === undefined || this.image() === undefined) return;
+    const { value } = event.target as HTMLInputElement;
+    view.dispatch(view.state.tr.setNodeAttribute(view.state.selection.from, 'alt', value));
+  }
+
+  protected leaveImage(event: Event): void {
+    // O Escape daqui não fecha a mensagem.
+    event.preventDefault();
+    event.stopPropagation();
+    this.focus();
+  }
+
+  private async addFiles(files: File[]): Promise<void> {
+    const others: File[] = [];
+    for (const file of files) {
+      const image = BODY_IMAGE_TYPES.includes(file.type) ? await readImage(file) : undefined;
+      if (image === undefined) {
+        others.push(file);
+        continue;
+      }
+      const attachmentId = this.addImage()(file);
+      if (attachmentId === undefined || this.view === undefined) continue;
+      this.localImages.set(attachmentId, image.url);
+      const node = nodes.image.create({ attachmentId, alt: '', width: image.width });
+      this.view.dispatch(this.view.state.tr.replaceSelectionWith(node).scrollIntoView());
+      this.view.focus();
+    }
+    if (others.length > 0) this.filesAdded.emit(others);
+  }
+
+  private showImage(node: Node): NodeView {
+    const dom = document.createElement('img');
+    const show = ({ attrs }: Node) => {
+      const { attachmentId, alt, width } = attrs as ImageAttributes;
+      dom.alt = alt;
+      dom.width = width;
+      return attachmentId;
+    };
+    const id = show(node);
+    const url = this.localImages.get(id) ?? this.imageUrl()(id);
+    if (url !== undefined) dom.src = url;
+    return {
+      dom,
+      update: (next) => {
+        if (next.type !== nodes.image) return false;
+        if ((next.attrs as ImageAttributes).attachmentId !== id) return false;
+        show(next);
+        return true;
+      },
+    };
   }
 
   protected apply(format: Format): void {
@@ -258,6 +356,26 @@ export class RichText {
         'aria-label': this.label(),
         class: 'rich-text-body',
       }),
+      nodeViews: { image: (node) => this.showImage(node) },
+      transformPasted: (slice) => keepImages(slice, (id) => this.imageUrl()(id) !== undefined),
+      handlePaste: (_, { clipboardData }) => {
+        // Uma planilha copia o texto e uma imagem dele: vale o texto.
+        const files = [...(clipboardData?.files ?? [])];
+        if (files.length === 0 || clipboardData?.getData('text/plain').trim()) return false;
+        void this.addFiles(files);
+        return true;
+      },
+      handleDrop: (view, { clientX, clientY, dataTransfer }, _, isMoved) => {
+        const files = [...(dataTransfer?.files ?? [])];
+        if (isMoved || files.length === 0) return false;
+        const place = view.posAtCoords({ left: clientX, top: clientY });
+        if (place !== null) {
+          const position = view.state.doc.resolve(place.pos);
+          view.dispatch(view.state.tr.setSelection(TextSelection.near(position)));
+        }
+        void this.addFiles(files);
+        return true;
+      },
       // O editor consumiria o Escape, que fecha a mensagem.
       handleDOMEvents: { keydown: (_, { key }) => key === 'Escape' },
       dispatchTransaction: (transaction) => {

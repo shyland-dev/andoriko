@@ -1,7 +1,5 @@
 import { parsePublicUrl } from '../../http/public-url';
-
-/** Imagens que o navegador mostra sem executar nada. SVG fica de fora: pode ter script. */
-export const SAFE_IMAGES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif'];
+import { SAFE_IMAGES } from '../../http/send-file';
 
 export const MAX_REMOTE_IMAGE = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 3;

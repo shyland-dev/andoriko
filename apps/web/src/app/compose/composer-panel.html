@@ -141,13 +141,53 @@
   <app-rich-text
     [initial]="initialBody"
     [label]="messages().compose.body"
+    [addImage]="addImage"
+    [imageUrl]="imageUrl"
+    (filesAdded)="attach($event)"
     (changed)="composer.update({ body: $event })"
     (submitted)="composer.send()"
   />
 
+  <p class="shy-sr-only" role="status">{{ fileStatus() }}</p>
   @if (files().length > 0) {
+    <ul class="files" [attr.aria-label]="messages().compose.files.label">
+      @for (file of files(); track file.id) {
+        <li class="file">
+          <shy-icon [name]="file.hasFailed ? 'exclamation-triangle' : 'paperclip'" />
+          @if (file.url) {
+            <a class="file-name" [href]="file.url" [download]="file.name">{{ file.name }}</a>
+          } @else {
+            <span class="file-name">{{ file.name }}</span>
+          }
+          <span class="file-size" [class.failed]="file.hasFailed">{{ file.detail }}</span>
+          @if (file.hasFailed) {
+            <button
+              shyIconButton
+              type="button"
+              size="sm"
+              [label]="messages().compose.files.retry(file.name)"
+              (click)="composer.retryUpload(file.id)"
+            >
+              <shy-icon name="arrow-clockwise" />
+            </button>
+          }
+          <button
+            shyIconButton
+            type="button"
+            size="sm"
+            [label]="messages().compose.quote.removeAttachment(file.name)"
+            (click)="removeUpload(file.id)"
+          >
+            <shy-icon name="x-lg" />
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (originalFiles().length > 0) {
     <ul class="files" [attr.aria-label]="messages().compose.quote.attachments">
-      @for (file of files(); track file.position) {
+      @for (file of originalFiles(); track file.position) {
         <li class="file">
           <shy-icon name="paperclip" />
           <span class="file-name">{{ file.name }}</span>
@@ -204,6 +244,9 @@
   @if (composer.error(); as error) {
     <shy-alert class="error" intent="danger" urgent>{{ error }}</shy-alert>
   }
+  @if (composer.fileError(); as error) {
+    <shy-alert class="error" intent="danger" urgent>{{ error }}</shy-alert>
+  }
   <button
     shyButton
     type="button"
@@ -213,6 +256,16 @@
   >
     <shy-icon slot="start" name="send" />{{ messages().compose.send }}
   </button>
+  <button
+    shyIconButton
+    type="button"
+    [disabled]="composer.isSending()"
+    [label]="messages().compose.files.attach"
+    (click)="picker.click()"
+  >
+    <shy-icon name="paperclip" />
+  </button>
+  <input #picker hidden type="file" multiple (change)="pickFiles($event)" />
   <button
     shyIconButton
     type="button"

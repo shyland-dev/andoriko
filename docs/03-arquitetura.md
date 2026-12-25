@@ -175,6 +175,7 @@ O provedor é uma interface com `send()` e uma classificação de erro em tempor
 - **Corpo estruturado:** o editor manda uma lista fechada de elementos, e não HTML. O Worker monta dela o HTML e o texto da mensagem, então nada que venha do navegador vai direto para quem recebe.
 - **Enviar** (`POST /api/drafts/:id/send`) cria a mensagem e esconde o rascunho. Desfazer apaga a mensagem, e o rascunho volta sozinho. Ele só é apagado quando o provedor aceita o envio. Repetir o pedido devolve a mesma mensagem.
 - **Anexos** ficam em `drafts/<rascunho>/<anexo>` no R2, até 18 MiB somados. O arquivo é guardado antes do registro, então um anexo listado sempre existe.
+- **Imagens no corpo** são anexos marcados como `is_inline`. O corpo guarda só o id, e o Worker troca por `cid:` ao enviar. A que o corpo não usa mais não sai. O id é criado pela tela e só não se repete no mesmo rascunho: separar um rascunho de outro copia os anexos sem mexer no corpo.
 
 ## Modelo de dados
 

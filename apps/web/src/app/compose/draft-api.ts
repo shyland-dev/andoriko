@@ -2,11 +2,16 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import {
   CLIENT_HEADER,
+  draftAttachmentListSchema,
+  draftAttachmentSchema,
   draftListSchema,
   draftSaveResultSchema,
   draftSchema,
   draftSendResultSchema,
+  FILE_NAME_HEADER,
   type Draft,
+  type DraftAttachment,
+  type DraftAttachmentId,
   type DraftId,
   type DraftList,
   type DraftSaveRequest,
@@ -15,9 +20,22 @@ import {
 import { firstValueFrom } from 'rxjs';
 
 import { Live } from '../live/live';
+import { uploadFile, type UploadOptions } from './upload-file';
 
 /** O navegador só deixa terminar depois de fechar a aba um pedido pequeno. */
 const MAX_KEPT_ALIVE = 20_000;
+
+/** Um tipo com caractere fora do comum faria o navegador recusar o cabeçalho. */
+const MEDIA_TYPE = /^[\x21-\x7e]+$/;
+
+export interface NewAttachment {
+  id: DraftAttachmentId;
+  file: File;
+  isInline: boolean;
+}
+
+export const attachmentUrl = (draftId: DraftId, id: DraftAttachmentId) =>
+  `/api/drafts/${draftId}/attachments/${id}`;
 
 @Injectable({ providedIn: 'root' })
 export class DraftApi {
@@ -44,6 +62,30 @@ export class DraftApi {
 
   async remove(id: DraftId): Promise<void> {
     await firstValueFrom(this.http.delete(`/api/drafts/${id}`, { headers: this.headers }));
+  }
+
+  /** O rascunho já precisa estar salvo. Repetir com o mesmo id não duplica. */
+  async attach(
+    draftId: DraftId,
+    { id, file, isInline }: NewAttachment,
+    options: Omit<UploadOptions, 'headers'>,
+  ): Promise<DraftAttachment> {
+    const url = `${attachmentUrl(draftId, id)}${isInline ? '?inline=true' : ''}`;
+    const headers = {
+      'Content-Type': MEDIA_TYPE.test(file.type) ? file.type : 'application/octet-stream',
+      [FILE_NAME_HEADER]: encodeURIComponent(file.name.toWellFormed()),
+    };
+    return draftAttachmentSchema.parse(await uploadFile(url, file, { ...options, headers }));
+  }
+
+  async detach(draftId: DraftId, id: DraftAttachmentId): Promise<void> {
+    await firstValueFrom(this.http.delete(attachmentUrl(draftId, id)));
+  }
+
+  /** Leva os anexos para um rascunho separado de outro. */
+  async copyAttachments(from: DraftId, to: DraftId): Promise<DraftAttachment[]> {
+    const response = this.http.post<unknown>(`/api/drafts/${to}/attachments`, { from });
+    return draftAttachmentListSchema.parse(await firstValueFrom(response)).attachments;
   }
 
   async send(id: DraftId, revision: number): Promise<MessageId> {

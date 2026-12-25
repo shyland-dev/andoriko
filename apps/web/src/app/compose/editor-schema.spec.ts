@@ -1,7 +1,7 @@
 import { writtenBodySchema } from '@andoriko/contracts';
-import { DOMParser } from 'prosemirror-model';
+import { DOMParser, Slice } from 'prosemirror-model';
 
-import { editorSchema, isBlank, toBody, toDocument, toHref } from './editor-schema';
+import { editorSchema, isBlank, keepImages, toBody, toDocument, toHref } from './editor-schema';
 
 function paste(html: string) {
   const element = document.createElement('div');
@@ -26,6 +26,20 @@ describe('editor', () => {
     );
     expect(writtenBodySchema.safeParse(body).success).toBe(true);
     expect(JSON.stringify(body)).not.toMatch(/script|img|link/);
+  });
+
+  it('aceita a imagem da própria mensagem e descarta a de outra', () => {
+    const id = '019b4d5e-0003-7000-8000-000000000001';
+    const body = paste(`<p>a<img data-attachment="${id}" width="320" alt="Vista">b</p>`);
+    expect(writtenBodySchema.parse(body)).toEqual(body);
+    expect(JSON.stringify(body)).toContain(id);
+
+    const slice = new Slice(toDocument(body).content, 0, 0);
+    expect(keepImages(slice, () => true).eq(slice)).toBe(true);
+    expect(JSON.stringify(keepImages(slice, () => false))).not.toContain(id);
+    expect(JSON.stringify(paste('<p><img data-attachment="x" width="9"></p>'))).not.toMatch(
+      /img|image/,
+    );
   });
 
   it('reconhece o corpo vazio', () => {

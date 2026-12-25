@@ -20,7 +20,7 @@ Recursos: E01 a E10 de [02-funcionalidades.md](../02-funcionalidades.md) e a par
 
 A ordem é a da tabela. O PR 3 pode andar em paralelo com o 2, e o 9 com o 7 e o 8.
 
-O PR 4 saiu em duas partes: a rota de enviar (`feature/f3-enviar-rascunho`) e a tela (`feature/f3-editor`).
+O PR 4 saiu em duas partes: a rota de enviar (`feature/f3-enviar-rascunho`) e a tela (`feature/f3-editor`). O PR 6 também: anexos e imagens (`feature/f3-anexos`) e o link para arquivo grande (`feature/f3-arquivo-grande`).
 
 ## Decisões da fase
 

@@ -203,6 +203,21 @@ export const ptBr = {
       attachments: 'Anexos da mensagem original',
       removeAttachment: (name: string) => `Remover ${name}`,
     },
+    files: {
+      attach: 'Anexar arquivos',
+      label: 'Anexos',
+      unnamed: 'Arquivo sem nome',
+      uploading: 'Enviando os anexos',
+      attached: (count: number) =>
+        count === 1 ? '1 arquivo anexado' : `${count.toString()} arquivos anexados`,
+      failed: 'Não subiu',
+      retry: (name: string) => `Tentar de novo: ${name}`,
+      uploadFailed: (name: string) => `“${name}” não foi anexado. Abra o rascunho e tente de novo.`,
+      removeFailed: (name: string) => `Não foi possível remover “${name}”.`,
+      tooLarge: (names: string[]) =>
+        `Não coube: ${names.join(', ')}. Os anexos e as imagens somam até 18 MB por mensagem.`,
+      lost: 'Os anexos e as imagens saíram junto com o outro rascunho. Inclua-os de novo.',
+    },
     keepMine: 'Salvar o meu como novo',
     useOther: 'Ver a outra versão',
     errors: {
@@ -212,6 +227,8 @@ export const ptBr = {
       senderNotAllowed: 'Você não pode enviar por este endereço. Escolha outro.',
       tooLarge: 'A mensagem passa de 18 MB. Remova algum anexo ou o texto citado.',
       attachmentMissing: 'Um dos anexos não está mais disponível. Remova-o para enviar.',
+      uploading: 'Os anexos ainda estão subindo. Envie quando terminarem.',
+      uploadFailed: 'Um arquivo não subiu. Tente de novo ou remova-o para enviar.',
       sourceMissing:
         'A mensagem original não está mais disponível. Remova o texto citado e os anexos dela para enviar.',
       unknown: 'Não foi possível enviar. O texto continua aqui: tente novamente.',
@@ -228,6 +245,8 @@ export const ptBr = {
     blockquote: 'Citação',
     link: 'Incluir link',
     unlink: 'Remover link',
+    image: 'Incluir imagem',
+    imageDescription: 'Descrição da imagem, para quem não a vê',
     linkAddress: 'Endereço do link',
     addLink: 'Incluir',
     linkInvalid: 'Escreva um endereço completo, como exemplo.com.',

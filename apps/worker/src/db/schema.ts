@@ -350,10 +350,11 @@ export const drafts = sqliteTable(
   ],
 );
 
+/** O id só não se repete no mesmo rascunho: copiar um rascunho mantém os ids que o corpo usa. */
 export const draftAttachments = sqliteTable(
   'draft_attachments',
   {
-    id: text('id').$type<DraftAttachmentId>().primaryKey(),
+    id: text('id').$type<DraftAttachmentId>().notNull(),
     draftId: text('draft_id')
       .$type<DraftId>()
       .notNull()
@@ -361,6 +362,7 @@ export const draftAttachments = sqliteTable(
     fileName: text('file_name').notNull(),
     contentType: text('content_type').notNull(),
     size: integer('size').notNull(),
+    isInline: integer('is_inline', { mode: 'boolean' }).notNull().default(false),
   },
-  (table) => [index('draft_attachments_draft_idx').on(table.draftId)],
+  (table) => [primaryKey({ columns: [table.draftId, table.id] })],
 );

@@ -1,15 +1,12 @@
 import * as z from 'zod';
 
 import { attachmentSchema, messageIdSchema } from './message';
-import { writtenBodySchema } from './written-body';
+import { draftAttachmentIdSchema, writtenBodySchema } from './written-body';
 import './zod-config';
 
 /** Criado pela interface: repetir uma gravação sem resposta não cria outro rascunho. */
 export const draftIdSchema = z.uuid({ version: 'v7' }).brand<'DraftId'>();
 export type DraftId = z.infer<typeof draftIdSchema>;
-
-export const draftAttachmentIdSchema = z.uuid({ version: 'v7' }).brand<'DraftAttachmentId'>();
-export type DraftAttachmentId = z.infer<typeof draftAttachmentIdSchema>;
 
 export const MAX_DRAFTS = 500;
 export const MAX_DRAFT_ATTACHMENTS = 100;
@@ -68,8 +65,9 @@ export const draftSaveResultSchema = z.strictObject({ revision: z.int().min(1) }
 export type DraftSaveResult = z.infer<typeof draftSaveResultSchema>;
 
 /**
- * `POST /api/drafts/:id/attachments`, com o arquivo no corpo e o tipo em `Content-Type`. O nome vai
- * neste cabeçalho, com `encodeURIComponent`, para não aparecer em endereço nem em log.
+ * `PUT /api/drafts/:id/attachments/:attachmentId`, com o arquivo no corpo e o tipo em
+ * `Content-Type`. O id é criado pela interface: repetir um envio sem resposta não duplica o anexo.
+ * O nome vai neste cabeçalho, com `encodeURIComponent`, para não aparecer em endereço nem em log.
  */
 export const FILE_NAME_HEADER = 'Andoriko-File-Name';
 
@@ -78,8 +76,27 @@ export const draftAttachmentSchema = z.strictObject({
   fileName: z.string(),
   contentType: z.string(),
   size: z.int().min(0),
+  /** Fica no corpo, e não na lista de anexos. Só sai se o corpo ainda usar a imagem. */
+  isInline: z.boolean(),
 });
 export type DraftAttachment = z.infer<typeof draftAttachmentSchema>;
+
+/** `PUT /api/drafts/:id/attachments/:attachmentId` */
+export const draftAttachmentQuerySchema = z.strictObject({
+  inline: z.enum(['true']).optional(),
+});
+
+/**
+ * `POST /api/drafts/:id/attachments`: copia os anexos de outro rascunho da pessoa, com os mesmos
+ * ids, para o corpo continuar apontando para as imagens certas.
+ */
+export const draftAttachmentCopySchema = z.strictObject({ from: draftIdSchema });
+export type DraftAttachmentCopy = z.infer<typeof draftAttachmentCopySchema>;
+
+export const draftAttachmentListSchema = z.strictObject({
+  attachments: z.array(draftAttachmentSchema),
+});
+export type DraftAttachmentList = z.infer<typeof draftAttachmentListSchema>;
 
 /** `GET /api/drafts/:id` */
 export const draftSchema = z.strictObject({
