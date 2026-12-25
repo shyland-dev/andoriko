@@ -447,6 +447,13 @@ export const ptBr = {
     endOthers: 'Encerrar as outras',
     endOthersWarning: 'Os outros dispositivos precisarão entrar de novo.',
   },
+  install: {
+    action: 'Instalar app',
+    invitation: 'Instale o Andoriko para abri-lo como um app.',
+    steps: 'Para instalar, toque em Compartilhar e depois em "Adicionar à Tela de Início".',
+    gotIt: 'Entendi',
+    done: 'App instalado',
+  },
   signOut: {
     action: 'Sair',
     failed: 'Não foi possível sair. Tente novamente.',

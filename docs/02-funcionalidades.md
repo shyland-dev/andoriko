@@ -127,7 +127,7 @@
 | --- | ----------------------------------------------------------------------------------------- | ------- |
 | I01 | API REST com chaves por escopo e por caixa                                                | F7      |
 | I02 | Webhooks assinados, com nova tentativa                                                    | F7      |
-| I03 | Notificações push no celular e no desktop                                                 | F7      |
+| I03 | Notificações push no celular e no desktop                                                 | F3.5    |
 | I04 | Servidor MCP com escopos                                                                  | F7      |
 | I05 | Assistente opcional: resumir, rascunhar e mudar o tom, com Workers AI ou provedor próprio | F7      |
 | I06 | IA nunca envia sem aprovação humana                                                       | F7      |
@@ -147,6 +147,9 @@
 | P07 | Português e inglês; estrutura pronta para outros idiomas         | F1      |
 | P08 | Acessibilidade WCAG 2.2 AA                                       | Todas   |
 | P09 | Docker e outros bancos                                           | Avaliar |
+| P10 | Convite para instalar o app, com passo a passo no iPhone         | F3      |
+| P11 | Abrir sem internet                                               | F3.5    |
+| P12 | Ler mensagens sem internet                                       | Avaliar |
 
 ## 10. Além do e-mail
 

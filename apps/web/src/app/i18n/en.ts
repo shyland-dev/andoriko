@@ -436,6 +436,13 @@ export const en: Messages = {
     endOthers: 'End the others',
     endOthersWarning: 'The other devices will need to sign in again.',
   },
+  install: {
+    action: 'Install app',
+    invitation: 'Install Andoriko to open it like an app.',
+    steps: 'To install, tap Share and then "Add to Home Screen".',
+    gotIt: 'Got it',
+    done: 'App installed',
+  },
   signOut: {
     action: 'Sign out',
     failed: 'Could not sign out. Try again.',

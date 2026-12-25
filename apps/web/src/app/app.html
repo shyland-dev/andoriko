@@ -93,6 +93,21 @@
             <shy-icon slot="start" name="activity" />{{ messages().health.title }}
           </a>
         </li>
+        @if (install.isAvailable()) {
+          <li>
+            <button
+              shyButton
+              block
+              class="link"
+              type="button"
+              intent="neutral"
+              variant="ghost"
+              (click)="install.start()"
+            >
+              <shy-icon slot="start" name="download" />{{ messages().install.action }}
+            </button>
+          </li>
+        }
         <li>
           <button
             shyButton

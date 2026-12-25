@@ -38,20 +38,21 @@ Envio em massa e marketing, servidor SMTP próprio, hospedagem gerenciada para t
 
 Cada fase termina em um **gate**: o dono testa e aprova antes da próxima.
 
-| Fase                                    | Entrega                                                                                   | Gate                                                         | PRs       |
-| --------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------- |
-| [**F0 Provas**](fases/F0-provas.md)     | Medições e provas do que depende do Cloudflare                                            | Relatório com números e decisão sobre o plano Free           | 2         |
-| [**F1 Fundação**](fases/F1-fundacao.md) | Monorepo, CI, schema, instalação, login, layout, temas e idiomas                          | Instalar do zero e entrar                                    | 7         |
-| [**F2 Receber**](fases/F2-receber.md)   | Entrada, conversas, pastas, busca, leitura segura, anexos, tempo real                     | Receber e ler e-mails reais em endereços de teste            | 8         |
-| [**F3 Enviar**](fases/F3-enviar.md)     | Editor, respostas, rascunhos, assinaturas, agendar, desfazer, falha visível               | Conversar com Gmail e Outlook sem cair no spam               | 9         |
-| **F4 Administrar**                      | Domínios, DNS com diagnóstico e reparo, caixas, aliases, usuários, registro de atividades | Conectar um segundo domínio sem abrir o painel do Cloudflare | 5 a 7     |
-| **F5 Confiar**                          | Backup e restauração, importar e exportar, spam, filtros, supressão                       | Restaurar um backup em instalação vazia                      | 5 a 7     |
-| **v0.1**                                | Documentação, instalação guiada, demonstração                                             | Outra pessoa instala só pelo guia                            | 2 a 3     |
-| **F6 Produção**                         | Uso real em domínios de produção, um por vez                                              | 2 semanas sem perda em cada um. Vira **v1.0**                | 1 a 3     |
-| **F7 Integrar**                         | API com chaves, webhooks, push, MCP, assistente de IA opcional                            | Um agente lê e prepara rascunhos com aprovação               | 6 a 8     |
-| **F8 Equipes**                          | Caixas compartilhadas, atribuição, notas internas, SSO                                    | Duas pessoas na mesma caixa sem conflito                     | 4 a 6     |
-| **F9 Entregabilidade**                  | Relatórios DMARC e TLS, MTA-STS, BIMI, promoções                                          | Painel com dados reais                                       | 4 a 6     |
-| **F10 Expandir**                        | Contatos, JMAP, calendário, CalDAV e CardDAV                                              | Decidir pela demanda real                                    | a definir |
+| Fase                                    | Entrega                                                                                   | Gate                                                            | PRs       |
+| --------------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------- | --------- |
+| [**F0 Provas**](fases/F0-provas.md)     | Medições e provas do que depende do Cloudflare                                            | Relatório com números e decisão sobre o plano Free              | 2         |
+| [**F1 Fundação**](fases/F1-fundacao.md) | Monorepo, CI, schema, instalação, login, layout, temas e idiomas                          | Instalar do zero e entrar                                       | 7         |
+| [**F2 Receber**](fases/F2-receber.md)   | Entrada, conversas, pastas, busca, leitura segura, anexos, tempo real                     | Receber e ler e-mails reais em endereços de teste               | 8         |
+| [**F3 Enviar**](fases/F3-enviar.md)     | Editor, respostas, rascunhos, assinaturas, agendar, desfazer, falha visível               | Conversar com Gmail e Outlook sem cair no spam                  | 9         |
+| [**F3.5 App**](fases/F3.5-app.md)       | Notificações e abertura sem internet                                                      | Receber no celular o aviso de um e-mail real, com o app fechado | 2         |
+| **F4 Administrar**                      | Domínios, DNS com diagnóstico e reparo, caixas, aliases, usuários, registro de atividades | Conectar um segundo domínio sem abrir o painel do Cloudflare    | 5 a 7     |
+| **F5 Confiar**                          | Backup e restauração, importar e exportar, spam, filtros, supressão                       | Restaurar um backup em instalação vazia                         | 5 a 7     |
+| **v0.1**                                | Documentação, instalação guiada, demonstração                                             | Outra pessoa instala só pelo guia                               | 2 a 3     |
+| **F6 Produção**                         | Uso real em domínios de produção, um por vez                                              | 2 semanas sem perda em cada um. Vira **v1.0**                   | 1 a 3     |
+| **F7 Integrar**                         | API com chaves, webhooks, MCP, assistente de IA opcional                                  | Um agente lê e prepara rascunhos com aprovação                  | 6 a 8     |
+| **F8 Equipes**                          | Caixas compartilhadas, atribuição, notas internas, SSO                                    | Duas pessoas na mesma caixa sem conflito                        | 4 a 6     |
+| **F9 Entregabilidade**                  | Relatórios DMARC e TLS, MTA-STS, BIMI, promoções                                          | Painel com dados reais                                          | 4 a 6     |
+| **F10 Expandir**                        | Contatos, JMAP, calendário, CalDAV e CardDAV                                              | Decidir pela demanda real                                       | a definir |
 
 O detalhe por PR é escrito só para a fase atual e a próxima. As demais são detalhadas no gate anterior, com o que se aprendeu até lá.
 
