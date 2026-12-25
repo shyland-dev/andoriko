@@ -119,6 +119,19 @@
       </div>
     }
 
+    @if (spam(); as why) {
+      <shy-alert intent="warning">
+        {{ why.heading }}
+        @if (why.reasons.length > 0) {
+          <ul class="reasons">
+            @for (reason of why.reasons; track reason) {
+              <li>{{ reason }}</li>
+            }
+          </ul>
+        }
+      </shy-alert>
+    }
+
     @if (message().authentication.dmarc === 'fail') {
       <shy-alert intent="danger">{{ messages().message.failedCheck }}</shy-alert>
     }

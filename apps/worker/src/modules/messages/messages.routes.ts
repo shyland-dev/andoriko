@@ -21,6 +21,7 @@ import { requireUser, type UserEnv } from '../auth/require-user';
 import { rawKeyOf } from '../inbound/inbound.service';
 import { readClientId } from '../live/client-id';
 import { notifyMailboxes } from '../live/live.service';
+import { learnFromMove } from '../spam/spam.service';
 import { changeMessages } from './message-change.repository';
 import {
   canReadMessage,
@@ -82,7 +83,10 @@ export const messageRoutes = new Hono<UserEnv>()
   .post('/changes', changeBody, async (context) => {
     const request = await readJson(context, messageChangeRequestSchema);
     const userId = context.get('user').id;
-    const { result, mailboxIds } = await changeMessages(context.env.DB, userId, request);
+    const { result, mailboxIds, moved } = await changeMessages(context.env.DB, userId, request);
+    if ('folder' in request.change) {
+      await learnFromMove(context.env.DB, moved, request.change.folder);
+    }
     const client = readClientId(context.req.header(CLIENT_HEADER));
     context.executionCtx.waitUntil(notifyMailboxes(context.env, mailboxIds, client));
     return context.json(result);

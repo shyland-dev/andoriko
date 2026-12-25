@@ -1,5 +1,6 @@
 import * as z from 'zod';
 
+import { spamLevelSchema } from './spam';
 import { listBodyImages, writtenBodySchema } from './written-body';
 import './zod-config';
 
@@ -20,6 +21,7 @@ export const mailboxSchema = z.strictObject({
   addresses: z.array(z.string()),
   /** Assinatura da pessoa nesta caixa. Em uma caixa compartilhada, cada uma tem a sua. */
   signature: signatureSchema,
+  spamLevel: spamLevelSchema,
   /** Mensagens não lidas em cada pasta que mostra contagem. */
   unread: z.strictObject({ inbox: z.int().min(0), spam: z.int().min(0) }),
   /** Enviadas com problema que ninguém abriu ainda. */

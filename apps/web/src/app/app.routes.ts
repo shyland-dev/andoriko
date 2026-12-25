@@ -40,6 +40,13 @@ export const routes: Routes = [
       import('./pages/signatures/signatures').then((module) => module.Signatures),
   },
   {
+    path: 'settings/spam',
+    title: 'spamSettings' satisfies PageKey,
+    canActivate: [requireStatus('signed_in')],
+    loadComponent: () =>
+      import('./pages/spam-settings/spam-settings').then((module) => module.SpamSettings),
+  },
+  {
     path: 'settings/import',
     title: 'importMail' satisfies PageKey,
     canActivate: [requireStatus('signed_in')],

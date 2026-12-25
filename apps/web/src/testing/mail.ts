@@ -16,6 +16,7 @@ export const MAILBOX: Mailbox = {
   name: 'Pessoal',
   addresses: ['ana@example.com'],
   signature: [],
+  spamLevel: 'normal',
   unread: { inbox: 2, spam: 0 },
   problems: 0,
 };
@@ -24,6 +25,7 @@ export const OTHER_MAILBOX: Mailbox = {
   name: 'Trabalho',
   addresses: ['ana@example.org'],
   signature: [],
+  spamLevel: 'normal',
   unread: { inbox: 3, spam: 1 },
   problems: 0,
 };
@@ -76,6 +78,7 @@ export function createMessage(number: number, changes: Partial<Message> = {}): M
     isStarred: false,
     isUnreadable: false,
     authentication: { spf: 'pass', dkim: 'pass', dmarc: 'pass' },
+    spamReasons: [],
     attachments: [],
     isSenderTrusted: false,
     ...changes,

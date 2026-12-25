@@ -61,6 +61,7 @@ export async function resetDatabase(): Promise<void> {
       'inbound_deliveries',
       'addresses',
       'mailbox_members',
+      'spam_lessons',
       'mailboxes',
       'sessions',
       'passkeys',

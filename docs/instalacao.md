@@ -74,6 +74,10 @@ O comando confere o arquivo inteiro, mostra o que há nele, pede o código de co
 - **Mensagens agendadas voltam como não enviadas**, para não saírem duas vezes. Abra cada uma e envie de novo, se ainda for o caso.
 - **As regras de recebimento não mudam.** Em outra conta do Cloudflare, ative cada domínio e endereço de novo, como abaixo.
 
+## Filtro de spam
+
+O filtro vem ligado no nível normal. Em **Filtro de spam**, cada pessoa muda o nível das caixas que acessa ou o desliga. Toda mensagem no spam diz por que está lá, e **Não é spam** devolve a mensagem e ensina o filtro. Confira a pasta nos primeiros dias.
+
 ## Importar mensagens
 
 Em **Importar mensagens**, cada pessoa traz arquivos `.mbox` e `.eml` para uma caixa que acessa. Para sair do Gmail, peça só "E-mail" no [Google Takeout](https://takeout.google.com), extraia o arquivo compactado e escolha o `.mbox` de dentro. Do Outlook, é preciso converter antes para `.mbox`.

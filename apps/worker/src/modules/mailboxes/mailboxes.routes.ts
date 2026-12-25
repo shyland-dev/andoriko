@@ -3,6 +3,7 @@ import {
   MAX_IMPORT_SIZE,
   mailboxIdSchema,
   signatureRequestSchema,
+  spamLevelRequestSchema,
   type ImportResult,
   type MailboxId,
   type MailboxList,
@@ -18,6 +19,7 @@ import { streamMailbox } from '../export/export-mailbox';
 import { findMailboxName, recordExport } from '../export/export.repository';
 import { importMessage } from '../import/import-message';
 import { recordImport } from '../import/import.repository';
+import { saveSpamLevel } from '../spam/spam.repository';
 import { listMailboxes, updateSignature } from './mailboxes.repository';
 
 const notFound = () => new HttpError(404, 'not_found', 'Caixa não encontrada');
@@ -50,6 +52,13 @@ export const mailboxRoutes = new Hono<UserEnv>()
     const { signature } = await readJson(context, signatureRequestSchema);
     const userId = context.get('user').id;
     if (!(await updateSignature(context.env.DB, userId, id.data, signature))) throw notFound();
+    return context.body(null, 204);
+  })
+  // Vale para todos os que acessam a caixa: por isso fica em Atividades.
+  .put('/:id/spam-level', smallBody, async (context) => {
+    const mailbox = await findOwnMailbox(context);
+    const { level } = await readJson(context, spamLevelRequestSchema);
+    await saveSpamLevel(context.env.DB, context.get('user'), mailbox, level);
     return context.body(null, 204);
   })
   // Só registra o começo: a tela lê o arquivo e envia uma mensagem por vez.

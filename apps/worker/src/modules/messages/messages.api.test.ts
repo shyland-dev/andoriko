@@ -287,6 +287,7 @@ describe('lista', () => {
       id: OWN,
       name: 'Contato',
       signature: [],
+      spamLevel: 'normal',
       problems: 0,
       addresses: ['contato@example.com'],
       unread: { inbox: 1, spam: 0 },

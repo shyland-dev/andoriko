@@ -355,3 +355,11 @@ export {
   type ImportFolder,
   type ImportResult,
 } from './import';
+export {
+  spamLevelRequestSchema,
+  spamLevelSchema,
+  spamReasonSchema,
+  type SpamLevel,
+  type SpamLevelRequest,
+  type SpamReason,
+} from './spam';

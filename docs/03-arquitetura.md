@@ -211,6 +211,7 @@ O provedor é uma interface com `send()`, que classifica o erro em temporário, 
 | `mailbox_members`                                                                | Quem acessa cada caixa, e a assinatura de cada um     |
 | `inbound_deliveries`                                                             | Cada entrega recebida, seu original e o resultado     |
 | `messages`, `message_recipients`, `message_references`                           | Mensagens, com a conversa de cada uma                 |
+| `spam_lessons`                                                                   | O que cada caixa aprendeu sobre spam                  |
 | `trusted_senders`                                                                | Remetentes com imagens liberadas, por pessoa          |
 | `attachments`                                                                    | Metadados; o arquivo fica no R2                       |
 | `message_search`                                                                 | Índice FTS5                                           |
@@ -248,6 +249,16 @@ Fontes: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [
 Uma cópia por dia vai para o bucket `andoriko-backup`, em passos pela fila `backup`. Ela lê o banco em partes, copia só os arquivos novos, confere tudo e só então grava o `manifest.json`. O ponto em que está fica em `backups`, as partes em `backup_parts` e os arquivos já copiados em `backup_files`. O cron começa a do dia, encerra a que parou há mais de uma hora e apaga as vencidas ([ADR 0011](adr/0011-backup.md)).
 
 O dono, com a identidade confirmada, baixa uma cópia em `GET /api/backups/:id/download`: um `.tar` montado durante o envio, com o `manifest.json` por último. A restauração é feita pela CLI, em `/api/restore`, só em uma instalação sem contas, com o código de configuração e o mesmo schema. Enquanto ela anda, o cron espera e ninguém cria a primeira conta ([ADR 0012](adr/0012-restaurar-backup.md)).
+
+## Spam
+
+A cada mensagem que chega, o Worker soma os pontos de cada motivo (`judgeSpam`, no `core`) e compara com o nível da caixa. A pontuação só escolhe a pasta, e os motivos ficam em `messages.spam_reasons`. O spam não avisa os aparelhos.
+
+- **Um motivo fraco não basta** no nível normal, nem o DMARC reprovado: listas de e-mail o quebram. Só o remetente que a pessoa já marcou decide sozinho.
+- **Conhecidos nunca vão:** quem já recebeu mensagem da caixa, ou foi tirado do spam. Só vale com DMARC aprovado, porque o endereço pode ser forjado.
+- **Aprende com o gesto da pessoa:** marcar como spam, tirar do spam e arquivar. Vale o último gesto, inclusive o de desfazer. A lixeira não ensina.
+- **`spam_lessons`** guarda o remetente e um resumo de até 60 palavras, sem o texto e sem ligação com a mensagem: o spam é apagado, e o ensinamento fica. As palavras só contam com 5 exemplos de cada lado, e o Worker lê os 150 mais recentes de cada um.
+- **O nível é da caixa,** e não da pessoa: em uma compartilhada, vale para todos. A mudança fica em Atividades.
 
 ## Importar
 

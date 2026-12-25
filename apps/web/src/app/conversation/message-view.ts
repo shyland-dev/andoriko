@@ -144,6 +144,16 @@ export class MessageView {
     if (outgoing.status === 'failed') return { send: texts.again, edit: texts.edit };
     return outgoing.status === 'unknown' ? { send: texts.again, edit: undefined } : undefined;
   });
+  /** Vazio fora do spam. Toda mensagem que está lá diz por quê. */
+  protected readonly spam = computed(() => {
+    const { folder, outgoing, spamReasons } = this.message();
+    if (folder !== 'spam' || outgoing !== null) return undefined;
+    const texts = this.messages().spamNotice;
+    return {
+      heading: spamReasons.length === 0 ? texts.manual : texts.automatic,
+      reasons: spamReasons.map((reason) => texts.reasons[reason]),
+    };
+  });
   protected readonly details = computed(() => {
     const texts = this.messages().message;
     const { from, recipients, sentAt, receivedAt, size, authentication, outgoing } = this.message();
