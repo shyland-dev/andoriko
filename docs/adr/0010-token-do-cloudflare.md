@@ -19,4 +19,5 @@ Diagnosticar e configurar domínios pela tela exige que o Worker fale com a API 
 ## Consequências
 
 - Conectar um domínio novo ao envio ainda passa pela CLI.
+- Ligar o recebimento cabe em Zone Settings Write: o próprio Cloudflare cria os registros. Trocar o MX ou o SPF de outro serviço exigiria editar o DNS, e continua no painel.
 - Remover o token do Andoriko não o apaga no Cloudflare. A tela avisa.

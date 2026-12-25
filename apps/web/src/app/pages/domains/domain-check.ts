@@ -23,7 +23,7 @@ const LOOKS = {
   problem: { icon: 'exclamation-octagon', intent: 'danger' },
 } as const satisfies Record<CheckLevel, { icon: string; intent: string }>;
 
-/** O que está certo e o que falta em um domínio. Só lê. */
+/** O que está certo e o que falta em um domínio, com o caminho para resolver. Só lê. */
 @Component({
   selector: 'app-domain-check',
   imports: [

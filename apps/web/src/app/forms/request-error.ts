@@ -66,6 +66,10 @@ export function describeRequestError(error: RequestError, messages: Messages): s
       return messages.requestErrors.tokenWithoutDomains;
     case 'cloudflare_unreachable':
       return messages.requestErrors.cloudflareUnreachable;
+    case 'change_rejected':
+      return messages.requestErrors.changeRejected;
+    case 'preview_outdated':
+      return messages.requestErrors.previewOutdated;
     case 'local_address':
       return messages.requestErrors.localAddress;
     case 'email_not_sent':

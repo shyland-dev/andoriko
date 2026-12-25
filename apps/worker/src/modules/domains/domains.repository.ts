@@ -39,6 +39,14 @@ export async function deleteToken(database: D1Database, actor: User): Promise<vo
   ]);
 }
 
+export async function recordReceivingRequest(
+  database: D1Database,
+  actor: User,
+  host: string,
+): Promise<void> {
+  await activityRecord(database, actor, { kind: 'receiving_requested', host });
+}
+
 /** Endereços que recebem. Os de uma caixa em exclusão ficam de fora. */
 export async function listAddresses(database: D1Database): Promise<string[]> {
   const rows = await drizzle(database)

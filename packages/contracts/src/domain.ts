@@ -98,3 +98,45 @@ export const domainDiagnosisSchema = z.strictObject({
   hosts: z.array(mailHostSchema),
 });
 export type DomainDiagnosis = z.infer<typeof domainDiagnosisSchema>;
+
+/** Registro que o Cloudflare cria no DNS para receber. */
+export const receivingRecordSchema = z.strictObject({
+  type: z.enum(['MX', 'TXT']),
+  name: z.string(),
+  content: z.string(),
+  /** Só o MX tem. */
+  priority: z.int().nullable(),
+  exists: z.boolean(),
+});
+export type ReceivingRecord = z.infer<typeof receivingRecordSchema>;
+
+/** O que impede de ligar o recebimento, e o token não resolve. */
+export const receivingBlockerSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('inactive') }),
+  /** O subdomínio só recebe depois do domínio. */
+  z.strictObject({ kind: z.literal('domain_first') }),
+  /** Outro serviço recebe hoje. O Cloudflare recusa enquanto os registros dele existirem. */
+  z.strictObject({ kind: z.literal('other_servers'), servers: z.array(z.string()) }),
+  /** Um domínio só pode ter um SPF. Criar outro invalidaria os dois. */
+  z.strictObject({ kind: z.literal('other_spf'), record: z.string() }),
+]);
+export type ReceivingBlocker = z.infer<typeof receivingBlockerSchema>;
+
+/** `GET /api/domains/:domain/receiving?host=`: a prévia. Só lê. */
+export const receivingPlanSchema = z.strictObject({
+  host: domainNameSchema,
+  /** Já recebe: não há nada a mudar. */
+  isReady: z.boolean(),
+  records: z.array(receivingRecordSchema),
+  blockers: z.array(receivingBlockerSchema),
+  /** Identifica esta prévia. Muda se o que vai ser feito mudar. */
+  version: z.string(),
+});
+export type ReceivingPlan = z.infer<typeof receivingPlanSchema>;
+
+/** `POST /api/domains/:domain/receiving`: faz só o que a prévia mostrou. */
+export const receivingRequestSchema = z.strictObject({
+  host: domainNameSchema,
+  version: z.string().max(100),
+});
+export type ReceivingRequest = z.infer<typeof receivingRequestSchema>;

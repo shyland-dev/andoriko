@@ -6,7 +6,8 @@ const PAGE_SIZE = 50;
 /** Impede que uma resposta errada prenda o Worker em páginas sem fim. */
 const MAX_PAGES = 20;
 
-export type CloudflareFailure = 'refused' | 'forbidden' | 'unreachable';
+/** `rejected`: o token vale, mas a mudança não foi aceita. */
+export type CloudflareFailure = 'refused' | 'forbidden' | 'unreachable' | 'rejected';
 
 /** O Cloudflare não fez o que foi pedido. Nunca leva o token nem o texto da resposta. */
 export class CloudflareError extends Error {
@@ -38,6 +39,28 @@ const ruleSchema = z.object({
 });
 export type RoutingRule = z.infer<typeof ruleSchema>;
 
+const recordSchema = z.object({
+  type: z.string(),
+  name: z.string(),
+  content: z.string(),
+  priority: z.number().optional(),
+});
+export type RequiredRecord = z.infer<typeof recordSchema>;
+
+/** O domínio traz só a lista. O subdomínio traz também o que falta. */
+const requiredRecordsSchema = z.union([
+  z.array(recordSchema).transform((records) => ({ records, missing: undefined })),
+  z
+    .object({
+      records: z.array(recordSchema),
+      errors: z.array(z.object({ missing: recordSchema.optional() })),
+    })
+    .transform(({ records, errors }) => ({
+      records,
+      missing: errors.flatMap(({ missing }) => missing ?? []),
+    })),
+]);
+
 const envelopeSchema = z.object({
   result: z.unknown(),
   result_info: z.object({ total_count: z.number() }).partial().nullish(),
@@ -45,11 +68,19 @@ const envelopeSchema = z.object({
 
 /** Só o que o Andoriko usa da API do Cloudflare. */
 export function createCloudflareApi(token: string) {
-  async function read(path: string): Promise<z.infer<typeof envelopeSchema>> {
+  async function send(
+    path: string,
+    change?: { method: 'POST'; body: object },
+  ): Promise<z.infer<typeof envelopeSchema>> {
     let response: Response;
     try {
       response = await fetch(`${API}${path}`, {
-        headers: { Authorization: `Bearer ${token}` },
+        method: change?.method ?? 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(change && { 'Content-Type': 'application/json' }),
+        },
+        body: change === undefined ? null : JSON.stringify(change.body),
         signal: AbortSignal.timeout(TIMEOUT),
       });
     } catch {
@@ -57,9 +88,14 @@ export function createCloudflareApi(token: string) {
     }
     if (!response.ok) {
       await response.body?.cancel();
-      // Um token malformado dá 400, e um que não vale, 401.
-      if (response.status === 400 || response.status === 401) throw new CloudflareError('refused');
-      throw new CloudflareError(response.status === 403 ? 'forbidden' : 'unreachable');
+      const { status } = response;
+      if (status === 401) throw new CloudflareError('refused');
+      if (status === 403) throw new CloudflareError('forbidden');
+      if (change !== undefined && status < 500 && status !== 429) {
+        throw new CloudflareError('rejected');
+      }
+      // Na leitura, um token malformado dá 400.
+      throw new CloudflareError(status === 400 ? 'refused' : 'unreachable');
     }
     const body = envelopeSchema.safeParse(await response.json().catch(() => undefined));
     if (!body.success) throw new CloudflareError('unreachable');
@@ -77,7 +113,7 @@ export function createCloudflareApi(token: string) {
     const items: Item[] = [];
     for (let page = 1; page <= MAX_PAGES; page += 1) {
       const query = `page=${page.toString()}&per_page=${PAGE_SIZE.toString()}`;
-      const { result, result_info: info } = await read(`${path}?${query}`);
+      const { result, result_info: info } = await send(`${path}?${query}`);
       const found = parse(z.array(schema), result);
       items.push(...found);
       if (found.length === 0 || items.length >= (info?.total_count ?? 0)) return items;
@@ -88,7 +124,18 @@ export function createCloudflareApi(token: string) {
   return {
     listZones: () => readAll('/zones', zoneSchema),
     readRouting: async (zoneId: string) =>
-      parse(routingSchema, (await read(`/zones/${zoneId}/email/routing`)).result),
+      parse(routingSchema, (await send(`/zones/${zoneId}/email/routing`)).result),
+    /** O que o DNS precisa ter para receber. Não muda nada. */
+    async readRequiredRecords(zoneId: string, subdomain: string | undefined) {
+      const query =
+        subdomain === undefined ? '' : `?${new URLSearchParams({ subdomain }).toString()}`;
+      const { result } = await send(`/zones/${zoneId}/email/routing/dns${query}`);
+      return parse(requiredRecordsSchema, result);
+    },
+    /** Liga o recebimento e cria no DNS o que falta. Pode ser repetido. */
+    async enableRouting(zoneId: string, host: string): Promise<void> {
+      await send(`/zones/${zoneId}/email/routing/dns`, { method: 'POST', body: { name: host } });
+    },
     /** Inclui o catch-all. */
     listRules: (zoneId: string) => readAll(`/zones/${zoneId}/email/routing/rules`, ruleSchema),
   };

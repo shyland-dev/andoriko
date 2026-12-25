@@ -2,6 +2,7 @@ import {
   activityPageSchema,
   domainDiagnosisSchema,
   domainListSchema,
+  receivingPlanSchema,
   type DomainDiagnosis,
 } from '@andoriko/contracts';
 import { env } from 'cloudflare:workers';
@@ -30,25 +31,38 @@ const READY_DNS: Record<string, string[]> = {
   'TXT _dmarc.example.com': ['"v=DMARC1; p=reject; sp=quarantine"'],
 };
 
+const SPF = '"v=spf1 include:_spf.mx.cloudflare.net ~all"';
+/** No formato lido de uma conta real. */
+const required = (host: string) => [
+  { type: 'MX', name: host, content: 'route1.mx.cloudflare.net.', priority: 91, ttl: 1 },
+  { type: 'MX', name: host, content: 'route2.mx.cloudflare.net.', priority: 3, ttl: 1 },
+  { type: 'TXT', name: `cf2024-1._domainkey.${host}`, content: '"v=DKIM1; p=MIIB"', ttl: 1 },
+  { type: 'TXT', name: host, content: SPF, ttl: 1 },
+];
+
 /** O Cloudflare e o DNS, com o que cada teste muda. */
 function fakeCloudflare(
   changes: {
     zones?: { id: string; name: string; status: string }[];
     routing?: object;
     rules?: object[];
+    required?: object;
+    enable?: () => number;
     dns?: Record<string, string[]>;
     status?: (path: string) => number;
   } = {},
 ) {
   const { zones = [{ id: ZONE, name: 'example.com', status: 'active' }] } = changes;
   const { routing = { enabled: true, status: 'ready', support_subaddress: true } } = changes;
-  const { rules = [], dns = READY_DNS, status = () => 200 } = changes;
-  const requests: { method: string; path: string; authorization: string | null }[] = [];
+  const { rules = [], dns = READY_DNS, status = () => 200, enable = () => 200 } = changes;
+  const requests: { method: string; path: string; authorization: string | null; body: unknown }[] =
+    [];
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
     const authorization = request.headers.get('Authorization');
-    requests.push({ method: request.method, path: url.pathname, authorization });
+    const body = typeof init?.body === 'string' ? init.body : undefined;
+    requests.push({ method: request.method, path: url.pathname, authorization, body });
     if (url.hostname === 'cloudflare-dns.com') {
       const type = url.searchParams.get('type') ?? '';
       const data = dns[`${type} ${url.searchParams.get('name') ?? ''}`];
@@ -59,6 +73,14 @@ function fakeCloudflare(
     const path = url.pathname.replace('/client/v4', '');
     if (status(path) !== 200) return Promise.resolve(new Response('{}', { status: status(path) }));
     if (path.endsWith('/email/routing')) return Promise.resolve(Response.json({ result: routing }));
+    if (path.endsWith('/email/routing/dns')) {
+      if (request.method === 'POST') {
+        const code = enable();
+        return Promise.resolve(Response.json({ result: routing }, { status: code }));
+      }
+      const host = url.searchParams.get('subdomain') ?? 'example.com';
+      return Promise.resolve(Response.json({ result: changes.required ?? required(host) }));
+    }
     const all: object[] = path === '/zones' ? zones : rules;
     const page = Number(url.searchParams.get('page'));
     const size = Number(url.searchParams.get('per_page'));
@@ -321,5 +343,190 @@ describe('diagnóstico', () => {
     fakeCloudflare();
     const path = '/api/domains/example.org';
     expect((await call('GET', path, { cookie: owner })).status).toBe(404);
+  });
+});
+
+describe('ligar o recebimento', () => {
+  const RECEIVING = `${PATH}/receiving`;
+  const OFF = { routing: { enabled: false, status: 'unconfigured' }, dns: {} };
+  const reset = (changes: Parameters<typeof fakeCloudflare>[0]) => {
+    vi.restoreAllMocks();
+    return fakeCloudflare(changes);
+  };
+  async function preview(host = 'example.com') {
+    const response = await call('GET', `${RECEIVING}?host=${host}`, { cookie: owner });
+    expect(response.status).toBe(200);
+    return receivingPlanSchema.parse(await response.json());
+  }
+  const connect = (version: string, host = 'example.com') =>
+    call('POST', RECEIVING, { cookie: owner, body: { host, version } });
+  const changesIn = (requests: ReturnType<typeof fakeCloudflare>) =>
+    requests.filter(({ method }) => method !== 'GET').map(({ path, body }) => [path, body]);
+  async function recorded() {
+    const page = await call('GET', '/api/activities', { cookie: owner });
+    const { activities } = activityPageSchema.parse(await page.json());
+    return activities.filter(({ event }) => event.kind === 'receiving_requested').length;
+  }
+
+  beforeEach(async () => {
+    fakeCloudflare();
+    await save();
+  });
+
+  it('a prévia mostra cada registro e não muda nada', async () => {
+    const requests = reset({ ...OFF, dns: { 'MX example.com': [MX] } });
+    const plan = await preview();
+    expect([plan.isReady, plan.blockers]).toEqual([false, []]);
+    expect(plan.records).toEqual([
+      {
+        type: 'MX',
+        name: 'example.com',
+        content: 'route1.mx.cloudflare.net',
+        priority: 91,
+        exists: true,
+      },
+      {
+        type: 'MX',
+        name: 'example.com',
+        content: 'route2.mx.cloudflare.net',
+        priority: 3,
+        exists: false,
+      },
+      {
+        type: 'TXT',
+        name: 'cf2024-1._domainkey.example.com',
+        content: 'v=DKIM1; p=MIIB',
+        priority: null,
+        exists: false,
+      },
+      {
+        type: 'TXT',
+        name: 'example.com',
+        content: 'v=spf1 include:_spf.mx.cloudflare.net ~all',
+        priority: null,
+        exists: false,
+      },
+    ]);
+    expect(changesIn(requests)).toEqual([]);
+    expect(await recorded()).toBe(0);
+  });
+
+  it('faz o que foi mostrado e registra', async () => {
+    const requests = reset(OFF);
+    const { version } = await preview();
+    expect((await connect(version)).status).toBe(204);
+    expect(changesIn(requests)).toEqual([
+      [`/client/v4/zones/${ZONE}/email/routing/dns`, '{"name":"example.com"}'],
+    ]);
+    expect(await recorded()).toBe(1);
+  });
+
+  it('não muda nada se a prévia ficou velha', async () => {
+    reset(OFF);
+    const { version } = await preview();
+    const requests = reset({ ...OFF, dns: { 'MX example.com': ['5 mail.example.org.'] } });
+    const refused = await connect(version);
+    expect([refused.status, await errorCode(refused)]).toEqual([409, 'preview_outdated']);
+    expect(changesIn(requests)).toEqual([]);
+    expect(await recorded()).toBe(0);
+  });
+
+  it.each([
+    [409, 'change_rejected'],
+    [403, 'token_incomplete'],
+    [429, 'cloudflare_unreachable'],
+    [500, 'cloudflare_unreachable'],
+  ])('depois de um %s, repetir continua de onde parou', async (status, code) => {
+    reset({ ...OFF, enable: () => status });
+    const { version } = await preview();
+    const failed = await connect(version);
+    expect([failed.status, await errorCode(failed)]).toEqual([422, code]);
+
+    // Parte já foi criada: a prévia mostra só o que falta.
+    const requests = reset({
+      routing: { enabled: true, status: 'misconfigured' },
+      dns: { 'MX example.com': [MX, '3 route2.mx.cloudflare.net.'] },
+    });
+    const rest = await preview();
+    expect(rest.records.map(({ exists }) => exists)).toEqual([true, true, false, false]);
+    expect((await connect(rest.version)).status).toBe(204);
+    expect(changesIn(requests)).toHaveLength(1);
+  });
+
+  it('se já recebe, repetir não muda nada, mesmo com o DNS público atrasado', async () => {
+    const requests = reset({ dns: {} });
+    const { isReady, records } = await preview();
+    expect([isReady, records.every(({ exists }) => exists)]).toEqual([true, true]);
+    expect((await connect('prévia antiga')).status).toBe(204);
+    expect(changesIn(requests)).toEqual([]);
+  });
+
+  it('registros destravados continuam valendo', async () => {
+    reset({ routing: { enabled: true, status: 'unlocked' } });
+    expect((await preview()).isReady).toBe(true);
+    const response = await call('GET', PATH, { cookie: owner });
+    expect(domainDiagnosisSchema.parse(await response.json()).routing).toBe('ready');
+  });
+
+  it('para diante do que o token não resolve', async () => {
+    const google = 'v=spf1 include:_spf.google.com ~all';
+    const requests = reset({
+      ...OFF,
+      zones: [{ id: ZONE, name: 'example.com', status: 'pending' }],
+      dns: {
+        'MX example.com': ['5 b.example.org.', '1 A.example.org.'],
+        'TXT example.com': ['"outro texto"', `"${google}"`],
+      },
+    });
+    const { blockers, version } = await preview();
+    expect(blockers).toEqual([
+      { kind: 'inactive' },
+      { kind: 'other_servers', servers: ['a.example.org', 'b.example.org'] },
+      { kind: 'other_spf', record: google },
+    ]);
+    expect((await connect(version)).status).toBe(409);
+    expect(changesIn(requests)).toEqual([]);
+  });
+
+  it('um SPF que já inclui o Cloudflare serve', async () => {
+    const both = 'v=spf1 include:_spf.google.com include:_spf.mx.cloudflare.net ~all';
+    reset({ ...OFF, dns: { 'TXT example.com': [`"${both}"`] } });
+    const { blockers, records } = await preview();
+    expect([blockers, records.at(-1)?.exists]).toEqual([[], true]);
+  });
+
+  it('subdomínio com endereço, depois do domínio', async () => {
+    const host = 'mail.example.com';
+    const path = `${RECEIVING}?host=${host}`;
+    expect((await call('GET', path, { cookie: owner })).status).toBe(404);
+    expect((await connect('x', host)).status).toBe(404);
+    await run(`INSERT INTO addresses VALUES ('a@${host}', 'm1')`);
+
+    const [first, ...others] = required(host);
+    const partial = {
+      records: [first, ...others],
+      errors: others.map((missing) => ({ code: 'mx.missing', missing })),
+    };
+    reset({ ...OFF, required: partial });
+    expect((await preview(host)).blockers).toEqual([{ kind: 'domain_first' }]);
+
+    const requests = reset({ dns: {}, required: partial });
+    const plan = await preview(host);
+    expect(plan.records.map(({ exists }) => exists)).toEqual([true, false, false, false]);
+    expect((await connect(plan.version, host)).status).toBe(204);
+    expect(changesIn(requests).map(([, body]) => body)).toEqual([`{"name":"${host}"}`]);
+  });
+
+  it('só o dono, com a identidade confirmada, e em um domínio válido', async () => {
+    const requests = reset(OFF);
+    const { version } = await preview();
+    const bad = await call('GET', `${RECEIVING}?host=x%20y`, { cookie: owner });
+    expect(bad.status).toBe(400);
+    await run('UPDATE sessions SET verified_at = 0');
+    expect(await errorCode(await connect(version))).toBe('confirmation_required');
+    await run("UPDATE users SET role = 'admin'");
+    expect(await errorCode(await connect(version))).toBe('role_required');
+    expect((await call('GET', RECEIVING, { cookie: owner })).status).toBe(403);
+    expect(changesIn(requests)).toEqual([]);
   });
 });

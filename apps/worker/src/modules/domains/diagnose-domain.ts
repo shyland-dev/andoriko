@@ -6,16 +6,27 @@ import {
   type SendProviderKind,
 } from '@andoriko/contracts';
 
-import type { CloudflareApi, RoutingRule, Zone } from './cloudflare-api';
+import type { CloudflareApi, RoutingRule, RoutingSettings, Zone } from './cloudflare-api';
 import { resolveMx, resolveTxt } from './public-dns';
 
-const CLOUDFLARE_MX = '.mx.cloudflare.net';
+export const CLOUDFLARE_MX = '.mx.cloudflare.net';
 /** Onde o Email Sending publica os registros dele. */
 const BOUNCE_HOST = 'cf-bounce';
 
 /** O endereço é do domínio ou de um subdomínio dele. */
 export const isInDomain = (address: string, domain: string): boolean =>
   domainOf(address) === domain || domainOf(address).endsWith(`.${domain}`);
+
+/** Registros destravados continuam valendo: só deixam de ser protegidos contra edição. */
+const WORKING: readonly string[] = ['ready', 'unlocked'];
+
+export function routingStateOf({
+  enabled,
+  status = 'ready',
+}: RoutingSettings): DomainDiagnosis['routing'] {
+  if (!enabled) return 'disabled';
+  return WORKING.includes(status) ? 'ready' : 'misconfigured';
+}
 
 function routeOf(rule: RoutingRule | undefined, workerName: string): MailRoute {
   const action = rule?.actions[0];
@@ -101,11 +112,10 @@ export async function diagnoseDomain(
     allRules.find((rule) => isCatchAll(rule) && rule.enabled),
     known.workerName,
   );
-  const status = routing.status ?? 'ready';
   return {
     domain,
     isActive: zone.status === 'active',
-    routing: !routing.enabled ? 'disabled' : status === 'ready' ? 'ready' : 'misconfigured',
+    routing: routingStateOf(routing),
     subaddressing: routing.support_subaddress ?? false,
     catchAll,
     rules: rules.length,

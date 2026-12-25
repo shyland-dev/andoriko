@@ -12,6 +12,8 @@ export interface Check {
   title: string;
   /** O que é e o que resolve. */
   detail: string;
+  /** Domínio ou subdomínio em que ligar o recebimento resolve. */
+  connects?: string;
 }
 
 /** A partir daqui, vale trocar as regras pelo catch-all. */
@@ -28,8 +30,8 @@ export function describeDiagnosis(diagnosis: DomainDiagnosis, messages: Messages
       ? routes[route.kind](route.name)
       : routes[route.kind];
   const items: Check[] = [];
-  const add = (id: string, level: CheckLevel, title: string, detail: string) => {
-    items.push({ id, level, title, detail });
+  const add = (id: string, level: CheckLevel, title: string, detail: string, connects?: string) => {
+    items.push({ id, level, title, detail, ...(connects !== undefined && { connects }) });
   };
 
   if (!diagnosis.isActive) add('zone', 'problem', checks.zone.title, checks.zone.detail);
@@ -38,10 +40,17 @@ export function describeDiagnosis(diagnosis: DomainDiagnosis, messages: Messages
     routing === 'ready' ? 'ok' : 'problem',
     checks.routing.title,
     checks.routing[routing],
+    routing !== 'ready' && diagnosis.isActive ? domain : undefined,
   );
   for (const { host, receives, provider, canSend, dmarc } of diagnosis.hosts) {
     const mx = receives ? checks.mx.ok : checks.mx.elsewhere;
-    add(`mx:${host}`, receives ? 'ok' : 'problem', checks.mx.title(host), mx);
+    add(
+      `mx:${host}`,
+      receives ? 'ok' : 'problem',
+      checks.mx.title(host),
+      mx,
+      !receives && routing === 'ready' ? host : undefined,
+    );
     add(
       `sending:${host}`,
       canSend === null ? 'info' : canSend ? 'ok' : 'warning',
