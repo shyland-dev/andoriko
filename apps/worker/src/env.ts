@@ -15,6 +15,8 @@ export interface Env {
   LIVE: DurableObjectNamespace<LiveUpdates>;
   APP_URL?: string;
   WORKER_NAME?: string;
+  /** `button`, se a instalação veio do botão "Deploy to Cloudflare". */
+  INSTALLED_BY?: string;
   SETUP_CODE?: string;
   ENCRYPTION_KEY?: string;
   PUSH_KEY?: string;

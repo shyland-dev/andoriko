@@ -61,7 +61,7 @@ export async function chooseAccount(environment: Environment): Promise<Account> 
  * Só cria o que falta: trocar a chave de criptografia deixaria dados ilegíveis, e trocar a das
  * notificações desligaria todos os aparelhos.
  */
-function missingSecrets(existing: string[], newSetupCode: boolean): Record<string, string> {
+export function missingSecrets(existing: string[], newSetupCode: boolean): Record<string, string> {
   return {
     ...(!existing.includes('ENCRYPTION_KEY') && { ENCRYPTION_KEY: createEncryptionKey() }),
     ...(!existing.includes('PUSH_KEY') && { PUSH_KEY: createPushKey() }),

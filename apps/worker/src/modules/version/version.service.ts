@@ -2,6 +2,7 @@ import type { VersionInfo } from '@andoriko/contracts';
 import * as z from 'zod';
 
 import { version as installed } from '../../../../../package.json';
+import type { Env } from '../../env';
 
 /** A branch `prod` só muda quando uma versão é publicada. Não é a API do GitHub, que limita por IP. */
 const PUBLISHED = 'https://raw.githubusercontent.com/shyland-dev/andoriko/prod/package.json';
@@ -32,7 +33,12 @@ export function isNewer(candidate: string, current: string): boolean {
   return candidate.localeCompare(current, 'en', { numeric: true }) > 0;
 }
 
-export async function getVersion(): Promise<VersionInfo> {
+export async function getVersion(env: Env): Promise<VersionInfo> {
   const latest = await readPublished();
-  return { installed, latest, isOutdated: latest !== null && isNewer(latest, installed) };
+  return {
+    installed,
+    latest,
+    isOutdated: latest !== null && isNewer(latest, installed),
+    installedBy: env.INSTALLED_BY === 'button' ? 'button' : 'cli',
+  };
 }

@@ -9,6 +9,7 @@ import { SettingsSection } from '../../forms/settings-section';
 import { I18n } from '../../i18n/i18n';
 
 const NOTES = 'https://github.com/shyland-dev/andoriko/releases/tag/v';
+const COMMANDS = 'git pull\npnpm install\npnpm andoriko install';
 
 /** Versão instalada e, se houver, a nova. Atualizar é sempre escolha de quem administra. */
 @Component({
@@ -22,21 +23,25 @@ export class VersionSection {
   private readonly http = inject(HttpClient);
 
   protected readonly messages = inject(I18n).messages;
-  protected readonly commands = 'git pull\npnpm install\npnpm andoriko install';
   protected readonly info = rxResource({
     stream: () =>
       this.http.get<unknown>('/api/version').pipe(map((body) => versionInfoSchema.parse(body))),
   });
   protected readonly view = computed(() => {
     if (!this.info.hasValue()) return undefined;
-    const { installed, latest, isOutdated } = this.info.value();
+    const { installed, latest, isOutdated, installedBy } = this.info.value();
     const texts = this.messages().overview.version;
     return {
       installed: texts.installed(installed),
       status: latest === null ? texts.unknown : texts.upToDate,
       outdated:
         latest !== null && isOutdated
-          ? { text: texts.available(latest), notes: `${NOTES}${latest}` }
+          ? {
+              text: texts.available(latest),
+              notes: `${NOTES}${latest}`,
+              howTo: installedBy === 'button' ? texts.howToByButton : texts.howTo,
+              commands: installedBy === 'button' ? undefined : COMMANDS,
+            }
           : undefined,
     };
   });
