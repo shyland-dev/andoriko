@@ -23,12 +23,13 @@ const summarize = (body: DraftContent['body']) => renderText(body).slice(0, SNIP
 const isOwn = (userId: UserId, id: DraftId) =>
   and(eq(drafts.id, id), eq(drafts.userId, userId), isNull(drafts.messageId));
 
-const toColumns = ({ from, recipients, subject, body }: DraftContent) => ({
+const toColumns = ({ from, recipients, subject, body, source }: DraftContent) => ({
   fromAddress: from,
   recipients,
   subject,
   body,
   text: summarize(body),
+  source,
 });
 
 /** Devolve `false` se o id já existe ou se a pessoa atingiu o limite. */
@@ -36,14 +37,15 @@ export async function insertDraft(
   database: D1Database,
   userId: UserId,
   id: DraftId,
-  { from, recipients, subject, body }: DraftContent,
+  { from, recipients, subject, body, source }: DraftContent,
   now: number,
 ): Promise<boolean> {
   const { meta } = await drizzle(database).run(sql`
     INSERT INTO ${drafts}
-      (id, user_id, from_address, recipients, subject, text, body, revision, updated_at)
+      (id, user_id, from_address, recipients, subject, text, body, source, revision,
+        updated_at)
     SELECT ${id}, ${userId}, ${from}, ${JSON.stringify(recipients)}, ${subject}, ${summarize(body)},
-      ${JSON.stringify(body)}, 1, ${now}
+      ${JSON.stringify(body)}, ${source && JSON.stringify(source)}, 1, ${now}
     WHERE (SELECT count(*) FROM ${drafts} WHERE user_id = ${userId} AND message_id IS NULL)
       < ${MAX_DRAFTS}
     ON CONFLICT DO NOTHING`);
@@ -70,8 +72,8 @@ export async function updateDraft(
 export async function findDraft(database: D1Database, userId: UserId, id: DraftId) {
   const [row] = await drizzle(database).select().from(drafts).where(isOwn(userId, id));
   if (row === undefined) return undefined;
-  const { fromAddress: from, recipients, subject, body, revision, updatedAt } = row;
-  return { id, revision, updatedAt, content: { from, recipients, subject, body } };
+  const { fromAddress: from, recipients, subject, body, source, revision, updatedAt } = row;
+  return { id, revision, updatedAt, content: { from, recipients, subject, body, source } };
 }
 
 /** A mensagem que saiu do rascunho e ainda pode ser desfeita. */

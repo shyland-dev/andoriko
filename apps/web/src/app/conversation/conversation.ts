@@ -32,12 +32,16 @@ import {
 } from '@shyland-dev/ui';
 import { firstValueFrom } from 'rxjs';
 
+import { Commands, type Command } from '../commands/commands';
 import { Compact } from '../compact';
+import { canReplyAll } from '../compose/answer';
+import { Composer } from '../compose/composer';
 import { I18n } from '../i18n/i18n';
 import { Live } from '../live/live';
 import { ActionBar } from '../mail/action-bar';
 import { listChanges } from '../mail/list-changes';
 import { MailActions } from '../mail/mail-actions';
+import { Mailboxes } from '../mail/mailboxes';
 import { ConversationApi } from './conversation-api';
 import { MessageView } from './message-view';
 
@@ -68,6 +72,7 @@ type State = 'loading' | 'ready' | 'missing' | 'failed';
 export class Conversation {
   private readonly actions = inject(MailActions);
   private readonly api = inject(ConversationApi);
+  private readonly mailboxes = inject(Mailboxes);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
@@ -79,6 +84,7 @@ export class Conversation {
   readonly view = input.required<MailView>();
   readonly closed = output();
 
+  protected readonly composer = inject(Composer);
   protected readonly messages = inject(I18n).messages;
   protected readonly isCompact = inject(Compact).isCompact;
   protected readonly state = signal<State>('loading');
@@ -121,10 +127,31 @@ export class Conversation {
         reading.unsubscribe();
       });
     });
+    inject(Commands).register(() => this.commands());
     const { changes } = inject(Live);
     effect(() => {
       if (changes() > 0) untracked(() => void this.sync());
     });
+  }
+
+  /** Respondem à mensagem mais recente. */
+  private commands(): Command[] {
+    const message = this.items().at(-1);
+    if (message === undefined) return [];
+    const { answers, commands } = this.messages();
+    const answer = (kind: 'reply' | 'replyAll' | 'forward', key: string, icon: string) => ({
+      ...{ id: icon, label: answers[kind], group: commands.mail, icon, key },
+      run: () => void this.composer.answer(kind, message),
+    });
+    return [
+      answer('reply', 'r', 'reply'),
+      ...(this.canReplyAll(message) ? [answer('replyAll', 'a', 'reply-all')] : []),
+      ...(message.isUnreadable ? [] : [answer('forward', 'f', 'forward')]),
+    ];
+  }
+
+  protected canReplyAll(message: Message): boolean {
+    return canReplyAll(message, this.mailboxes.addresses());
   }
 
   /** O que chega com a conversa aberta aparece fechado, para não ser dado como lido sem querer. */

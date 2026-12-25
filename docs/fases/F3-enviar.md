@@ -29,6 +29,7 @@ O PR 4 saiu em duas partes: a rota de enviar (`feature/f3-enviar-rascunho`) e a 
 - **Agendar não depende só da fila,** que adia no máximo 24 horas. O horário fica no banco, e o cron de 15 minutos põe na fila, com o atraso exato, o que vence até a próxima passada.
 - **Limite somado.** São 25 MiB por mensagem, já codificada, então cerca de 18 MiB de arquivos. A conta é feita antes de enviar.
 - **O HTML do que sai é montado no servidor,** a partir de uma lista fechada de elementos, porque o rascunho vem do navegador. Toda mensagem leva também a versão em texto.
+- **O texto citado vem do servidor.** O rascunho guarda só qual mensagem é citada. O Worker confere o acesso, limpa o HTML da original e junta as imagens do corpo na hora de enviar. A pessoa vê e pode tirar a citação, mas não a edita.
 - **Cópia oculta** só aparece para quem enviou. Nunca vai em cabeçalho nem em link.
 - **SMTP só em 465 e 587, com TLS obrigatório.** O Workers não abre conexão na porta 25.
 - **Domínio por comando.** Ativar o envio ganha tela na F4, como os endereços na F2.

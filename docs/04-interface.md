@@ -84,10 +84,19 @@ O modo compacto usa os mixins da lib ou `@media (max-aspect-ratio: 3/5)`.
 - Tab sai do texto, em vez de recuar (WCAG 2.1.2). Escape fecha guardando, e Ctrl+Enter envia.
 - O painel e o editor são baixados na primeira vez que a pessoa escreve.
 
+## Responder e encaminhar
+
+- Os botões ficam no fim de cada mensagem aberta. "Responder a todos" só aparece quando inclui mais alguém.
+- A resposta sai pelo endereço que recebeu a mensagem. Responder a todos deixa de fora todos os endereços da pessoa.
+- Responder ao que a própria pessoa enviou continua com quem recebeu.
+- O texto citado é montado pelo servidor, a partir da original, e não passa pelo editor: assim tabelas e imagens chegam inteiras. A pessoa pode ver ou tirar, mas não alterar.
+- Encaminhar leva os anexos, que podem ser tirados um a um. As imagens do corpo seguem com o texto citado.
+- Fechar uma resposta sem escrever nada não cria rascunho.
+
 ## Comandos e atalhos
 
 - Ctrl+K (ou ⌘K) abre a paleta em qualquer tela, com pastas, caixas, páginas e as ações do momento. O menu tem o botão "Comandos", para quem usa toque.
-- Teclas: `c` escreve, `/` busca, `j` e `k` trocam de conversa, `e` arquiva, `#` exclui, `!` marca como spam, `i` move para a entrada, `u` alterna lida e não lida, Escape fecha e `?` mostra os comandos.
+- Teclas: `c` escreve, `r` responde, `a` responde a todos, `f` encaminha, `/` busca, `j` e `k` trocam de conversa, `e` arquiva, `#` exclui, `!` marca como spam, `i` move para a entrada, `u` alterna lida e não lida, Escape fecha e `?` mostra os comandos.
 - Atalhos de uma tecla não valem em campo de texto e podem ser desligados em **Aparência e idioma** (WCAG 2.1.4).
 
 ## App instalável

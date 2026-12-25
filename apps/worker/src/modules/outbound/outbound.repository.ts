@@ -13,16 +13,21 @@ import { drizzle } from 'drizzle-orm/d1';
 
 import {
   addresses,
+  attachments,
   drafts,
   mailboxMembers,
   messageRecipients,
+  messageReferences,
   messages,
   outbox,
 } from '../../db/schema';
 import { isAccessibleTo } from '../messages/access';
 import { field, messageSearch, valuesOf } from '../messages/messages.repository';
 import type { Person } from '../messages/read-message';
-import type { OutgoingMessage } from './send-provider';
+import type { OutgoingAttachment, OutgoingMessage } from './send-provider';
+
+/** Um arquivo da mensagem. O conteúdo fica no R2. */
+export type PendingFile = Omit<OutgoingAttachment, 'content'> & { position: number; size: number };
 
 export type OutgoingRecipient = Person & { kind: 'to' | 'cc' | 'bcc' };
 
@@ -52,6 +57,8 @@ export interface NewOutgoing {
   snippet: string;
   size: number;
   hasHtml: boolean;
+  files: Omit<PendingFile, 'position'>[];
+  references: string[];
   /** Rascunho de onde a mensagem veio. */
   draftId: DraftId | undefined;
   createdAt: number;
@@ -64,7 +71,8 @@ export interface NewOutgoing {
  */
 export async function insertOutgoing(database: D1Database, message: NewOutgoing): Promise<void> {
   const db = drizzle(database);
-  const { id, from, recipients, createdAt, sendAt, userId, draftId, ...rest } = message;
+  const { id, mailboxId, from, recipients, files, references, ...others } = message;
+  const { createdAt, sendAt, userId, draftId, ...rest } = others;
   const namesOf = (people: Person[]) =>
     people.map(({ name, address }) => `${name} ${address}`).join(' ');
   // A cópia oculta fica fora da busca: ela revelaria o endereço a quem divide a caixa.
@@ -73,6 +81,7 @@ export async function insertOutgoing(database: D1Database, message: NewOutgoing)
     db.insert(messages).values({
       ...rest,
       id,
+      mailboxId,
       folder: 'sent',
       fingerprint: draftId === undefined ? `outgoing:${id}` : `draft:${draftId}`,
       fromName: from.name,
@@ -84,8 +93,17 @@ export async function insertOutgoing(database: D1Database, message: NewOutgoing)
       SELECT ${id}, key, ${field('kind')}, ${field('name')}, ${field('address')}, NULL, NULL
       FROM ${valuesOf(recipients)}
     `),
+    db.insert(messageReferences).select(sql`
+      SELECT ${id}, ${mailboxId}, value FROM ${valuesOf(references)}
+    `),
+    db.insert(attachments).select(sql`
+      SELECT ${id}, key, ${field('fileName')}, ${field('contentType')}, ${field('contentId')},
+        ${field('isInline')}, ${field('size')}
+      FROM ${valuesOf(files)}
+    `),
     db.insert(messageSearch).select(sql`
-      SELECT seq, subject, ${namesOf([from])}, ${namesOf(visible)}, text, ''
+      SELECT seq, subject, ${namesOf([from])}, ${namesOf(visible)}, text,
+        ${files.map(({ fileName }) => fileName).join(' ')}
       FROM ${messages} WHERE id = ${id}
     `),
     db
@@ -98,9 +116,10 @@ export async function insertOutgoing(database: D1Database, message: NewOutgoing)
   ]);
 }
 
-export interface PendingMessage extends Omit<OutgoingMessage, 'html'> {
+export interface PendingMessage extends Omit<OutgoingMessage, 'html' | 'attachments'> {
   /** O HTML fica no R2. */
   hasHtml: boolean;
+  files: PendingFile[];
   mailboxId: MailboxId;
   sendAt: number;
   attempts: number;
@@ -112,7 +131,7 @@ export async function findPending(
   id: MessageId,
 ): Promise<PendingMessage | undefined> {
   const db = drizzle(database);
-  const [[message], people] = await db.batch([
+  const [[message], people, references, files] = await db.batch([
     db
       .select({
         mailboxId: messages.mailboxId,
@@ -131,11 +150,35 @@ export async function findPending(
       .from(messageRecipients)
       .where(eq(messageRecipients.messageId, id))
       .orderBy(asc(messageRecipients.position)),
+    db
+      .select({ rfcId: messageReferences.rfcId })
+      .from(messageReferences)
+      .where(eq(messageReferences.messageId, id))
+      .orderBy(sql`rowid`),
+    db
+      .select({
+        position: attachments.position,
+        fileName: attachments.fileName,
+        contentType: attachments.contentType,
+        contentId: attachments.contentId,
+        isInline: attachments.isInline,
+        size: attachments.size,
+      })
+      .from(attachments)
+      .where(eq(attachments.messageId, id))
+      .orderBy(asc(attachments.position)),
   ]);
   if (message === undefined) return undefined;
   const peopleOf = (kind: OutgoingRecipient['kind']) =>
     people.filter((person) => person.kind === kind).map(({ name, address }) => ({ name, address }));
-  return { ...message, to: peopleOf('to'), cc: peopleOf('cc'), bcc: peopleOf('bcc') };
+  return {
+    ...message,
+    to: peopleOf('to'),
+    cc: peopleOf('cc'),
+    bcc: peopleOf('bcc'),
+    references: references.map(({ rfcId }) => rfcId),
+    files,
+  };
 }
 
 /** Reserva o envio. Só uma chamada consegue, mesmo que a fila entregue o aviso duas vezes. */
@@ -154,21 +197,23 @@ export async function claimSending(
 
 const isSending = (id: MessageId) => and(eq(outbox.messageId, id), eq(outbox.status, 'sending'));
 
+/** Devolve o rascunho de onde a mensagem veio, que deixa de existir. */
 export async function markSent(
   database: D1Database,
   id: MessageId,
   rfcId: string | null,
   now: number,
-): Promise<void> {
+): Promise<DraftId | undefined> {
   const db = drizzle(database);
-  await db.batch([
+  const [, , [draft]] = await db.batch([
     db.update(messages).set({ rfcId, sentAt: now }).where(eq(messages.id, id)),
     db
       .update(outbox)
       .set({ status: 'sent', failure: null, providerId: rfcId, changedAt: now })
       .where(isSending(id)),
-    db.delete(drafts).where(eq(drafts.messageId, id)),
+    db.delete(drafts).where(eq(drafts.messageId, id)).returning({ id: drafts.id }),
   ]);
+  return draft?.id;
 }
 
 export async function markNotSent(

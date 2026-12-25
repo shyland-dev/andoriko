@@ -2,6 +2,7 @@ import type {
   DraftAttachmentId,
   DraftContent,
   DraftId,
+  DraftSource,
   DeliveryStatus,
   MailboxId,
   MessageId,
@@ -330,6 +331,8 @@ export const drafts = sqliteTable(
     /** Só o começo, para o resumo da lista. */
     text: text('text').notNull(),
     body: text('body', { mode: 'json' }).$type<WrittenBody>().notNull().default([]),
+    /** O que está sendo respondido ou encaminhado. */
+    source: text('source', { mode: 'json' }).$type<DraftSource>(),
     /** Aumenta a cada gravação. */
     revision: integer('revision').notNull().default(1),
     updatedAt: integer('updated_at').notNull(),

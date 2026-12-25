@@ -2,6 +2,15 @@ import type { SendFailure } from '@andoriko/contracts';
 
 import type { Person } from '../messages/read-message';
 
+export interface OutgoingAttachment {
+  fileName: string;
+  contentType: string;
+  /** Com ele e `isInline`, o HTML mostra a imagem no corpo. */
+  contentId: string | null;
+  isInline: boolean;
+  content: ArrayBuffer;
+}
+
 export interface OutgoingMessage {
   from: Person;
   to: Person[];
@@ -11,6 +20,9 @@ export interface OutgoingMessage {
   text: string;
   /** Vazio quando a mensagem só tem texto. */
   html: string | null;
+  attachments: OutgoingAttachment[];
+  /** `Message-ID` das mensagens anteriores. A última é a que está sendo respondida. */
+  references: string[];
 }
 
 export type SendOutcome =

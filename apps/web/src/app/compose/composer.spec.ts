@@ -1,8 +1,11 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import type { DraftContent, DraftId, MessageId } from '@andoriko/contracts';
+import type { DraftContent, DraftId, Mailbox, MessageId } from '@andoriko/contracts';
 import { SnackbarService } from '@shyland-dev/ui';
 
+import { createMessage, MAILBOX } from '../../testing/mail';
+import { Mailboxes } from '../mail/mailboxes';
 import { Composer } from './composer';
 import { DraftApi } from './draft-api';
 
@@ -14,6 +17,7 @@ const CONTENT: DraftContent = {
   recipients: [TO],
   subject: 'Viagem',
   body: [],
+  source: null,
 };
 
 function refuse(status: number, code: string): HttpErrorResponse {
@@ -23,7 +27,14 @@ function refuse(status: number, code: string): HttpErrorResponse {
 function setUp() {
   const api = {
     read: vi.fn((id: DraftId) =>
-      Promise.resolve({ id, revision: 3, content: CONTENT, attachments: [], updatedAt: 0 }),
+      Promise.resolve({
+        id,
+        revision: 3,
+        content: CONTENT,
+        attachments: [],
+        sourceAttachments: [],
+        updatedAt: 0,
+      }),
     ),
     save: vi.fn<DraftApi['save']>((...[, { revision }]) => Promise.resolve(revision + 1)),
     remove: vi.fn<DraftApi['remove']>().mockResolvedValue(),
@@ -42,6 +53,8 @@ function setUp() {
   };
   TestBed.configureTestingModule({
     providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
       { provide: DraftApi, useValue: api },
       { provide: SnackbarService, useValue: snackbar },
     ],
@@ -264,5 +277,52 @@ describe('Composer', () => {
     expect(composer.content()?.subject).toBe('Viagem');
     await vi.advanceTimersByTimeAsync(1_000);
     expect(api.save).toHaveBeenCalledTimes(1);
+  });
+
+  describe('responder', () => {
+    const answer = async (composer: Composer, all: readonly Mailbox[] | undefined = [MAILBOX]) => {
+      const mailboxes = TestBed.inject(Mailboxes);
+      vi.spyOn(mailboxes, 'all').mockReturnValue(all);
+      vi.spyOn(mailboxes, 'refresh').mockResolvedValue();
+      await composer.answer('reply', createMessage(1));
+    };
+
+    it('abrir e fechar sem escrever não deixa rascunho', async () => {
+      const { api, composer } = setUp();
+      await answer(composer);
+      expect(composer.content()).toMatchObject({
+        from: 'ana@example.com',
+        recipients: [{ kind: 'to', address: 'bia@example.org' }],
+        subject: 'Re: Assunto 1',
+      });
+      expect(await composer.close()).toBe(true);
+      expect(api.save).not.toHaveBeenCalled();
+    });
+
+    it('sem mudar nada, salva antes de enviar', async () => {
+      const { api, composer } = setUp();
+      await answer(composer);
+      void composer.send();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(api.save).toHaveBeenCalledTimes(1);
+      expect(api.send).toHaveBeenCalledExactlyOnceWith(expect.anything(), 1);
+    });
+
+    it('guarda o que estava aberto', async () => {
+      const { api, composer } = setUp();
+      composer.write();
+      composer.update({ subject: 'Viagem' });
+      await answer(composer);
+      expect(api.save).toHaveBeenCalledTimes(1);
+      expect(composer.content()?.subject).toBe('Re: Assunto 1');
+    });
+
+    it('sem saber os endereços da pessoa, avisa e não abre', async () => {
+      const { composer, snackbar } = setUp();
+      vi.spyOn(TestBed.inject(Mailboxes), 'refresh').mockResolvedValue();
+      await composer.answer('replyAll', createMessage(1));
+      expect(composer.isOpen()).toBe(false);
+      expect(snackbar.show).toHaveBeenCalledOnce();
+    });
   });
 });

@@ -1,6 +1,6 @@
 import * as z from 'zod';
 
-import { messageIdSchema } from './message';
+import { attachmentSchema, messageIdSchema } from './message';
 import { writtenBodySchema } from './written-body';
 import './zod-config';
 
@@ -23,6 +23,18 @@ const headerText = (length: number) =>
     .max(length)
     .regex(/^[^\r\n]*$/);
 
+/** Mensagem que está sendo respondida ou encaminhada. O servidor monta a citação ao enviar. */
+export const draftSourceSchema = z.strictObject({
+  kind: z.enum(['reply', 'forward']),
+  messageId: messageIdSchema,
+  /** Texto que apresenta a citação, no idioma e no fuso de quem escreve. */
+  heading: z.string().max(10_000),
+  hasQuote: z.boolean(),
+  /** Posições dos anexos da original que seguem junto. As imagens do corpo vão com a citação. */
+  attachments: z.array(z.int().min(0)).max(200),
+});
+export type DraftSource = z.infer<typeof draftSourceSchema>;
+
 /** O endereço pode estar incompleto: a pessoa ainda está escrevendo. */
 export const draftContentSchema = z.strictObject({
   /** Vazio enquanto a pessoa não escolhe. */
@@ -38,6 +50,7 @@ export const draftContentSchema = z.strictObject({
     .max(200),
   subject: headerText(998),
   body: writtenBodySchema,
+  source: draftSourceSchema.nullable().default(null),
 });
 export type DraftContent = z.infer<typeof draftContentSchema>;
 
@@ -75,6 +88,8 @@ export const draftSchema = z.strictObject({
   updatedAt: z.int(),
   content: draftContentSchema,
   attachments: z.array(draftAttachmentSchema),
+  /** Os da mensagem original, para mostrar quais seguem junto. */
+  sourceAttachments: z.array(attachmentSchema),
 });
 export type Draft = z.infer<typeof draftSchema>;
 

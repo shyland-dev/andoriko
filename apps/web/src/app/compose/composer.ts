@@ -1,12 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, DestroyRef, DOCUMENT, inject, Injectable, signal } from '@angular/core';
-import type { Draft, DraftContent, DraftId } from '@andoriko/contracts';
+import type { Draft, DraftContent, DraftId, DraftSource, Message } from '@andoriko/contracts';
 import { SnackbarService } from '@shyland-dev/ui';
 
 import { Compact } from '../compact';
 import { readRequestError } from '../forms/request-error';
 import { I18n } from '../i18n/i18n';
 import type { Messages } from '../i18n/pt-br';
+import { Mailboxes } from '../mail/mailboxes';
+import { createAnswer, type AnswerKind } from './answer';
 import { DraftApi } from './draft-api';
 import { newDraftId } from './new-draft-id';
 import { isValidAddress } from './recipients';
@@ -16,9 +18,9 @@ const RETRY_AFTER = 5_000;
 /** Menor que o prazo do servidor, para quem clica no fim ainda conseguir. */
 const UNDO_FOR = 8_000;
 
-const EMPTY: DraftContent = { from: '', recipients: [], subject: '', body: [] };
+const EMPTY: DraftContent = { from: '', recipients: [], subject: '', body: [], source: null };
 
-type OpenDraft = Pick<Draft, 'id' | 'revision' | 'content'>;
+type OpenDraft = Pick<Draft, 'id' | 'revision' | 'content' | 'sourceAttachments'>;
 /** `changed`: outra aba salvou depois. `missing`: foi apagado ou enviado em outra aba. */
 type Conflict = 'changed' | 'missing';
 type SendError = keyof Messages['compose']['errors'];
@@ -35,7 +37,9 @@ const SEND_ERRORS: Record<string, SendError> = {
   invalid_recipients: 'invalidRecipients',
   too_many_recipients: 'tooManyRecipients',
   sender_not_allowed: 'senderNotAllowed',
-  attachments_not_supported: 'attachments',
+  attachments_too_large: 'tooLarge',
+  attachment_missing: 'attachmentMissing',
+  source_missing: 'sourceMissing',
 };
 
 /** A mensagem que está sendo escrita. Uma por vez, salva enquanto a pessoa digita. */
@@ -44,7 +48,9 @@ export class Composer {
   private readonly api = inject(DraftApi);
   private readonly document = inject(DOCUMENT);
   private readonly isCompact = inject(Compact).isCompact;
-  private readonly messages = inject(I18n).messages;
+  private readonly i18n = inject(I18n);
+  private readonly mailboxes = inject(Mailboxes);
+  private readonly messages = this.i18n.messages;
   private readonly snackbar = inject(SnackbarService);
 
   private readonly draft = signal<OpenDraft | undefined>(undefined);
@@ -62,6 +68,12 @@ export class Composer {
   private returnFocus: HTMLElement | null = null;
 
   readonly content = computed(() => this.draft()?.content);
+  /** Os anexos da mensagem original que seguem junto. */
+  readonly keptAttachments = computed(() => {
+    const kept = this.content()?.source?.attachments ?? [];
+    return this.sourceAttachments().filter(({ position }) => kept.includes(position));
+  });
+  readonly sourceAttachments = computed(() => this.draft()?.sourceAttachments ?? []);
   readonly isOpen = computed(() => this.draft() !== undefined);
   /** Muda a cada mensagem aberta: a tela começa de novo. */
   readonly session = this.sessionState.asReadonly();
@@ -104,7 +116,33 @@ export class Composer {
       return;
     }
     const id = newDraftId();
-    this.show({ id, revision: 0, content: EMPTY });
+    this.show({ id, revision: 0, content: EMPTY, sourceAttachments: [] });
+  }
+
+  /** Responde ou encaminha. O que estava aberto é guardado antes. */
+  async answer(kind: AnswerKind, message: Message): Promise<void> {
+    if (this.mailboxes.all() === undefined) await this.mailboxes.refresh();
+    const mailboxes = this.mailboxes.all();
+    // Sem saber os endereços da pessoa, ela poderia responder a si mesma.
+    if (mailboxes === undefined) {
+      this.snackbar.show(this.messages().answers.failed, { intent: 'danger' });
+      return;
+    }
+    if (!(await this.close())) return;
+    const content = createAnswer(kind, message, {
+      addresses: mailboxes.find(({ id }) => id === message.mailboxId)?.addresses ?? [],
+      own: this.mailboxes.addresses(),
+      texts: this.messages().compose.quote,
+      locale: this.i18n.locale(),
+    });
+    const { attachments: sourceAttachments } = message;
+    this.show({ id: newDraftId(), revision: 0, content, sourceAttachments });
+  }
+
+  /** Muda o que vai da mensagem original. */
+  updateSource(change: Partial<Pick<DraftSource, 'hasQuote' | 'attachments'>>): void {
+    const source = this.content()?.source;
+    if (source) this.update({ source: { ...source, ...change } });
   }
 
   async open(id: DraftId): Promise<void> {
@@ -215,6 +253,8 @@ export class Composer {
     this.errorState.set(undefined);
     let id: DraftId;
     let undo: () => Promise<void>;
+    // Uma resposta pode sair sem mudança nenhuma, e só o que está guardado é enviado.
+    if (this.draft()?.revision === 0) this.isDirty = true;
     try {
       if (!(await this.flush())) {
         if (this.conflictState() === undefined) this.errorState.set('unknown');
@@ -255,8 +295,8 @@ export class Composer {
   private show(draft: OpenDraft): void {
     if (!this.isOpen()) this.returnFocus = this.document.activeElement as HTMLElement | null;
     clearTimeout(this.timer);
-    const { id, revision, content } = draft;
-    this.draft.set({ id, revision, content });
+    const { id, revision, content, sourceAttachments } = draft;
+    this.draft.set({ id, revision, content, sourceAttachments });
     this.isDirty = false;
     this.statusState.set('idle');
     this.conflictState.set(undefined);

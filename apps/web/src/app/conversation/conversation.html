@@ -29,6 +29,8 @@
           [message]="message"
           [startsOpen]="startsOpen().has(message.id)"
           (opened)="markRead(message)"
+          [hasOthers]="canReplyAll(message)"
+          (answered)="composer.answer($event, message)"
           (trustChanged)="setTrusted(message, $event)"
         />
       }

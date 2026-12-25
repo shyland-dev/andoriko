@@ -1,10 +1,12 @@
 import type { MessageId } from '@andoriko/contracts';
 
+import { toLoggableError } from '../../db/loggable-error';
 import type { ReadMessage } from './read-message';
 
-export const htmlKeyOf = (id: MessageId) => `messages/${id}/body.html`;
+const prefixOf = (id: MessageId) => `messages/${id}/`;
+export const htmlKeyOf = (id: MessageId) => `${prefixOf(id)}body.html`;
 export const attachmentKeyOf = (id: MessageId, position: number) =>
-  `messages/${id}/attachments/${position.toString()}`;
+  `${prefixOf(id)}attachments/${position.toString()}`;
 
 /** As chaves vêm do id da mensagem: repetir grava por cima, sem deixar sobras. */
 export async function storeFiles(
@@ -15,5 +17,15 @@ export async function storeFiles(
   if (html !== null) await bucket.put(htmlKeyOf(id), html);
   for (const [position, { content }] of attachments.entries()) {
     await bucket.put(attachmentKeyOf(id, position), content);
+  }
+}
+
+/** Só chamar com a mensagem fora do banco: um arquivo que sobra não aparece para ninguém. */
+export async function removeMessageFiles(bucket: R2Bucket, id: MessageId): Promise<void> {
+  try {
+    const { objects } = await bucket.list({ prefix: prefixOf(id) });
+    if (objects.length > 0) await bucket.delete(objects.map(({ key }) => key));
+  } catch (error) {
+    console.error('Falha ao apagar os arquivos de uma mensagem', toLoggableError(error));
   }
 }

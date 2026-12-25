@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -45,7 +46,7 @@ export class MessageFrame {
 
   readonly message = input.required<CleanMessage>();
   readonly label = input.required<string>();
-  readonly showsQuote = input(false);
+  readonly showsQuote = input(false, { transform: booleanAttribute });
   /** Imagens já lidas, pela posição em `message().images`. */
   readonly images = input<ReadonlyMap<number, string>>(new Map());
 
