@@ -88,7 +88,8 @@ export const ptBr = {
     clear: 'Limpar busca',
     scope: 'Onde buscar',
     noneHeading: 'Nada encontrado',
-    noneDescription: 'Confira as palavras ou busque em todos os e-mails.',
+    noneDescription:
+      'Confira as palavras ou busque em todos os e-mails. Para achar pelo começo da palavra, use *, como em reun*.',
   },
   mailActions: {
     label: 'Ações',

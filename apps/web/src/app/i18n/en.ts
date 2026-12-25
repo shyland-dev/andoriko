@@ -90,7 +90,8 @@ export const en: Messages = {
     clear: 'Clear search',
     scope: 'Where to search',
     noneHeading: 'Nothing found',
-    noneDescription: 'Check the words or search all mail.',
+    noneDescription:
+      'Check the words or search all mail. To match the start of a word, use *, as in invo*.',
   },
   mailActions: {
     label: 'Actions',

@@ -177,6 +177,26 @@ describe('Mail', () => {
     await app.settle();
   });
 
+  it('sai da busca ao escolher a pasta já aberta, mas não ao clicar na conversa aberta', async () => {
+    const { app, list } = await openWith([createRow(1)]);
+    const field = app.element.querySelector<HTMLInputElement>('input[type="text"]');
+    await search(app, 'nota');
+    const line = () => app.element.querySelector<HTMLElement>('app-message-line .content');
+    line()?.click();
+    await app.settle();
+    line()?.click();
+    await app.settle();
+    expect(field?.value).toBe('nota');
+
+    const folder = app.element.querySelector<HTMLElement>('app-mail-navigation a[href="/"]');
+    folder?.click();
+    await app.settle();
+    folder?.click();
+    await app.settle();
+    expect(field?.value).toBe('');
+    expect(list.mock.lastCall?.[0].urlWithParams).toBe('/api/messages?view=inbox');
+  });
+
   it('na busca, não oferece a pasta inteira', async () => {
     const { app } = await openWith(createRows(2), '/', cursorOf(createRow(2)));
     await search(app, 'nota');
