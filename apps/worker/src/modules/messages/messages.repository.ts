@@ -70,6 +70,14 @@ export interface NewMessage {
   size: number;
 }
 
+/** Onde a mensagem entra. Uma que acabou de chegar vai para a caixa de entrada, sem ler. */
+export interface MessageState {
+  folder: 'inbox' | 'archive' | 'sent' | 'spam' | 'trash';
+  isRead: boolean;
+  isStarred: boolean;
+}
+const ARRIVED: MessageState = { folder: 'inbox', isRead: false, isStarred: false };
+
 const UNREADABLE = {
   rfcId: null,
   subject: '',
@@ -87,6 +95,7 @@ export async function insertMessage(
   database: D1Database,
   { mergedThreads, ...message }: NewMessage,
   content: ReadMessage | undefined,
+  state = ARRIVED,
 ): Promise<void> {
   const db = drizzle(database);
   const { id, mailboxId, threadId } = message;
@@ -102,7 +111,7 @@ export async function insertMessage(
   await db.batch([
     db.insert(messages).values({
       ...message,
-      folder: 'inbox',
+      ...state,
       fromName: content?.from.name ?? '',
       fromAddress: content?.from.address ?? '',
       hasHtml: content?.html != null,
@@ -146,7 +155,10 @@ export async function insertMessage(
       SELECT seq, subject, ${namesOf(senders)}, ${namesOf(receivers)}, text, ${files.map(({ fileName }) => fileName).join(' ')}
       FROM ${messages} WHERE id = ${id}
     `),
-    db.update(inboundDeliveries).set({ status: 'processed' }).where(eq(inboundDeliveries.id, id)),
+    db
+      .update(inboundDeliveries)
+      .set({ status: 'processed' })
+      .where(and(eq(inboundDeliveries.id, id), ne(inboundDeliveries.status, 'imported'))),
   ]);
 }
 

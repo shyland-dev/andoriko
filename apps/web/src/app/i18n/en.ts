@@ -1065,6 +1065,7 @@ export const en: Messages = {
       active: (mailbox: string) => `Brought back the mailbox ${mailbox}`,
       deleting: (mailbox: string) => `Marked the mailbox ${mailbox} for deletion`,
     },
+    mailboxImportStarted: (mailbox) => `Imported messages into the mailbox ${mailbox}`,
     mailboxExported: (mailbox) => `Exported the mailbox ${mailbox}`,
     mailboxDeleted: (mailbox: string) =>
       `The mailbox ${mailbox} was erased at the end of the period`,
@@ -1075,6 +1076,49 @@ export const en: Messages = {
     memberAdded: (name: string, mailbox: string) => `Gave ${name} access to the mailbox ${mailbox}`,
     memberRemoved: (name: string, mailbox: string) =>
       `Removed access to the mailbox ${mailbox} from ${name}`,
+  },
+  importMail: {
+    title: 'Import messages',
+    description:
+      'Bring messages from another service into a mailbox, as .mbox or .eml files. Repeating the same file does not duplicate anything.',
+    takeout:
+      'From Gmail: request only "Mail" in Google Takeout, extract the compressed file it gives you and choose the .mbox here. Folders, unread and starred messages are kept.',
+    mailbox: 'Destination mailbox',
+    folder: 'Folder',
+    folderHint: 'Only for messages that do not say which folder they came from.',
+    folders: { archive: 'Archive', inbox: 'Inbox' },
+    files: 'Files',
+    prompt: 'Drop files here or click to choose',
+    remove: 'Remove',
+    start: 'Import',
+    stop: 'Stop',
+    progressLabel: 'How much of the file has been read',
+    keepOpen: 'You can use other Andoriko pages, but do not close or reload this tab.',
+    status: {
+      running: (mailbox) => `Importing into ${mailbox}`,
+      done: (mailbox) => `Import into ${mailbox} finished`,
+      stopped: (mailbox) => `The import into ${mailbox} stopped`,
+    },
+    reasons: {
+      cancelled: 'Choose the same file to continue where it stopped.',
+      connection:
+        'The server did not respond. Check your connection and choose the same file to continue where it stopped.',
+      compressed: 'The file is compressed. Extract the .zip or .tgz and choose the .mbox inside.',
+      access: 'The mailbox did not accept the messages. Check that you still have access to it.',
+      file: 'The file could not be read. Check that it still exists and choose it again.',
+    },
+    imported: (total) =>
+      total === 1 ? '1 message imported' : `${total.toLocaleString('en')} messages imported`,
+    duplicate: (total) => `${total.toLocaleString('en')} were already in the mailbox`,
+    skipped: (total) => `${total.toLocaleString('en')} were already read in the previous attempt`,
+    draft: (total) => `${total.toLocaleString('en')} drafts were left out`,
+    problems: (total) => `${total.toLocaleString('en')} could not be imported`,
+    problemsHeading: 'See the ones left out',
+    problem: {
+      too_large: (position, file) => `Message ${position.toString()} of ${file}: over 35 MB`,
+      unreadable: (position, file) =>
+        `Message ${position.toString()} of ${file}: not a valid email`,
+    },
   },
   exportMail: {
     title: 'Export messages',

@@ -74,6 +74,12 @@ O comando confere o arquivo inteiro, mostra o que há nele, pede o código de co
 - **Mensagens agendadas voltam como não enviadas**, para não saírem duas vezes. Abra cada uma e envie de novo, se ainda for o caso.
 - **As regras de recebimento não mudam.** Em outra conta do Cloudflare, ative cada domínio e endereço de novo, como abaixo.
 
+## Importar mensagens
+
+Em **Importar mensagens**, cada pessoa traz arquivos `.mbox` e `.eml` para uma caixa que acessa. Para sair do Gmail, peça só "E-mail" no [Google Takeout](https://takeout.google.com), extraia o arquivo compactado e escolha o `.mbox` de dentro. Do Outlook, é preciso converter antes para `.mbox`.
+
+A aba precisa ficar aberta. Se a importação parar, escolha o mesmo arquivo no mesmo navegador para continuar. Mensagens acima de 35 MB, ou que não são e-mails válidos, ficam de fora, e a tela diz quais.
+
 ## Exportar mensagens
 
 Em **Exportar mensagens**, cada pessoa baixa as caixas que acessa em um arquivo `.mbox`, que o Thunderbird, o Apple Mail e outros programas abrem. Ele leva recebidas e enviadas, com os anexos, inclusive as do spam e da lixeira. Rascunhos, agendadas e destinatários em cópia oculta ficam de fora.

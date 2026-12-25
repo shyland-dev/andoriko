@@ -347,3 +347,11 @@ export {
   type RestoreRequest,
   type RestoreResult,
 } from './restore';
+export {
+  importFolderSchema,
+  importQuerySchema,
+  importResultSchema,
+  MAX_IMPORT_SIZE,
+  type ImportFolder,
+  type ImportResult,
+} from './import';

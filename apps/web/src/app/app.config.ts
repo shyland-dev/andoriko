@@ -77,6 +77,7 @@ import {
   iconTypeItalic,
   iconTypeStrikethrough,
   iconTypeUnderline,
+  iconUpload,
   iconXLg,
 } from '@shyland-dev/ui/icons';
 
@@ -162,6 +163,7 @@ export const appConfig: ApplicationConfig = {
       iconTypeItalic,
       iconTypeStrikethrough,
       iconTypeUnderline,
+      iconUpload,
       iconXLg,
     ),
     // A mesma chave é lida por public/theme-init.js.

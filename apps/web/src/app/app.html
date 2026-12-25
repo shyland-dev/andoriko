@@ -72,6 +72,21 @@
         </li>
         <li>
           <a
+            #importMail="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/import"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="importMail.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="upload" />{{ messages().importMail.title }}
+          </a>
+        </li>
+        <li>
+          <a
             #exportMail="routerLinkActive"
             shyButton
             block

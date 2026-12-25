@@ -1081,6 +1081,7 @@ export const ptBr = {
       active: (mailbox: string) => `Trouxe de volta a caixa ${mailbox}`,
       deleting: (mailbox: string) => `Marcou a caixa ${mailbox} para exclusão`,
     },
+    mailboxImportStarted: (mailbox: string) => `Importou mensagens para a caixa ${mailbox}`,
     mailboxExported: (mailbox: string) => `Exportou a caixa ${mailbox}`,
     mailboxDeleted: (mailbox: string) => `A caixa ${mailbox} foi apagada no fim do prazo`,
     addressAdded: (address: string, mailbox: string) => `Incluiu ${address} na caixa ${mailbox}`,
@@ -1088,6 +1089,53 @@ export const ptBr = {
     memberAdded: (name: string, mailbox: string) => `Deu a ${name} acesso à caixa ${mailbox}`,
     memberRemoved: (name: string, mailbox: string) =>
       `Tirou de ${name} o acesso à caixa ${mailbox}`,
+  },
+  importMail: {
+    title: 'Importar mensagens',
+    description:
+      'Traga para uma caixa as mensagens de outro serviço, em arquivos .mbox ou .eml. Repetir o mesmo arquivo não duplica nada.',
+    takeout:
+      'Do Gmail: peça só "E-mail" no Google Takeout, extraia o arquivo compactado que ele entrega e escolha aqui o .mbox. As pastas, as não lidas e as com estrela são mantidas.',
+    mailbox: 'Caixa de destino',
+    folder: 'Pasta',
+    folderHint: 'Só para as mensagens que não dizem de qual pasta vieram.',
+    folders: { archive: 'Arquivadas', inbox: 'Caixa de entrada' },
+    files: 'Arquivos',
+    prompt: 'Solte os arquivos aqui ou clique para escolher',
+    remove: 'Remover',
+    start: 'Importar',
+    stop: 'Parar',
+    progressLabel: 'Quanto do arquivo já foi lido',
+    keepOpen: 'Você pode usar outras telas do Andoriko, mas não feche nem recarregue esta aba.',
+    status: {
+      running: (mailbox: string) => `Importando para ${mailbox}`,
+      done: (mailbox: string) => `Importação para ${mailbox} concluída`,
+      stopped: (mailbox: string) => `A importação para ${mailbox} parou`,
+    },
+    reasons: {
+      cancelled: 'Escolha o mesmo arquivo para continuar de onde parou.',
+      connection:
+        'O servidor não respondeu. Confira a conexão e escolha o mesmo arquivo para continuar de onde parou.',
+      compressed: 'O arquivo está compactado. Extraia o .zip ou .tgz e escolha o .mbox de dentro.',
+      access: 'A caixa não aceitou as mensagens. Confira se você ainda tem acesso a ela.',
+      file: 'O arquivo não pôde ser lido. Confira se ele ainda existe e escolha-o de novo.',
+    },
+    imported: (total: number) =>
+      total === 1
+        ? '1 mensagem importada'
+        : `${total.toLocaleString('pt-BR')} mensagens importadas`,
+    duplicate: (total: number) => `${total.toLocaleString('pt-BR')} já estavam na caixa`,
+    skipped: (total: number) =>
+      `${total.toLocaleString('pt-BR')} já tinham sido lidas na tentativa anterior`,
+    draft: (total: number) => `${total.toLocaleString('pt-BR')} rascunhos ficaram de fora`,
+    problems: (total: number) => `${total.toLocaleString('pt-BR')} não puderam ser importadas`,
+    problemsHeading: 'Ver as que não entraram',
+    problem: {
+      too_large: (position: number, file: string) =>
+        `Mensagem ${position.toString()} de ${file}: passa de 35 MB`,
+      unreadable: (position: number, file: string) =>
+        `Mensagem ${position.toString()} de ${file}: não é um e-mail válido`,
+    },
   },
   exportMail: {
     title: 'Exportar mensagens',
