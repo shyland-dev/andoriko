@@ -6,6 +6,8 @@ declare namespace Cloudflare {
     DB: D1Database;
     RAW: R2Bucket;
     INBOUND: Queue<import('../src/modules/inbound/inbound.service').InboundJob>;
+    OUTBOUND: Queue<import('../src/modules/outbound/outbound.service').OutboundJob>;
+    EMAIL: SendEmail;
     LIVE: DurableObjectNamespace<import('../src/modules/live/live-updates').LiveUpdates>;
     APP_URL: string;
     SETUP_CODE: string;

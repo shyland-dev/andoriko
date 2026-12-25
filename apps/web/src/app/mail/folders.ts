@@ -1,9 +1,10 @@
-import type { Folder, MailView } from '@andoriko/contracts';
+import type { MailView, TargetFolder } from '@andoriko/contracts';
 
 /** Na ordem do menu. */
 export const MAIL_VIEWS = [
   'inbox',
   'starred',
+  'sent',
   'archive',
   'all',
   'spam',
@@ -13,6 +14,7 @@ export const MAIL_VIEWS = [
 export const FOLDER_PATHS: Record<MailView, string> = {
   inbox: '',
   starred: 'starred',
+  sent: 'sent',
   archive: 'archive',
   all: 'all',
   spam: 'spam',
@@ -22,6 +24,7 @@ export const FOLDER_PATHS: Record<MailView, string> = {
 export const FOLDER_ICONS: Record<MailView, string> = {
   inbox: 'inbox',
   starred: 'star',
+  sent: 'send',
   archive: 'archive',
   all: 'envelope',
   spam: 'exclamation-octagon',
@@ -29,9 +32,10 @@ export const FOLDER_ICONS: Record<MailView, string> = {
 };
 
 /** Para onde dá para mover a partir de cada lista, da ação mais comum à menos. */
-export const MOVES: Record<MailView, readonly Folder[]> = {
+export const MOVES: Record<MailView, readonly TargetFolder[]> = {
   inbox: ['archive', 'trash', 'spam'],
   starred: ['archive', 'trash', 'inbox', 'spam'],
+  sent: ['trash'],
   archive: ['inbox', 'trash', 'spam'],
   all: ['archive', 'trash', 'inbox', 'spam'],
   spam: ['inbox', 'trash'],

@@ -12,6 +12,7 @@ import { healthRoutes } from './modules/health/health.routes';
 import { liveRoutes } from './modules/live/live.routes';
 import { mailboxRoutes } from './modules/mailboxes/mailboxes.routes';
 import { messageRoutes, threadRoutes } from './modules/messages/messages.routes';
+import { outboxRoutes } from './modules/outbound/outbound.routes';
 
 export interface AppEnv {
   Bindings: Env;
@@ -35,6 +36,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/live', liveRoutes);
   app.route('/api/mailboxes', mailboxRoutes);
   app.route('/api/messages', messageRoutes);
+  app.route('/api/outbox', outboxRoutes);
   app.route('/api/recovery', recoveryRoutes);
   app.route('/api/session', sessionRoutes);
   app.route('/api/session/passkey', passkeySessionRoutes);

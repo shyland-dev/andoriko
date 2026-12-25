@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { mailboxIdSchema } from './mailbox';
+import { outgoingSchema } from './outgoing';
 import './zod-config';
 
 export const messageIdSchema = z.uuid({ version: 'v7' }).brand<'MessageId'>();
@@ -9,7 +10,7 @@ export type MessageId = z.infer<typeof messageIdSchema>;
 export const threadIdSchema = z.uuid({ version: 'v7' }).brand<'ThreadId'>();
 export type ThreadId = z.infer<typeof threadIdSchema>;
 
-export const folderSchema = z.enum(['inbox', 'archive', 'spam', 'trash']);
+export const folderSchema = z.enum(['inbox', 'archive', 'sent', 'spam', 'trash']);
 export type Folder = z.infer<typeof folderSchema>;
 
 /** Pastas e as listas que atravessam pastas. `all` e `starred` deixam de fora spam e lixeira. */
@@ -58,8 +59,11 @@ export const messageRowSchema = z.strictObject({
   threadId: threadIdSchema,
   mailboxId: mailboxIdSchema,
   folder: folderSchema,
-  /** Nome ou endereço de quem escreveu, do mais antigo ao mais recente. */
-  senders: z.array(z.string()),
+  /**
+   * Nome ou endereço de quem escreveu, do mais antigo ao mais recente. Nos enviados, de quem recebe,
+   * sem as cópias ocultas.
+   */
+  people: z.array(z.string()),
   subject: z.string(),
   snippet: z.string(),
   receivedAt: z.int(),
@@ -101,7 +105,8 @@ export const messageSchema = z.strictObject({
   mailboxId: mailboxIdSchema,
   folder: folderSchema,
   from: personSchema,
-  recipients: z.array(personSchema.extend({ kind: z.enum(['to', 'cc', 'reply_to']) })),
+  /** `bcc` só vem para quem enviou. */
+  recipients: z.array(personSchema.extend({ kind: z.enum(['to', 'cc', 'bcc', 'reply_to']) })),
   subject: z.string(),
   snippet: z.string(),
   size: z.int().min(0),
@@ -119,6 +124,8 @@ export const messageSchema = z.strictObject({
   attachments: z.array(attachmentSchema),
   /** Mostrar as imagens remotas sem perguntar. Só com DMARC aprovado. */
   isSenderTrusted: z.boolean(),
+  /** Vazio na mensagem recebida. */
+  outgoing: outgoingSchema.nullable(),
 });
 export type Message = z.infer<typeof messageSchema>;
 
@@ -145,10 +152,14 @@ export type RemoteImageRequest = z.infer<typeof remoteImageRequestSchema>;
 
 export const MAX_CHANGED_MESSAGES = 5_000;
 
+/** Uma enviada só vai para o spam ou a lixeira. Nos outros casos, fica ou volta para os enviados. */
+export const targetFolderSchema = folderSchema.exclude(['sent']);
+export type TargetFolder = z.infer<typeof targetFolderSchema>;
+
 export const messageChangeSchema = z.union([
   z.strictObject({ isRead: z.boolean() }),
   z.strictObject({ isStarred: z.boolean() }),
-  z.strictObject({ folder: folderSchema }),
+  z.strictObject({ folder: targetFolderSchema }),
 ]);
 export type MessageChange = z.infer<typeof messageChangeSchema>;
 

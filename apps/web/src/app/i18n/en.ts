@@ -30,6 +30,11 @@ export const en: Messages = {
     emptyHeading: 'No starred conversations',
     emptyDescription: 'Star what you want to find quickly.',
   },
+  sent: {
+    title: 'Sent',
+    emptyHeading: 'Nothing sent yet',
+    emptyDescription: 'What you send shows up here.',
+  },
   archive: {
     title: 'Archive',
     emptyHeading: 'Nothing archived',
@@ -77,6 +82,7 @@ export const en: Messages = {
     unread: 'Unread',
     attachments: 'Has attachments',
     messages: (total) => `${total.toString()} messages`,
+    to: (people) => `To: ${people}`,
     noSender: 'Unknown sender',
     noSubject: 'No subject',
     unreadable: 'This message could not be read.',
@@ -161,6 +167,7 @@ export const en: Messages = {
     from: 'From',
     toLabel: 'To',
     cc: 'Cc',
+    bcc: 'Bcc',
     replyTo: 'Reply to',
     sentAt: 'Sent',
     receivedAt: 'Received',
@@ -173,6 +180,21 @@ export const en: Messages = {
     failedCheck:
       'This message may be fake: the domain says it did not send it. Do not open links or attachments before checking with the person.',
     checks: { pass: 'passed', fail: 'failed', none: 'no result' },
+  },
+  sending: {
+    pending: 'Sending',
+    retrying: 'Not sent yet. We will try again.',
+    unknown:
+      'We do not know if this message was sent. Check with the recipient before sending it again.',
+    failed: {
+      sender_not_configured: 'Not sent: the domain of your address is not ready for sending.',
+      recipient_refused: 'Not sent: one of the recipients was refused.',
+      limit_reached: 'Not sent: the account reached its sending limit.',
+      too_large: 'Not sent: the message is too large.',
+      account_suspended: 'Not sent: the provider suspended sending for the account.',
+      rejected: 'Not sent: the provider refused the message.',
+      unavailable: 'Not sent: the sending provider did not respond.',
+    },
   },
   images: {
     blocked: 'Outside images are blocked because they can reveal that you opened the message.',

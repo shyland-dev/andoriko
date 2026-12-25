@@ -14,10 +14,14 @@ const BASE = `{
   "d1_databases": [{ "binding": "DB", "database_name": "andoriko", "migrations_dir": "migrations" }],
   "r2_buckets": [{ "binding": "RAW", "bucket_name": "andoriko-raw" }],
   "queues": {
-    "producers": [{ "binding": "INBOUND", "queue": "andoriko-inbound" }],
+    "producers": [
+      { "binding": "INBOUND", "queue": "andoriko-inbound" },
+      { "binding": "OUTBOUND", "queue": "andoriko-outbound" },
+    ],
     "consumers": [
       { "queue": "andoriko-inbound", "dead_letter_queue": "andoriko-inbound-failed" },
       { "queue": "andoriko-inbound-failed" },
+      { "queue": "andoriko-outbound" },
     ],
   },
 }`;
@@ -159,19 +163,27 @@ describe('instalar', () => {
       ],
       r2_buckets: [{ binding: 'RAW', bucket_name: 'andoriko-raw' }],
       queues: {
-        producers: [{ binding: 'INBOUND', queue: 'andoriko-inbound' }],
+        producers: [
+          { binding: 'INBOUND', queue: 'andoriko-inbound' },
+          { binding: 'OUTBOUND', queue: 'andoriko-outbound' },
+        ],
         consumers: [
           { queue: 'andoriko-inbound', dead_letter_queue: 'andoriko-inbound-failed' },
           { queue: 'andoriko-inbound-failed' },
+          { queue: 'andoriko-outbound' },
         ],
       },
     });
-    expect(cloud.queues).toEqual(['andoriko-inbound', 'andoriko-inbound-failed']);
+    expect(cloud.queues).toEqual([
+      'andoriko-inbound',
+      'andoriko-inbound-failed',
+      'andoriko-outbound',
+    ]);
   });
 
   it('com outro nome, não usa nada da instalação padrão', async () => {
     await install(cloud, { ...OPTIONS, name: 'teste' });
-    expect(cloud.queues).toEqual(['teste-inbound', 'teste-inbound-failed']);
+    expect(cloud.queues).toEqual(['teste-inbound', 'teste-inbound-failed', 'teste-outbound']);
     expect(cloud.config).not.toContain('andoriko');
   });
 
@@ -213,7 +225,7 @@ describe('instalar', () => {
       await install(cloud, OPTIONS);
       expect(cloud.databases).toHaveLength(1);
       expect(cloud.buckets).toHaveLength(1);
-      expect(cloud.queues).toHaveLength(2);
+      expect(cloud.queues).toHaveLength(3);
       expect(cloud.printed).toContain(cloud.secrets?.SETUP_CODE);
     }
   });

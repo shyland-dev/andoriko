@@ -56,13 +56,13 @@
 }
 
 // O texto vem de quem enviou: isolado, um caractere de direção não embaralha a linha.
-.senders,
+.people,
 .subject,
 .snippet {
   unicode-bidi: isolate;
 }
 
-.senders,
+.people,
 .message {
   overflow-x: hidden;
   overflow-y: hidden;
@@ -88,7 +88,7 @@
   margin-inline-start: var(--shy-space-2);
 }
 
-:host(.unread) .senders,
+:host(.unread) .people,
 :host(.unread) .subject {
   font-weight: var(--shy-weight-semibold);
 }

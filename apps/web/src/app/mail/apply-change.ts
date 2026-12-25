@@ -11,7 +11,9 @@ function isInView(row: MessageRow, view: MailView): boolean {
 
 function changeRow(row: MessageRow, change: MessageChange): MessageRow {
   if ('isRead' in change) return { ...row, unreadCount: change.isRead ? 0 : row.messageCount };
-  return { ...row, ...change };
+  // Uma enviada não vai para a entrada nem para o arquivo: ela fica onde está.
+  const stays = 'folder' in change && row.folder === 'sent' && !OUTSIDE.includes(change.folder);
+  return stays ? row : { ...row, ...change };
 }
 
 /** Como a lista fica depois da mudança: linhas alteradas, sem as que saíram dela. */

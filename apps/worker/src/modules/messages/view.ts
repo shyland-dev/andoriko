@@ -13,6 +13,7 @@ export function isInView(view: MailView, table: string): SQL {
       return sql`${column('is_starred')} = 1 AND ${column('folder')} NOT IN ${OUTSIDE}`;
     case 'inbox':
     case 'archive':
+    case 'sent':
     case 'spam':
     case 'trash':
       return sql`${column('folder')} = ${view}`;

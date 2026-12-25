@@ -14,22 +14,22 @@ Um único Worker atende HTTP, `email()`, filas e cron. O Angular é servido como
 
 ## Stack
 
-| Parte           | Escolha                                           | Por quê                                      |
-| --------------- | ------------------------------------------------- | -------------------------------------------- |
-| Linguagem       | TypeScript estrito                                | Um só conjunto de tipos, do banco à tela     |
-| Backend         | Worker com Hono e Zod                             | Pequeno, testável, um só deploy              |
-| Banco           | D1 com Drizzle                                    | Tipos do schema até a API, migrations em SQL |
-| Busca           | FTS5 no D1                                        | Sem serviço extra                            |
-| Arquivos        | R2 por binding                                    | Sem chave S3 guardada                        |
-| Filas           | Queues `inbound` e `outbound`, com fila de falhas | Nova tentativa sem perder nada               |
-| Tempo real      | Durable Object com WebSocket hibernável           | Mensagens novas sem polling                  |
-| Leitura de MIME | `postal-mime`                                     | Feito para rodar em Workers                  |
-| Frontend        | Angular 22, standalone, signals, zoneless         | Padrão da SHYLAND DEV                        |
-| UI              | `@shyland-dev/ui` e `@shyland-dev/utils`          | Design System próprio                        |
-| Editor          | ProseMirror atrás de um componente próprio        | Trocar o editor não afeta o resto            |
-| HTML recebido   | `dompurify`, iframe com sandbox e CSP             | Três barreiras independentes                 |
-| Testes          | Vitest no runtime do Workers e Playwright         | Testa no ambiente real                       |
-| Monorepo        | pnpm workspaces                                   | Sem ferramenta extra                         |
+| Parte           | Escolha                                            | Por quê                                      |
+| --------------- | -------------------------------------------------- | -------------------------------------------- |
+| Linguagem       | TypeScript estrito                                 | Um só conjunto de tipos, do banco à tela     |
+| Backend         | Worker com Hono e Zod                              | Pequeno, testável, um só deploy              |
+| Banco           | D1 com Drizzle                                     | Tipos do schema até a API, migrations em SQL |
+| Busca           | FTS5 no D1                                         | Sem serviço extra                            |
+| Arquivos        | R2 por binding                                     | Sem chave S3 guardada                        |
+| Filas           | Queues `inbound`, com fila de falhas, e `outbound` | Nova tentativa sem perder nada               |
+| Tempo real      | Durable Object com WebSocket hibernável            | Mensagens novas sem polling                  |
+| Leitura de MIME | `postal-mime`                                      | Feito para rodar em Workers                  |
+| Frontend        | Angular 22, standalone, signals, zoneless          | Padrão da SHYLAND DEV                        |
+| UI              | `@shyland-dev/ui` e `@shyland-dev/utils`           | Design System próprio                        |
+| Editor          | ProseMirror atrás de um componente próprio         | Trocar o editor não afeta o resto            |
+| HTML recebido   | `dompurify`, iframe com sandbox e CSP              | Três barreiras independentes                 |
+| Testes          | Vitest no runtime do Workers e Playwright          | Testa no ambiente real                       |
+| Monorepo        | pnpm workspaces                                    | Sem ferramenta extra                         |
 
 **Versões que travam entre si** (consultadas em 2026-12-22): o Angular 22 aceita TypeScript `>=6.0 <6.1`, então não subir para o TypeScript 7 antes que ele aceite. Os testes do Worker usam o `@cloudflare/vitest-plugin`, que substituiu o `@cloudflare/vitest-pool-workers` e aceita Vitest 4.1 e 5.
 
@@ -140,20 +140,26 @@ O texto buscado vai por `POST`, para não aparecer em endereço nem em log. Mai�
 
 ## Envio
 
-| Estado      | Significado                                                              |
-| ----------- | ------------------------------------------------------------------------ |
-| `scheduled` | Espera o horário ou o fim do prazo de desfazer                           |
-| `queued`    | Na fila                                                                  |
-| `sending`   | Entregue ao provedor, sem resposta ainda                                 |
-| `sent`      | O provedor aceitou. Ainda não significa entregue                         |
-| `delivered` | O servidor do destinatário aceitou                                       |
-| `bounced`   | O servidor do destinatário recusou, com o motivo visível                 |
-| `failed`    | Recusada, com motivo visível e nova tentativa manual                     |
-| `unknown`   | Queda entre o envio e a resposta. Não reenvia sozinha, para não duplicar |
+A mensagem entra em `messages` ao ser enviada, na pasta `sent`, e a linha dela em `outbox` guarda o estado do envio:
+
+| Estado      | Significado                                                                |
+| ----------- | -------------------------------------------------------------------------- |
+| `scheduled` | Espera a hora de sair: o fim do prazo de desfazer ou uma nova tentativa    |
+| `sending`   | Entregue ao provedor, sem resposta ainda                                   |
+| `sent`      | O provedor aceitou. Ainda não significa entregue                           |
+| `failed`    | Não saiu, com motivo visível                                               |
+| `unknown`   | Sem resposta clara: pode ter saído. Não reenvia sozinha, para não duplicar |
+
+- **Uma vez só:** a passagem de `scheduled` para `sending` é um comando condicional, feito antes de chamar o provedor. A fila pode repetir o aviso à vontade.
+- **Desfazer** apaga a mensagem, também em um comando condicional: ou ela é apagada, ou já saiu, e a API responde `already_sent`.
+- **Erro temporário** volta para `scheduled` e tenta 8 vezes, com espera de 1 minuto que dobra a cada vez (cerca de 2 horas).
+- **O cron de 15 minutos** devolve para a fila o que devia ter saído, marca como `unknown` o que ficou 20 minutos em `sending` e como `failed` o que está um dia atrasado. Por isso a fila de envio não tem fila de falhas.
+- **Pastas:** uma enviada só vai para o spam ou a lixeira, e ao sair de lá volta para os enviados.
+- **Cópia oculta** só aparece para quem enviou e fica fora da busca, porque outras pessoas podem acessar a caixa.
 
 O `Message-ID` devolvido pelo provedor é gravado na mensagem enviada, porque o Cloudflare não mantém o nosso. É ele que liga a resposta à conversa.
 
-Entrega e rejeição chegam depois, por eventos em uma fila, e são gravadas **por destinatário**. Os eventos podem chegar fora de ordem.
+Entrega e rejeição (PR 2 da F3) chegam depois, por eventos em uma fila, e são gravadas **por destinatário**. Os eventos podem chegar fora de ordem.
 
 O provedor é uma interface com `send()` e uma classificação de erro em temporário ou definitivo.
 

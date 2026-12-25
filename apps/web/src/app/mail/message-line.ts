@@ -38,6 +38,9 @@ export class MessageLine {
   /** De onde veio, quando a lista junta caixas ou pastas. */
   readonly origins = input<readonly string[]>([]);
 
+  /** Nos enviados, as pessoas da linha são as que recebem. */
+  readonly showsRecipients = input(false, { transform: booleanAttribute });
+
   readonly selectToggled = output<MouseEvent>();
   readonly starToggled = output();
 
@@ -45,9 +48,12 @@ export class MessageLine {
   protected readonly subject = computed(
     () => this.row().subject || this.messages().mailList.noSubject,
   );
-  protected readonly senders = computed(
-    () => this.row().senders.join(', ') || this.messages().mailList.noSender,
-  );
+  protected readonly people = computed(() => {
+    const people = this.row().people.join(', ');
+    const { mailList, message } = this.messages();
+    if (this.showsRecipients()) return people ? mailList.to(people) : message.noRecipients;
+    return people || mailList.noSender;
+  });
   protected readonly received = computed(() =>
     describeDate(this.row().receivedAt, this.i18n.locale()),
   );

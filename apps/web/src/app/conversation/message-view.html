@@ -13,6 +13,11 @@
       @if (!message().isRead && !isOpen()) {
         <shy-badge size="sm" intent="primary">{{ messages().message.isNew }}</shy-badge>
       }
+      @if (sending(); as state) {
+        @if (!state.intent) {
+          <shy-badge size="sm">{{ state.text }}</shy-badge>
+        }
+      }
       <time class="date" [attr.datetime]="received().iso" [title]="received().full">{{
         received().short
       }}</time>
@@ -20,16 +25,18 @@
     @if (isOpen()) {
       <div class="line">
         <span class="recipients">{{ recipients() }}</span>
-        @switch (message().authentication.dmarc) {
-          @case ('pass') {
-            <shy-badge size="sm" intent="success" [title]="messages().message.verifiedHint">{{
-              messages().message.verified
-            }}</shy-badge>
-          }
-          @case ('none') {
-            <shy-badge size="sm" [title]="messages().message.unverifiedHint">{{
-              messages().message.unverified
-            }}</shy-badge>
+        @if (!message().outgoing) {
+          @switch (message().authentication.dmarc) {
+            @case ('pass') {
+              <shy-badge size="sm" intent="success" [title]="messages().message.verifiedHint">{{
+                messages().message.verified
+              }}</shy-badge>
+            }
+            @case ('none') {
+              <shy-badge size="sm" [title]="messages().message.unverifiedHint">{{
+                messages().message.unverified
+              }}</shy-badge>
+            }
           }
         }
         <button
@@ -53,6 +60,12 @@
   </div>
 </header>
 
+@if (sending(); as state) {
+  @if (state.intent) {
+    <shy-alert class="sending" [intent]="state.intent">{{ state.text }}</shy-alert>
+  }
+}
+
 @if (isOpen()) {
   <div class="content">
     @if (showsDetails()) {
@@ -63,16 +76,18 @@
             <dd>{{ detail.value }}</dd>
           }
         </dl>
-        <a
-          shyButton
-          size="sm"
-          variant="outline"
-          intent="neutral"
-          download
-          [attr.href]="originalUrl()"
-        >
-          <shy-icon slot="start" name="download" />{{ messages().message.downloadOriginal }}
-        </a>
+        @if (!message().outgoing) {
+          <a
+            shyButton
+            size="sm"
+            variant="outline"
+            intent="neutral"
+            download
+            [attr.href]="originalUrl()"
+          >
+            <shy-icon slot="start" name="download" />{{ messages().message.downloadOriginal }}
+          </a>
+        }
       </div>
     }
 

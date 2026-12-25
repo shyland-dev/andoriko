@@ -3,13 +3,13 @@ import type { SearchFilter, SearchQuery } from '@andoriko/core';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
-import { attachments, mailboxMembers, messages } from '../../db/schema';
+import { attachments, mailboxMembers, messageRecipients, messages } from '../../db/schema';
 import { isAccessibleTo } from './access';
 import { hasText, isMatch } from './match';
 import { isInView } from './view';
 
 export const PAGE_SIZE = 50;
-const MAX_SENDERS = 5;
+const MAX_PEOPLE = 5;
 const UNREAD: SearchFilter = { kind: 'read', value: false };
 const NOTHING = sql.raw('');
 /** Sem isto, o SQLite troca este índice pelo de não lidas e lê a pasta inteira a cada linha. */
@@ -18,8 +18,8 @@ const BY_THREAD = sql.raw('INDEXED BY messages_thread_idx');
 /** Ainda permite chegar pelo número da linha, que é o que o índice de busca devolve. */
 const NOT_INDEXED = sql.raw('NOT INDEXED');
 
-type StoredRow = Omit<MessageRow, 'senders' | 'isStarred' | 'hasAttachments' | 'isUnreadable'> & {
-  senders: string;
+type StoredRow = Omit<MessageRow, 'people' | 'isStarred' | 'hasAttachments' | 'isUnreadable'> & {
+  people: string;
   isStarred: number;
   hasAttachments: number;
   isUnreadable: number;
@@ -42,6 +42,16 @@ export async function listMessages(
   /** As mensagens que uma linha representa. */
   const rowMessages = sql`${messages} r ${byThread ? BY_THREAD : NOTHING}`;
   const inRow = byThread ? sql`${inThread('r', 'm')} AND ${isInView(view, 'r')}` : sql`r.id = m.id`;
+  // Nos enviados, importa para quem foi. A cópia oculta fica de fora: outra pessoa pode ver a caixa.
+  const isSent = view === 'sent';
+  const person = sql.raw(
+    isSent
+      ? "coalesce(nullif(p.name, ''), p.address)"
+      : "coalesce(nullif(r.from_name, ''), r.from_address)",
+  );
+  const rowPeople = isSent
+    ? sql`${rowMessages} JOIN ${messageRecipients} p ON p.message_id = r.id AND p.kind IN ('to', 'cc')`
+    : rowMessages;
   const isFiltered = search.terms.length + search.filters.length > 0;
   // Com texto, parte do que o índice de busca achou. Sem ele, percorre a lista por data.
   const fromText = hasText(search);
@@ -63,11 +73,11 @@ export async function listMessages(
       EXISTS (SELECT 1 FROM ${rowMessages} WHERE ${inRow} AND r.is_starred = 1) AS isStarred,
       EXISTS (SELECT 1 FROM ${rowMessages} JOIN ${attachments} a ON a.message_id = r.id
         WHERE ${inRow}) AS hasAttachments,
-      (SELECT json_group_array(sender) FROM (
-        SELECT coalesce(nullif(r.from_name, ''), r.from_address) AS sender
-        FROM ${rowMessages} WHERE ${inRow}
-        GROUP BY sender ORDER BY max(r.received_at) DESC LIMIT ${MAX_SENDERS}
-      )) AS senders
+      (SELECT json_group_array(person) FROM (
+        SELECT ${person} AS person
+        FROM ${rowPeople} WHERE ${inRow}
+        GROUP BY person ORDER BY max(r.received_at) DESC LIMIT ${MAX_PEOPLE}
+      )) AS people
     FROM ${mailboxMembers} mm JOIN ${messages} m ON m.id IN (
       SELECT c.id FROM ${candidates}
       WHERE c.mailbox_id = mm.mailbox_id AND ${isInView(view, 'c')}
@@ -89,7 +99,7 @@ export async function listMessages(
 
   const page = rows.slice(0, PAGE_SIZE).map((row) => ({
     ...row,
-    senders: (JSON.parse(row.senders) as string[]).reverse(),
+    people: (JSON.parse(row.people) as string[]).reverse(),
     isStarred: row.isStarred === 1,
     hasAttachments: row.hasAttachments === 1,
     isUnreadable: row.isUnreadable === 1,

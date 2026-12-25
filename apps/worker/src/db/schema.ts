@@ -1,4 +1,11 @@
-import type { MailboxId, MessageId, ThreadId, UserId } from '@andoriko/contracts';
+import type {
+  MailboxId,
+  MessageId,
+  SendFailure,
+  SendStatus,
+  ThreadId,
+  UserId,
+} from '@andoriko/contracts';
 import type { CheckResult } from '@andoriko/core';
 import { sql } from 'drizzle-orm';
 import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
@@ -179,7 +186,7 @@ export const messages = sqliteTable(
       .references(() => mailboxes.id, { onDelete: 'cascade' }),
     /** Id da primeira mensagem conhecida da conversa. */
     threadId: text('thread_id').$type<ThreadId>().notNull(),
-    folder: text('folder', { enum: ['inbox', 'archive', 'spam', 'trash'] }).notNull(),
+    folder: text('folder', { enum: ['inbox', 'archive', 'sent', 'spam', 'trash'] }).notNull(),
     /** `Message-ID` do cabeçalho. Vem de quem enviou: pode faltar ou se repetir. */
     rfcId: text('rfc_id'),
     fingerprint: text('fingerprint').notNull().unique(),
@@ -226,7 +233,7 @@ export const messageRecipients = sqliteTable(
   {
     messageId: messageId(),
     position: integer('position').notNull(),
-    kind: text('kind', { enum: ['to', 'cc', 'reply_to'] }).notNull(),
+    kind: text('kind', { enum: ['to', 'cc', 'bcc', 'reply_to'] }).notNull(),
     name: text('name').notNull(),
     address: text('address').notNull(),
   },
@@ -259,6 +266,25 @@ export const attachments = sqliteTable(
     size: integer('size').notNull(),
   },
   (table) => [primaryKey({ columns: [table.messageId, table.position] })],
+);
+
+/** O envio de cada mensagem escrita aqui. Também é o que a diferencia de uma recebida. */
+export const outbox = sqliteTable(
+  'outbox',
+  {
+    messageId: messageId().primaryKey(),
+    /** Quem enviou: só essa pessoa desfaz e vê as cópias ocultas. */
+    userId: text('user_id')
+      .$type<UserId>()
+      .references(() => users.id, { onDelete: 'set null' }),
+    status: text('status').$type<SendStatus>().notNull(),
+    sendAt: integer('send_at').notNull(),
+    /** Vezes em que o provedor pediu para tentar mais tarde. */
+    attempts: integer('attempts').notNull().default(0),
+    failure: text('failure').$type<SendFailure>(),
+    changedAt: integer('changed_at').notNull(),
+  },
+  (table) => [index('outbox_status_idx').on(table.status, table.sendAt)],
 );
 
 /** Remetentes cujas imagens remotas aparecem sem perguntar. */

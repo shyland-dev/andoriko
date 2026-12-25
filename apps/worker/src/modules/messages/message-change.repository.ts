@@ -6,12 +6,13 @@ import {
   type MessageChangeResult,
   type MessageId,
   type MessageTarget,
+  type TargetFolder,
   type UserId,
 } from '@andoriko/contracts';
 import { sql, type SQL } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
-import { messages } from '../../db/schema';
+import { messages, outbox } from '../../db/schema';
 import { isAccessibleTo } from './access';
 import { isInView } from './view';
 
@@ -27,11 +28,18 @@ function isTarget(target: MessageTarget): SQL {
   return sql`${isInView(view, 'm')} AND m.received_at <= ${until} ${inMailbox}`;
 }
 
+/** Uma enviada nunca entra na caixa de entrada nem no arquivo: ela volta para os enviados. */
+function folderFor(folder: TargetFolder): SQL {
+  const own = folder === 'spam' || folder === 'trash' ? folder : 'sent';
+  return sql`CASE WHEN EXISTS (SELECT 1 FROM ${outbox} o WHERE o.message_id = m.id)
+    THEN ${own} ELSE ${folder} END`;
+}
+
 /** Coluna e valor de cada mudança, e como descrever o valor anterior. */
 function columnOf(change: MessageChange) {
   if ('folder' in change) {
-    const undo = (old: unknown) => ({ folder: old }) as MessageChange;
-    return { column: sql.raw('folder'), value: change.folder, undo };
+    const undo = (old: unknown) => ({ folder: old === 'sent' ? 'inbox' : old }) as MessageChange;
+    return { column: sql.raw('folder'), value: folderFor(change.folder), undo };
   }
   if ('isRead' in change) {
     const undo = (old: unknown): MessageChange => ({ isRead: old === 1 });

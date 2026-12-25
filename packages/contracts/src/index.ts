@@ -41,6 +41,7 @@ export {
   type MessageSearchRequest,
   messageTargetSchema,
   remoteImageRequestSchema,
+  targetFolderSchema,
   threadIdSchema,
   threadSchema,
   type Attachment,
@@ -57,9 +58,18 @@ export {
   type MessageRow,
   type MessageTarget,
   type RemoteImageRequest,
+  type TargetFolder,
   type Thread,
   type ThreadId,
 } from './message';
+export {
+  outgoingSchema,
+  sendFailureSchema,
+  sendStatusSchema,
+  type Outgoing,
+  type SendFailure,
+  type SendStatus,
+} from './outgoing';
 export {
   accountOpenedSchema,
   recoveryCodesSchema,

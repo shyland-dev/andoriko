@@ -25,7 +25,7 @@ O `wrangler login` abre o navegador para autorizar o acesso. Para dar menos perm
 A instalação mostra o que vai fazer e só continua depois da sua confirmação. Ela:
 
 1. monta a interface;
-2. cria o banco `andoriko` (D1), o bucket `andoriko-raw` (R2) e duas filas;
+2. cria o banco `andoriko` (D1), o bucket `andoriko-raw` (R2) e três filas;
 3. cria as tabelas;
 4. gera a chave de criptografia e o código de configuração, e publica o Worker no endereço.
 
@@ -84,4 +84,4 @@ Defina `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` antes de instalar, em ve
 
 ## Remover
 
-A CLI não apaga nada. Para remover, apague no painel do Cloudflare o Worker, o banco D1, o bucket R2, as duas filas e as regras de e-mail que apontam para ele. Isso apaga todos os dados e não tem volta.
+A CLI não apaga nada. Para remover, apague no painel do Cloudflare o Worker, o banco D1, o bucket R2, as três filas e as regras de e-mail que apontam para ele. Isso apaga todos os dados e não tem volta.
