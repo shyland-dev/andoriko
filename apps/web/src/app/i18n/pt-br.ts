@@ -856,6 +856,11 @@ export const ptBr = {
       total === 1
         ? '1 mensagem não saiu. Quem a enviou vê o aviso e pode tentar de novo.'
         : `${total.toLocaleString('pt-BR')} mensagens não saíram. Quem as enviou vê o aviso e pode tentar de novo.`,
+    backupProblem: {
+      failed: 'O último backup falhou.',
+      late: 'Faz mais de dois dias que nenhum backup termina.',
+    },
+    openBackup: 'Ver backups',
     failed: {
       title: (total: number) =>
         total === 1
@@ -882,6 +887,38 @@ export const ptBr = {
       month: (sent: string, included: string) =>
         `Enviadas pelo Andoriko neste mês: ${sent}. O plano pago inclui ${included} e-mails por mês, somando todos os sistemas da conta.`,
     },
+  },
+  backup: {
+    title: 'Backup',
+    description: (days: number) =>
+      `Uma cópia por dia, com mensagens, anexos, caixas e pessoas, guardada por ${days.toString()} dias. A última boa nunca é apagada.`,
+    scope:
+      'As cópias ficam em outro bucket (R2) da mesma conta do Cloudflare. Elas protegem de erros e defeitos, mas não da perda da conta.',
+    secrets:
+      'Não entram as credenciais de envio, o token do Cloudflare nem a verificação em duas etapas, que precisam ser refeitos depois de restaurar.',
+    start: 'Fazer backup agora',
+    listHeading: 'Cópias',
+    emptyHeading: 'Nenhuma cópia ainda',
+    emptyDescription: 'A primeira começa sozinha em até 15 minutos.',
+    phases: {
+      messages: 'Copiando as mensagens',
+      tables: 'Copiando caixas, pessoas e configurações',
+      files: 'Copiando originais e anexos',
+      check_parts: 'Conferindo os dados',
+      check_files: 'Conferindo os arquivos',
+    },
+    complete: 'Pronta e conferida',
+    failures: {
+      interrupted: 'Parou no meio e foi descartada.',
+      damaged: (total: number) =>
+        total === 1
+          ? '1 item está diferente ou faltando no bucket. O próximo backup o copia de novo.'
+          : `${total.toLocaleString('pt-BR')} itens estão diferentes ou faltando no bucket. O próximo backup os copia de novo.`,
+      error: 'O Cloudflare não respondeu como esperado. O Andoriko tenta de novo em 6 horas.',
+    },
+    triggers: { automatic: 'Automática', manual: 'Pedida' },
+    counts: (messages: number, files: number, size: string) =>
+      `${messages.toLocaleString('pt-BR')} ${messages === 1 ? 'mensagem' : 'mensagens'}, ${files.toLocaleString('pt-BR')} ${files === 1 ? 'arquivo' : 'arquivos'}, ${size}`,
   },
   managedMailboxes: {
     title: 'Gerenciar caixas',
@@ -1012,6 +1049,12 @@ export const ptBr = {
       deleting: (name: string) => `Marcou ${name} para exclusão`,
     },
     personDeleted: (name: string) => `A conta de ${name} foi apagada no fim do prazo`,
+    backupRequested: 'Pediu um backup',
+    backupFailed: {
+      interrupted: 'O backup parou no meio',
+      damaged: 'O backup não passou na conferência',
+      error: 'O backup falhou',
+    },
     deliveryRetried: (recipient: string) => `Tentou de novo a mensagem para ${recipient}`,
     receivingRequested: (host: string) => `Mandou ligar o recebimento de ${host} no Cloudflare`,
     addressRouteRequested: (address: string, from: string) =>

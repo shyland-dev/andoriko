@@ -6,13 +6,14 @@ export interface Installation {
   databaseId: string;
 }
 
-export const bucketOf = (name: string) => `${name}-raw`;
+export const bucketsOf = (name: string) => [`${name}-raw`, `${name}-backup`];
 export const eventQueueOf = (name: string) => `${name}-outbound-events`;
 export const queuesOf = (name: string) => [
   `${name}-inbound`,
   `${name}-inbound-failed`,
   `${name}-outbound`,
   eventQueueOf(name),
+  `${name}-backup`,
 ];
 
 type Json = Record<string, unknown>;
@@ -24,9 +25,9 @@ function onlyItem(config: Json, key: string): Json {
   return list[0] as Json;
 }
 
-/** Troca o começo do nome de cada fila, que no repositório é sempre `andoriko-`. */
-function renameQueues(queues: unknown, name: string): unknown {
-  const text = JSON.stringify(queues).replaceAll('"andoriko-', `"${name}-`);
+/** Troca o começo do nome das filas e dos buckets, que no repositório é sempre `andoriko-`. */
+function rename(resources: unknown, name: string): unknown {
+  const text = JSON.stringify(resources).replaceAll('"andoriko-', `"${name}-`);
   return JSON.parse(text);
 }
 
@@ -49,8 +50,8 @@ export function buildWorkerConfig(
     d1_databases: [
       { ...onlyItem(config, 'd1_databases'), database_name: name, database_id: databaseId },
     ],
-    r2_buckets: [{ ...onlyItem(config, 'r2_buckets'), bucket_name: bucketOf(name) }],
-    queues: renameQueues(config.queues, name),
+    r2_buckets: rename(config.r2_buckets, name),
+    queues: rename(config.queues, name),
   };
   return `${JSON.stringify(result, null, 2)}\n`;
 }

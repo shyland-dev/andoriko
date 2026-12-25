@@ -72,6 +72,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/overview/overview').then((module) => module.OverviewPage),
   },
   {
+    path: 'settings/backup',
+    title: 'backup' satisfies PageKey,
+    canActivate: [requireStatus('signed_in', 'admin')],
+    loadComponent: () => import('./pages/backup/backup').then((module) => module.BackupPage),
+  },
+  {
     path: 'settings/mailboxes',
     title: 'managedMailboxes' satisfies PageKey,
     canActivate: [requireStatus('signed_in', 'admin')],

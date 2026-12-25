@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { roleSchema } from './auth';
+import { backupFailureSchema } from './backup';
 import { mailRouteSchema } from './domain';
 import { mailboxStatusSchema } from './managed-mailbox';
 import { personStatusSchema } from './person';
@@ -72,6 +73,8 @@ export const activityEventSchema = z.discriminatedUnion('kind', [
     domain: z.string(),
     isOn: z.boolean(),
   }),
+  z.strictObject({ kind: z.literal('backup_requested') }),
+  z.strictObject({ kind: z.literal('backup_failed'), failure: backupFailureSchema }),
 ]);
 export type ActivityEvent = z.infer<typeof activityEventSchema>;
 

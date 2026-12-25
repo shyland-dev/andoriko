@@ -25,7 +25,7 @@ O `wrangler login` abre o navegador para autorizar o acesso. Para dar menos perm
 A instalação mostra o que vai fazer e só continua depois da sua confirmação. Ela:
 
 1. monta a interface;
-2. cria o banco `andoriko` (D1), o bucket `andoriko-raw` (R2) e quatro filas;
+2. cria o banco `andoriko` (D1), os buckets `andoriko-raw` e `andoriko-backup` (R2) e cinco filas;
 3. cria as tabelas;
 4. gera a chave de criptografia, a chave das notificações e o código de configuração, e publica o Worker no endereço.
 
@@ -51,6 +51,10 @@ pnpm andoriko address add contato@example.com --mailbox "Contato"
 O comando mostra o que vai criar e pede confirmação. As outras regras e o catch-all do domínio não mudam. Se o endereço já tiver uma regra, ele para sem alterar nada.
 
 Caixas, endereços e quem acessa também se mudam em **Gerenciar caixas**. Com um token guardado em **Domínios**, o endereço incluído já ganha a regra dele no Cloudflare, e a tela avisa se ainda falta algo. Sem o token, a regra vem do comando acima.
+
+## Backup
+
+O Andoriko faz uma cópia por dia no bucket `andoriko-backup` e a guarda por 7 dias. Em **Backup**, dono e admin veem cada uma e pedem outra na hora. Se uma falha, a tela diz o motivo, e quem ligou as notificações recebe um aviso. As cópias ficam na mesma conta do Cloudflare: não protegem da perda dela.
 
 ## Conferir os domínios pela tela
 
@@ -112,4 +116,4 @@ Defina `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` antes de instalar, em ve
 
 ## Remover
 
-A CLI não apaga nada. Para remover, apague no painel do Cloudflare o Worker, o banco D1, o bucket R2, as quatro filas e as regras de e-mail que apontam para ele. Isso apaga todos os dados e não tem volta.
+A CLI não apaga nada. Para remover, apague no painel do Cloudflare o Worker, o banco D1, os dois buckets R2, as cinco filas e as regras de e-mail que apontam para ele. Isso apaga todos os dados e não tem volta.

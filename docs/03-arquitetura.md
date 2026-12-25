@@ -14,23 +14,23 @@ Um único Worker atende HTTP, `email()`, filas e cron. O Angular é servido como
 
 ## Stack
 
-| Parte            | Escolha                                                              | Por quê                                                        |
-| ---------------- | -------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Linguagem        | TypeScript estrito                                                   | Um só conjunto de tipos, do banco à tela                       |
-| Backend          | Worker com Hono e Zod                                                | Pequeno, testável, um só deploy                                |
-| Banco            | D1 com Drizzle                                                       | Tipos do schema até a API, migrations em SQL                   |
-| Busca            | FTS5 no D1                                                           | Sem serviço extra                                              |
-| Arquivos         | R2 por binding                                                       | Sem chave S3 guardada                                          |
-| Filas            | Queues `inbound`, com fila de falhas, `outbound` e `outbound-events` | Nova tentativa sem perder nada                                 |
-| Tempo real       | Durable Object com WebSocket hibernável                              | Mensagens novas sem polling                                    |
-| Leitura de MIME  | `postal-mime`                                                        | Feito para rodar em Workers                                    |
-| Frontend         | Angular 22, standalone, signals, zoneless                            | Padrão da SHYLAND DEV                                          |
-| UI               | `@shyland-dev/ui` e `@shyland-dev/utils`                             | Design System próprio                                          |
-| Editor           | ProseMirror atrás de um componente próprio                           | Trocar o editor não afeta o resto                              |
-| HTML recebido    | `dompurify`, iframe com sandbox e CSP                                | Três barreiras independentes                                   |
-| App sem internet | `@angular/service-worker`                                            | Oficial do Angular; guarda e troca a versão inteira de uma vez |
-| Testes           | Vitest no runtime do Workers e Playwright                            | Testa no ambiente real                                         |
-| Monorepo         | pnpm workspaces                                                      | Sem ferramenta extra                                           |
+| Parte            | Escolha                                                                        | Por quê                                                        |
+| ---------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| Linguagem        | TypeScript estrito                                                             | Um só conjunto de tipos, do banco à tela                       |
+| Backend          | Worker com Hono e Zod                                                          | Pequeno, testável, um só deploy                                |
+| Banco            | D1 com Drizzle                                                                 | Tipos do schema até a API, migrations em SQL                   |
+| Busca            | FTS5 no D1                                                                     | Sem serviço extra                                              |
+| Arquivos         | R2 por binding                                                                 | Sem chave S3 guardada                                          |
+| Filas            | Queues `inbound`, com fila de falhas, `outbound`, `outbound-events` e `backup` | Nova tentativa sem perder nada                                 |
+| Tempo real       | Durable Object com WebSocket hibernável                                        | Mensagens novas sem polling                                    |
+| Leitura de MIME  | `postal-mime`                                                                  | Feito para rodar em Workers                                    |
+| Frontend         | Angular 22, standalone, signals, zoneless                                      | Padrão da SHYLAND DEV                                          |
+| UI               | `@shyland-dev/ui` e `@shyland-dev/utils`                                       | Design System próprio                                          |
+| Editor           | ProseMirror atrás de um componente próprio                                     | Trocar o editor não afeta o resto                              |
+| HTML recebido    | `dompurify`, iframe com sandbox e CSP                                          | Três barreiras independentes                                   |
+| App sem internet | `@angular/service-worker`                                                      | Oficial do Angular; guarda e troca a versão inteira de uma vez |
+| Testes           | Vitest no runtime do Workers e Playwright                                      | Testa no ambiente real                                         |
+| Monorepo         | pnpm workspaces                                                                | Sem ferramenta extra                                           |
 
 **Versões que travam entre si** (consultadas em 2026-12-22): o Angular 22 aceita TypeScript `>=6.0 <6.1`, então não subir para o TypeScript 7 antes que ele aceite. Os testes do Worker usam o `@cloudflare/vitest-plugin`, que substituiu o `@cloudflare/vitest-pool-workers` e aceita Vitest 4.1 e 5.
 
@@ -200,25 +200,26 @@ O provedor é uma interface com `send()`, que classifica o erro em temporário, 
 
 ## Modelo de dados
 
-| Tabela                                                                           | Guarda                                              |
-| -------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `invites`                                                                        | Convites em aberto, só com o hash do token          |
-| `users`, `passkeys`, `totp_secrets`, `recovery_codes`, `email_links`, `sessions` | Conta e acesso                                      |
-| `push_devices`                                                                   | Aparelhos com notificações, um por sessão           |
-| `access_attempts`                                                                | Tentativas de acesso recentes, por conta e por rede |
-| `domains`                                                                        | Zona, estado do DNS e do envio                      |
-| `mailboxes`, `addresses`                                                         | Caixas e os endereços que chegam nelas              |
-| `mailbox_members`                                                                | Quem acessa cada caixa, e a assinatura de cada um   |
-| `inbound_deliveries`                                                             | Cada entrega recebida, seu original e o resultado   |
-| `messages`, `message_recipients`, `message_references`                           | Mensagens, com a conversa de cada uma               |
-| `trusted_senders`                                                                | Remetentes com imagens liberadas, por pessoa        |
-| `attachments`                                                                    | Metadados; o arquivo fica no R2                     |
-| `message_search`                                                                 | Índice FTS5                                         |
-| `folders`, `labels`, `message_labels`                                            | Organização                                         |
-| `drafts`, `draft_attachments`, `shared_files`, `outbox`                          | Escrita e envio                                     |
-| `send_providers`                                                                 | Configuração, com credenciais cifradas              |
-| `audit_log`                                                                      | Ações de administração                              |
-| `settings`                                                                       | Configuração da instalação                          |
+| Tabela                                                                           | Guarda                                                |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `invites`                                                                        | Convites em aberto, só com o hash do token            |
+| `users`, `passkeys`, `totp_secrets`, `recovery_codes`, `email_links`, `sessions` | Conta e acesso                                        |
+| `push_devices`                                                                   | Aparelhos com notificações, um por sessão             |
+| `access_attempts`                                                                | Tentativas de acesso recentes, por conta e por rede   |
+| `domains`                                                                        | Zona, estado do DNS e do envio                        |
+| `mailboxes`, `addresses`                                                         | Caixas e os endereços que chegam nelas                |
+| `mailbox_members`                                                                | Quem acessa cada caixa, e a assinatura de cada um     |
+| `inbound_deliveries`                                                             | Cada entrega recebida, seu original e o resultado     |
+| `messages`, `message_recipients`, `message_references`                           | Mensagens, com a conversa de cada uma                 |
+| `trusted_senders`                                                                | Remetentes com imagens liberadas, por pessoa          |
+| `attachments`                                                                    | Metadados; o arquivo fica no R2                       |
+| `message_search`                                                                 | Índice FTS5                                           |
+| `folders`, `labels`, `message_labels`                                            | Organização                                           |
+| `drafts`, `draft_attachments`, `shared_files`, `outbox`                          | Escrita e envio                                       |
+| `send_providers`                                                                 | Configuração, com credenciais cifradas                |
+| `backups`, `backup_parts`, `backup_files`                                        | Cada backup, as partes dele e os arquivos já copiados |
+| `audit_log`                                                                      | Ações de administração                                |
+| `settings`                                                                       | Configuração da instalação                            |
 
 - Cada cópia entregue pertence a **uma** caixa. Isso deixa a autorização simples: quem acessa a caixa acessa a mensagem.
 - IDs são UUIDv7: ordenam por tempo sem expor contagem.
@@ -241,6 +242,10 @@ Consultados em 2026-12-22.
 | Envio para qualquer destinatário | Não    | 3.000/mês, depois US$ 0,35 por mil | No Free, outro provedor                        |
 
 Fontes: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [D1](https://developers.cloudflare.com/d1/platform/limits/), [Queues](https://developers.cloudflare.com/queues/platform/limits/), [limites do Email Service](https://developers.cloudflare.com/email-service/platform/limits/) e [preços](https://developers.cloudflare.com/email-service/platform/pricing/).
+
+## Backup
+
+Uma cópia por dia vai para o bucket `andoriko-backup`, em passos pela fila `backup`. Ela lê o banco em partes, copia só os arquivos novos, confere tudo e só então grava o `manifest.json`. O ponto em que está fica em `backups`, as partes em `backup_parts` e os arquivos já copiados em `backup_files`. O cron começa a do dia, encerra a que parou há mais de uma hora e apaga as vencidas ([ADR 0011](adr/0011-backup.md)).
 
 ## Segurança
 

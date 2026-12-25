@@ -59,6 +59,21 @@
         </shy-list>
       </app-settings-section>
     }
+    @if (overview.backupProblem; as problem) {
+      <shy-alert intent="danger">
+        {{ messages().overview.backupProblem[problem] }}
+        <a
+          shyButton
+          slot="action"
+          size="sm"
+          variant="outline"
+          intent="neutral"
+          routerLink="/settings/backup"
+        >
+          {{ messages().overview.openBackup }}
+        </a>
+      </shy-alert>
+    }
     @if (overview.unsent > 0) {
       <shy-alert intent="warning">{{ messages().overview.unsent(overview.unsent) }}</shy-alert>
     }

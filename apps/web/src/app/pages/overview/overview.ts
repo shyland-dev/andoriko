@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { INCLUDED_EMAILS, MAX_DATABASE_BYTES, type FailedDelivery } from '@andoriko/contracts';
 import {
   AlertComponent,
@@ -33,6 +34,7 @@ const OUTCOMES = ['delivered', 'delayed', 'bounced', 'complained', 'unknown'] as
     ListComponent,
     ListItemComponent,
     ProgressComponent,
+    RouterLink,
     SettingsSection,
     SkeletonComponent,
   ],

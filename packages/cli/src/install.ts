@@ -10,7 +10,7 @@ import {
 import type { Messages } from './messages.ts';
 import type { InstallOptions } from './options.ts';
 import { createEncryptionKey, createPushKey, createSetupCode } from './secrets.ts';
-import { bucketOf, buildWorkerConfig, queuesOf, readInstalledDomain } from './worker-config.ts';
+import { bucketsOf, buildWorkerConfig, queuesOf, readInstalledDomain } from './worker-config.ts';
 import type { Wrangler } from './wrangler.ts';
 
 /** Tudo o que sai do processo passa por aqui, para os testes não tocarem em nada real. */
@@ -90,7 +90,7 @@ export async function install(environment: Environment, options: InstallOptions)
   print(`  ${messages.address}: https://${domain}`);
   print(`  ${messages.worker}: ${name} (${existingSecrets ? messages.update : messages.create})`);
   print(`  ${messages.database}: ${name} (${existingDatabase ? messages.reuse : messages.create})`);
-  print(`  ${messages.bucket}: ${bucketOf(name)} (${messages.createIfMissing})`);
+  print(`  ${messages.bucket}: ${bucketsOf(name).join(', ')} (${messages.createIfMissing})`);
   print(`  ${messages.queues}: ${queuesOf(name).join(', ')} (${messages.createIfMissing})`);
   if (previous !== undefined && previous !== domain) print(messages.domainChanged(previous));
   if (existingDatabase !== undefined && secrets.ENCRYPTION_KEY !== undefined) {
@@ -106,7 +106,7 @@ export async function install(environment: Environment, options: InstallOptions)
 
   print(messages.preparing);
   const databaseId = existingDatabase ?? (await createDatabase(wrangler, name));
-  await ensureBucket(wrangler, bucketOf(name));
+  for (const bucket of bucketsOf(name)) await ensureBucket(wrangler, bucket);
   for (const queue of queuesOf(name)) await ensureQueue(wrangler, queue);
   const config = environment.writeConfig(
     buildWorkerConfig(environment.readBaseConfig(), { name, domain, databaseId }),

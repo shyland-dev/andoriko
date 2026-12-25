@@ -8,6 +8,7 @@ import { loadConfig } from '../../config';
 import { fromBase64Url, toBase64Url } from '../../crypto/encoding';
 import { newId } from '../../ids';
 import { encryptPush } from './encrypt-push';
+import { notifyBackupFailure } from './push.service';
 
 /** Exemplo da seção 5 da RFC 8291. */
 const RFC = {
@@ -229,6 +230,19 @@ describe('aviso', () => {
     const { notification } = await browser.open(sent[0]?.body ?? new Uint8Array());
     expect(notification.title).toBe('New message');
     expect(JSON.stringify(notification)).not.toMatch(/Segredo|João/);
+  });
+
+  it('de backup com falha vai só para dono e admin', async () => {
+    const browser = await createBrowser('a');
+    await save(browser.device);
+    await notifyBackupFailure(env);
+    const { notification } = await browser.open(sent[0]?.body ?? new Uint8Array());
+    expect(notification.title).toBe('O backup falhou');
+    expect(JSON.stringify(notification.data)).toContain('/settings/backup');
+
+    await run("UPDATE users SET role = 'member'");
+    await notifyBackupFailure(env);
+    expect(sent).toHaveLength(1);
   });
 
   it('não sai para a caixa alheia nem para a sessão vencida', async () => {

@@ -29,6 +29,10 @@ export function describeActivity(
       };
     case 'delivery_retried':
       return { icon: 'arrow-clockwise', text: activities.deliveryRetried(event.recipient) };
+    case 'backup_requested':
+      return { icon: 'database-check', text: activities.backupRequested };
+    case 'backup_failed':
+      return { icon: 'exclamation-triangle', text: activities.backupFailed[event.failure] };
     case 'person_invited':
       return {
         icon: 'person-plus',

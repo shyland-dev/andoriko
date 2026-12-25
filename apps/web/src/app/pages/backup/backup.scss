@@ -1,0 +1,33 @@
+.page {
+  --shy-stack-gap: var(--shy-space-8);
+}
+
+.page header {
+  --shy-stack-gap: var(--shy-space-4);
+}
+
+.text {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+}
+
+.start {
+  align-self: flex-start;
+}
+
+.state {
+  display: flex;
+}
+
+.complete {
+  color: var(--shy-color-success-text);
+}
+
+.failed {
+  color: var(--shy-color-danger-text);
+}
+
+.line {
+  display: block;
+}

@@ -1,8 +1,8 @@
 import type { MailboxId, PushDeviceRequest, PushState, UserId } from '@andoriko/contracts';
-import { and, eq, gt, isNull, or } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, or } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
-import { mailboxes, mailboxMembers, pushDevices, sessions } from '../../db/schema';
+import { mailboxes, mailboxMembers, pushDevices, sessions, users } from '../../db/schema';
 
 export interface PushDevice extends PushDeviceRequest {
   sessionId: string;
@@ -48,6 +48,32 @@ export async function deleteEndpoint(database: D1Database, endpoint: string): Pr
   await drizzle(database).delete(pushDevices).where(eq(pushDevices.endpoint, endpoint));
 }
 
+const DEVICE = {
+  sessionId: pushDevices.sessionId,
+  userId: sessions.userId,
+  endpoint: pushDevices.endpoint,
+  p256dh: pushDevices.p256dh,
+  auth: pushDevices.auth,
+  showsContent: pushDevices.showsContent,
+  locale: pushDevices.locale,
+};
+
+/** Aparelhos do dono e dos admins, com a sessão ainda aberta. */
+export async function listAdminDevices(database: D1Database, now: number): Promise<PushDevice[]> {
+  return drizzle(database)
+    .select(DEVICE)
+    .from(pushDevices)
+    .innerJoin(sessions, eq(sessions.id, pushDevices.sessionId))
+    .innerJoin(users, eq(users.id, sessions.userId))
+    .where(
+      and(
+        inArray(users.role, ['owner', 'admin']),
+        isNull(users.disabledAt),
+        gt(sessions.expiresAt, now),
+      ),
+    );
+}
+
 /** Aparelhos de quem acessa a caixa agora, com a sessão ainda aberta. */
 export async function listDevices(
   database: D1Database,
@@ -55,15 +81,7 @@ export async function listDevices(
   now: number,
 ): Promise<PushDevice[]> {
   return drizzle(database)
-    .select({
-      sessionId: pushDevices.sessionId,
-      userId: sessions.userId,
-      endpoint: pushDevices.endpoint,
-      p256dh: pushDevices.p256dh,
-      auth: pushDevices.auth,
-      showsContent: pushDevices.showsContent,
-      locale: pushDevices.locale,
-    })
+    .select(DEVICE)
     .from(pushDevices)
     .innerJoin(sessions, eq(sessions.id, pushDevices.sessionId))
     .innerJoin(mailboxMembers, eq(mailboxMembers.userId, sessions.userId))
