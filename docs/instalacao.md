@@ -74,6 +74,10 @@ O comando confere o arquivo inteiro, mostra o que há nele, pede o código de co
 - **Mensagens agendadas voltam como não enviadas**, para não saírem duas vezes. Abra cada uma e envie de novo, se ainda for o caso.
 - **As regras de recebimento não mudam.** Em outra conta do Cloudflare, ative cada domínio e endereço de novo, como abaixo.
 
+## Exportar mensagens
+
+Em **Exportar mensagens**, cada pessoa baixa as caixas que acessa em um arquivo `.mbox`, que o Thunderbird, o Apple Mail e outros programas abrem. Ele leva recebidas e enviadas, com os anexos, inclusive as do spam e da lixeira. Rascunhos, agendadas e destinatários em cópia oculta ficam de fora.
+
 ## Conferir os domínios pela tela
 
 Em **Domínios**, o dono pode guardar um token do Cloudflare. O botão abre a criação dele com as permissões marcadas: troque "All Domains" por "Specified Domains" e escolha só os que o Andoriko vai usar. A tela mostra o que falta em cada um, sem mudar nada.

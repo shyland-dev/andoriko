@@ -249,6 +249,10 @@ Uma cópia por dia vai para o bucket `andoriko-backup`, em passos pela fila `bac
 
 O dono, com a identidade confirmada, baixa uma cópia em `GET /api/backups/:id/download`: um `.tar` montado durante o envio, com o `manifest.json` por último. A restauração é feita pela CLI, em `/api/restore`, só em uma instalação sem contas, com o código de configuração e o mesmo schema. Enquanto ela anda, o cron espera e ninguém cria a primeira conta ([ADR 0012](adr/0012-restaurar-backup.md)).
 
+## Exportar
+
+`GET /api/mailboxes/:id/export` escreve a caixa em um `.mbox` durante o envio, da mais antiga à mais nova. Só quem acessa a caixa exporta, com a identidade confirmada, e isso fica em **Atividades**. As recebidas saem do original, sem mudança. As enviadas não têm original e são montadas do banco e do R2, como no envio por SMTP. Cada uma leva a pasta, a estrela e o estado de leitura em `X-Gmail-Labels`, como no Google Takeout. O formato é o `mboxrd`, que marca com `>` as linhas que começam com `From `. Se algo falha, a resposta é cortada, e o navegador mostra que o arquivo não veio inteiro.
+
 ## Segurança
 
 - **Token do Cloudflare:** opcional, cifrado com a `ENCRYPTION_KEY` na tabela `settings`, e nenhuma rota o devolve. Só alcança as zonas escolhidas, com Zone Read, Zone Settings Edit e Email Routing Rules Edit ([ADR 0010](adr/0010-token-do-cloudflare.md)). Banco, arquivos, filas e envio usam bindings.

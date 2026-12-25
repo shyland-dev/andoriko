@@ -1065,6 +1065,7 @@ export const en: Messages = {
       active: (mailbox: string) => `Brought back the mailbox ${mailbox}`,
       deleting: (mailbox: string) => `Marked the mailbox ${mailbox} for deletion`,
     },
+    mailboxExported: (mailbox) => `Exported the mailbox ${mailbox}`,
     mailboxDeleted: (mailbox: string) =>
       `The mailbox ${mailbox} was erased at the end of the period`,
     addressAdded: (address: string, mailbox: string) =>
@@ -1074,6 +1075,14 @@ export const en: Messages = {
     memberAdded: (name: string, mailbox: string) => `Gave ${name} access to the mailbox ${mailbox}`,
     memberRemoved: (name: string, mailbox: string) =>
       `Removed access to the mailbox ${mailbox} from ${name}`,
+  },
+  exportMail: {
+    title: 'Export messages',
+    description:
+      'Download a whole mailbox as an .mbox file, which Thunderbird, Apple Mail and other programs can open. It has received and sent messages with their attachments, including spam and trash.',
+    limits: 'Drafts, scheduled messages and Bcc recipients are not included.',
+    download: 'Export',
+    downloadOne: (mailbox) => `Export the mailbox ${mailbox}`,
   },
   signatures: {
     title: 'Signatures',

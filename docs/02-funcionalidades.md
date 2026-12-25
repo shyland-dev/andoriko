@@ -121,7 +121,7 @@
 | B01 | Backup automático e manual, com verificação de integridade | F5      |
 | B02 | Restaurar tudo, com checagem de versão                     | F5      |
 | B03 | Importar `.eml` e `.mbox`, inclusive do Google Takeout     | F5      |
-| B04 | Exportar caixa em `.mbox` ou `.zip`                        | F5      |
+| B04 | Exportar caixa em `.mbox`                                  | F5      |
 | B05 | Retenção de lixeira e spam configurável                    | F5      |
 | B06 | Importar por IMAP                                          | Avaliar |
 

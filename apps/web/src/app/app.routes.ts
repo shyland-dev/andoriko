@@ -40,6 +40,13 @@ export const routes: Routes = [
       import('./pages/signatures/signatures').then((module) => module.Signatures),
   },
   {
+    path: 'settings/export',
+    title: 'exportMail' satisfies PageKey,
+    canActivate: [requireStatus('signed_in')],
+    loadComponent: () =>
+      import('./pages/export-mail/export-mail').then((module) => module.ExportMail),
+  },
+  {
     path: 'settings/domains',
     title: 'domains' satisfies PageKey,
     canActivate: [requireStatus('signed_in', 'owner')],
