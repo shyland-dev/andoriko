@@ -40,6 +40,12 @@ export const routes: Routes = [
       import('./pages/signatures/signatures').then((module) => module.Signatures),
   },
   {
+    path: 'settings/sending',
+    title: 'sendingDomains' satisfies PageKey,
+    canActivate: [requireStatus('signed_in')],
+    loadComponent: () => import('./pages/sending/sending').then((module) => module.Sending),
+  },
+  {
     path: 'settings/security',
     title: 'security' satisfies PageKey,
     canActivate: [requireStatus('signed_in')],

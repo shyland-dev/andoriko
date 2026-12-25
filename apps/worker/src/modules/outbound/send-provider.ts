@@ -1,4 +1,4 @@
-import type { SendFailure } from '@andoriko/contracts';
+import type { MessageId, SendFailure } from '@andoriko/contracts';
 
 import type { Person } from '../messages/read-message';
 
@@ -12,6 +12,7 @@ export interface OutgoingAttachment {
 }
 
 export interface OutgoingMessage {
+  id: MessageId;
   from: Person;
   to: Person[];
   cc: Person[];
@@ -34,7 +35,21 @@ export type SendOutcome =
   /** Sem resposta clara: pode ter saído. */
   | { status: 'unknown' };
 
+const MEDIA_TYPE = /^[\w!#$&^.+-]+\/[\w!#$&^.+-]+$/;
+
+/** O tipo veio de quem enviou a original, e um inválido faria a mensagem inteira ser recusada. */
+export const toMediaType = (contentType: string) =>
+  MEDIA_TYPE.test(contentType) ? contentType : 'application/octet-stream';
+
 /** Quem entrega a mensagem. `send` classifica qualquer erro, em vez de lançar. */
 export interface SendProvider {
   send(message: OutgoingMessage): Promise<SendOutcome>;
+}
+
+export type ProviderCheck = 'ok' | 'credential_refused' | 'unreachable';
+
+/** Provedor com chave ou senha, conferida antes de ser guardada. */
+export interface CredentialProvider extends SendProvider {
+  /** Não envia nada. */
+  check(): Promise<ProviderCheck>;
 }

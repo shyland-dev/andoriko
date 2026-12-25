@@ -52,6 +52,10 @@ export function describeRequestError(error: RequestError, messages: Messages): s
       return messages.requestErrors.passkeyNotConfirmed;
     case 'confirmation_required':
       return messages.requestErrors.confirmationRequired;
+    case 'credential_refused':
+      return messages.requestErrors.credentialRefused;
+    case 'provider_unreachable':
+      return messages.requestErrors.providerUnreachable;
     case 'email_taken':
       return messages.requestErrors.emailTaken;
     case 'too_many_attempts':
