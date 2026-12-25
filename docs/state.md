@@ -26,4 +26,4 @@
 - **Gate da F4, em parte:** em 2026-12-25, um segundo domínio foi conectado pela tela, com uma caixa de dois endereços. As regras foram criadas pelo Andoriko, e os dois endereços receberam e-mail do Gmail e do Outlook, verificados.
 - **Outlook:** a mensagem recebida veio verificada, e a resposta foi entregue e chegou lá.
 - **Gate da F4 aprovado** em 2026-12-25: uma segunda pessoa entrou pelo convite, com a caixa dela, recebeu e respondeu. No teste apareceu que uma mensagem sem corpo era recusada pelo Cloudflare; agora ela sai com uma linha em branco. O envio entre duas caixas da instalação foi provado.
-- **Próximo passo:** o plano da F5.
+- **Próximo passo:** o PR 1 da [F5](fases/F5-confiar.md). O dono ainda decide se os recursos extras do levantamento ficam para uma F5.5.
