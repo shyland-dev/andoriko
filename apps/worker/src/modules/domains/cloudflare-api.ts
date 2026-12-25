@@ -138,9 +138,13 @@ export function createCloudflareApi(token: string) {
       const { result } = await send(`/zones/${zoneId}/email/routing/dns${query}`);
       return parse(requiredRecordsSchema, result);
     },
-    /** Liga o recebimento e cria no DNS o que falta. Pode ser repetido. */
-    async enableRouting(zoneId: string, host: string): Promise<void> {
-      await send(`/zones/${zoneId}/email/routing/dns`, { method: 'POST', body: { name: host } });
+    /**
+     * Liga o recebimento e cria no DNS o que falta. Pode ser repetido. O nome só vai no subdomínio:
+     * com o do próprio domínio, o Cloudflare recusa (erro 2007).
+     */
+    async enableRouting(zoneId: string, subdomain: string | undefined): Promise<void> {
+      const body = subdomain === undefined ? {} : { name: subdomain };
+      await send(`/zones/${zoneId}/email/routing/dns`, { method: 'POST', body });
     },
     async setSubaddressing(zoneId: string, isOn: boolean): Promise<void> {
       const body = { support_subaddress: isOn };
