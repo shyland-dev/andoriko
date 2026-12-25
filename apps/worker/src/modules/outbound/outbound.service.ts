@@ -261,6 +261,15 @@ async function recordSafely(...parameters: Parameters<typeof record>): Promise<n
   }
 }
 
+/**
+ * Só com assunto ou anexo, a mensagem não tem corpo, e o Cloudflare a recusa. Uma linha em branco
+ * não aparece para quem recebe.
+ */
+function fillBody(text: string, html: string | null): { text: string; html: string | null } {
+  if (html) return { text, html };
+  return { text: text || '\n', html: null };
+}
+
 async function readHtml(env: Env, id: MessageId): Promise<string> {
   const stored = await env.RAW.get(htmlKeyOf(id));
   // Mandar só o texto perderia a formatação sem ninguém saber.
@@ -300,7 +309,8 @@ async function sendMessage(env: Env, id: MessageId): Promise<number | undefined>
   const provider = await openProvider(env, message.from.address);
   if (!(await claimSending(env.DB, id, now))) return undefined;
 
-  const outcome = await provider.send({ ...message, id, html, attachments });
+  const body = fillBody(message.text, html);
+  const outcome = await provider.send({ ...message, id, ...body, attachments });
   const delay = await recordSafely(env, id, outcome, message.attempts + 1);
   await notifyMailboxes(env, [message.mailboxId]);
   return delay;
