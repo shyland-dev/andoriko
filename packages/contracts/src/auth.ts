@@ -39,13 +39,15 @@ const totpCodeSchema = typedCodeSchema.pipe(z.string().regex(/^\d{6}$/));
 /** Código do aplicativo (6 dígitos) ou código de recuperação (16 caracteres). */
 const secondFactorSchema = typedCodeSchema.pipe(z.string().regex(/^(\d{6}|[A-Z2-7]{16})$/));
 
-/** `POST /api/setup`: cria o dono da instalação. */
-export const setupRequestSchema = z.strictObject({
-  code: setupCodeSchema,
+/** O que a pessoa informa ao criar a conta. */
+export const newAccountFields = {
   name: z.string().trim().min(1).max(80),
   email: emailSchema,
   password: newPasswordSchema,
-});
+};
+
+/** `POST /api/setup`: cria o dono da instalação. */
+export const setupRequestSchema = z.strictObject({ code: setupCodeSchema, ...newAccountFields });
 export type SetupRequest = z.infer<typeof setupRequestSchema>;
 
 /** `POST /api/session`: entra com senha. O tamanho mínimo não é conferido aqui. */

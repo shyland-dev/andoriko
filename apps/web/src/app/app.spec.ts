@@ -29,15 +29,17 @@ describe('App', () => {
   });
 
   it.each([
-    ['owner', ['Envio', 'Atividades'], '/settings/sending'],
-    ['admin', ['Atividades'], '/'],
+    ['owner', ['Envio', 'Pessoas', 'Atividades'], '/settings/sending'],
+    ['admin', ['Pessoas', 'Atividades'], '/'],
     ['member', [], '/'],
   ] as const)('mostra ao papel %s só o que ele alcança', async (role, expected, sending) => {
     const app = await openApp('/', { status: 'signed_in', user: { ...USER, role } });
     const items = [...app.element.querySelectorAll('.navigation a')].map((item) =>
       item.textContent.trim(),
     );
-    expect(items.filter((item) => ['Envio', 'Atividades'].includes(item))).toEqual(expected);
+    expect(items.filter((item) => ['Envio', 'Pessoas', 'Atividades'].includes(item))).toEqual(
+      expected,
+    );
     await app.router.navigateByUrl('/settings/sending');
     expect(app.router.url).toBe(sending);
   });

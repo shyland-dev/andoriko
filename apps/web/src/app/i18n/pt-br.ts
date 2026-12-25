@@ -577,6 +577,9 @@ export const ptBr = {
     providerUnreachable:
       'O provedor não respondeu como esperado. Confira o servidor e a porta. Nada foi salvo.',
     emailTaken: 'Este e-mail já é usado por outra conta.',
+    accountDisabled: 'Esta conta está desativada. Fale com quem administra o Andoriko.',
+    personChanged: 'Esta conta mudou enquanto você decidia. Confira a lista e tente de novo.',
+    roleRequired: 'Seu papel não permite esta ação.',
     invalidSetupCode: 'Código de configuração incorreto.',
     tooManyAttempts: (minutes: number) =>
       `Muitas tentativas. Tente de novo em ${minutes.toString()} min.`,
@@ -612,6 +615,57 @@ export const ptBr = {
     save: 'Salvar',
     saved: 'Provedor salvo.',
   },
+  people: {
+    title: 'Pessoas',
+    description:
+      'Quem usa esta instalação. Administrar não dá acesso às mensagens: cada caixa tem as próprias pessoas.',
+    self: 'Você',
+    role: 'Papel',
+    roles: { member: 'Membro', admin: 'Admin', owner: 'Dono' },
+    roleHints: {
+      member: 'Usa as caixas em que for incluído.',
+      admin: 'Também cuida de membros, caixas e endereços.',
+    },
+    makeRole: { member: 'Tornar membro', admin: 'Tornar admin', owner: 'Tornar dono' },
+    disabled: 'Desativada',
+    leavesOn: (date: string) => `Será excluída em ${date}`,
+    actions: (name: string) => `Ações de ${name}`,
+    restore: 'Reativar',
+    leaving: {
+      disabled: {
+        action: 'Desativar',
+        title: (name: string) => `Desativar ${name}?`,
+        warning:
+          'As sessões são encerradas na hora, e a pessoa não entra até ser reativada. O que ela já agendou continua e sai no horário.',
+      },
+      deleting: {
+        action: 'Excluir',
+        title: (name: string) => `Excluir ${name}?`,
+        warning:
+          'As sessões são encerradas na hora. Em 30 dias, a conta, os rascunhos e as assinaturas são apagados; até lá, dá para reativar. As caixas e as mensagens continuam.',
+      },
+    },
+    invite: 'Convidar',
+    inviteDescription: (days: number) =>
+      `Cria um link que vale uma vez e vence em ${days.toString()} dias. Envie só a quem vai usar: quem abrir o link cria a conta.`,
+    nameInvalid: 'Informe o nome, com até 80 caracteres',
+    createLink: 'Criar link',
+    link: 'Link do convite',
+    linkReady: (name: string) => `Convite de ${name} criado. O link não aparece de novo.`,
+    copyLink: 'Copiar link',
+    copyFailed: 'Não foi possível copiar. Selecione o link e copie.',
+    pending: 'Convites em aberto',
+    expiresOn: (date: string) => `Vence em ${date}`,
+    cancelInviteOf: (name: string) => `Cancelar o convite de ${name}`,
+  },
+  invite: {
+    title: 'Criar sua conta',
+    description: 'Você recebeu um convite para usar o Andoriko.',
+    invalidHeading: 'Convite vencido ou já usado',
+    invalidDescription: 'Peça outro link a quem convidou você.',
+    signedInHeading: 'Você já entrou em uma conta',
+    signedInDescription: 'Saia dela e abra o link de novo para usar o convite.',
+  },
   activities: {
     title: 'Atividades',
     description:
@@ -621,6 +675,16 @@ export const ptBr = {
     older: 'Ver mais antigas',
     sendingProviderChanged: (domain: string, provider: string) =>
       `O envio de ${domain} passou para ${provider}`,
+    personInvited: (name: string, role: string) => `Convidou ${name}. Papel: ${role}`,
+    inviteCancelled: (name: string) => `Cancelou o convite de ${name}`,
+    personJoined: (role: string) => `Entrou por convite. Papel: ${role}`,
+    personRoleChanged: (name: string, role: string) => `Mudou o papel de ${name} para ${role}`,
+    personStatusChanged: {
+      active: (name: string) => `Reativou ${name}`,
+      disabled: (name: string) => `Desativou ${name}`,
+      deleting: (name: string) => `Marcou ${name} para exclusão`,
+    },
+    personDeleted: (name: string) => `A conta de ${name} foi apagada no fim do prazo`,
   },
   signatures: {
     title: 'Assinaturas',

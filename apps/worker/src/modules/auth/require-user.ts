@@ -23,12 +23,13 @@ export const requireUser = defineMiddleware<UserEnv>(async (context, next) => {
   await next();
 });
 
+export const roleRequired = () =>
+  new HttpError(403, 'role_required', 'Seu papel não permite esta ação');
+
 /** Usado depois de `requireUser`, nas rotas de administração. */
 export const requireRole = (minimum: Role) =>
   defineMiddleware<UserEnv>(async (context, next) => {
-    if (!hasRole(context.get('user'), minimum)) {
-      throw new HttpError(403, 'role_required', 'Seu papel não permite esta ação');
-    }
+    if (!hasRole(context.get('user'), minimum)) throw roleRequired();
     await next();
   });
 

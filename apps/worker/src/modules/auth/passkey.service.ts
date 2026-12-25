@@ -147,7 +147,7 @@ export async function verifyPasskey(
   challengeOwner: UserId | null,
 ): Promise<User | undefined> {
   const stored = await findPasskey(database, credential.id);
-  if (stored === undefined) return undefined;
+  if (stored === undefined || stored.isDisabled) return undefined;
   const result = await verifyOrReject(() =>
     verifyAuthenticationResponse({
       response: { ...credential, clientExtensionResults: {} },

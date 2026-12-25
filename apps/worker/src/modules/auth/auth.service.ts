@@ -39,6 +39,8 @@ export const ATTEMPT_POLICIES = {
   setup: { limit: 10, window: 15 * MINUTE },
   /** Pedidos de desafio: a passkey em si não dá para adivinhar. */
   passkey: { limit: 60, window: 15 * MINUTE },
+  /** O token do convite não dá para adivinhar: o limite só poupa o banco. */
+  invite: { limit: 30, window: 15 * MINUTE },
   recovery: { limit: 10, window: 15 * MINUTE },
   'second-factor': { limit: 20, window: DAY },
 } as const;
@@ -70,15 +72,22 @@ export interface AccountOpened extends SignedIn {
 export type SetupResult =
   AccountOpened | TooManyAttempts | { outcome: 'invalid_code' } | { outcome: 'closed' };
 
+/** Só é dito a quem provou ser da conta. */
+export interface AccountDisabled {
+  outcome: 'account_disabled';
+}
+
 export type IdentityFailure =
   | TooManyAttempts
+  | AccountDisabled
   | { outcome: 'invalid_credentials' }
   | { outcome: 'second_factor_required' }
   | { outcome: 'invalid_second_factor' };
 
 export type SignInResult = SignedIn | IdentityFailure;
 
-export type RecoveryResult = AccountOpened | TooManyAttempts | { outcome: 'invalid_recovery_key' };
+export type RecoveryResult =
+  AccountOpened | AccountDisabled | TooManyAttempts | { outcome: 'invalid_recovery_key' };
 
 /** Conta a tentativa antes de conferir, para pedidos simultâneos não passarem do limite. */
 async function registerAttempt(
@@ -211,6 +220,7 @@ export async function verifyIdentity(
   if (check === 'invalid') return { outcome: 'invalid_second_factor' };
 
   await clearAttempts(database, [`account:${request.email}`, `second-factor:${user.id}`]);
+  if (found.isDisabled) return { outcome: 'account_disabled' };
   return { outcome: 'verified', user };
 }
 
@@ -238,6 +248,7 @@ export async function recoverAccount(
   const found = await findUserByEmail(database, request.email);
   const usedKeyHash = hashSecret(request.recoveryKey);
   if (found?.recoveryKeyHash !== usedKeyHash) return { outcome: 'invalid_recovery_key' };
+  if (found.isDisabled) return { outcome: 'account_disabled' };
 
   const recoveryKey = createRecoveryKey();
   const reset = await resetAccess(database, found.user.id, usedKeyHash, {

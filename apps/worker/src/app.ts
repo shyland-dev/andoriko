@@ -17,6 +17,8 @@ import { correspondentRoutes } from './modules/messages/correspondents.routes';
 import { messageRoutes, threadRoutes } from './modules/messages/messages.routes';
 import { outboxRoutes } from './modules/outbound/outbound.routes';
 import { sendingDomainRoutes } from './modules/outbound/sending-domains.routes';
+import { invitationRoutes } from './modules/people/invitation.routes';
+import { peopleRoutes } from './modules/people/people.routes';
 import { pushRoutes } from './modules/push/push.routes';
 import { sharedFileRoutes } from './modules/shared-files/shared-files.routes';
 
@@ -43,10 +45,12 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/correspondents', correspondentRoutes);
   app.route('/api/drafts', draftRoutes);
   app.route('/api/health', healthRoutes);
+  app.route('/api/invitation', invitationRoutes);
   app.route('/api/live', liveRoutes);
   app.route('/api/mailboxes', mailboxRoutes);
   app.route('/api/messages', messageRoutes);
   app.route('/api/outbox', outboxRoutes);
+  app.route('/api/people', peopleRoutes);
   app.route('/api/push', pushRoutes);
   app.route('/api/recovery', recoveryRoutes);
   app.route('/api/sending-domains', sendingDomainRoutes);

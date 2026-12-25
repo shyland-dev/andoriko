@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import { roleSchema } from './auth';
+import { personStatusSchema } from './person';
 import { sendProviderKindSchema } from './send-provider';
 import './zod-config';
 
@@ -17,6 +19,16 @@ export const activityEventSchema = z.discriminatedUnion('kind', [
     domain: z.string(),
     provider: sendProviderKindSchema,
   }),
+  z.strictObject({ kind: z.literal('person_invited'), name: z.string(), role: roleSchema }),
+  z.strictObject({ kind: z.literal('invite_cancelled'), name: z.string() }),
+  z.strictObject({ kind: z.literal('person_joined'), role: roleSchema }),
+  z.strictObject({ kind: z.literal('person_role_changed'), name: z.string(), role: roleSchema }),
+  z.strictObject({
+    kind: z.literal('person_status_changed'),
+    name: z.string(),
+    status: personStatusSchema,
+  }),
+  z.strictObject({ kind: z.literal('person_deleted'), name: z.string() }),
 ]);
 export type ActivityEvent = z.infer<typeof activityEventSchema>;
 

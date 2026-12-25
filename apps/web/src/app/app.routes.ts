@@ -46,6 +46,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/sending/sending').then((module) => module.Sending),
   },
   {
+    path: 'settings/people',
+    title: 'people' satisfies PageKey,
+    canActivate: [requireStatus('signed_in', 'admin')],
+    loadComponent: () => import('./pages/people/people').then((module) => module.People),
+  },
+  {
     path: 'settings/activities',
     title: 'activities' satisfies PageKey,
     canActivate: [requireStatus('signed_in', 'admin')],
@@ -89,6 +95,12 @@ export const routes: Routes = [
     title: 'sharedFile' satisfies PageKey,
     loadComponent: () =>
       import('./pages/shared-file/shared-file').then((module) => module.SharedFilePage),
+  },
+  {
+    // Para quem ainda não tem conta. A página trata quem já entrou.
+    path: 'invite',
+    title: 'invite' satisfies PageKey,
+    loadComponent: () => import('./pages/invite/invite').then((module) => module.InvitePage),
   },
   {
     path: 'unavailable',

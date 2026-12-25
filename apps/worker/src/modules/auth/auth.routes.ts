@@ -2,10 +2,9 @@ import {
   recoveryRequestSchema,
   setupRequestSchema,
   signInRequestSchema,
-  type AccountOpened,
   type SessionState,
 } from '@andoriko/contracts';
-import { Hono, type Context } from 'hono';
+import { Hono } from 'hono';
 
 import type { AppEnv } from '../../app';
 import { HttpError } from '../../http/errors';
@@ -17,16 +16,15 @@ import {
   setUpOwner,
   signIn,
   signOut,
-  type AccountOpened as OpenedResult,
 } from './auth.service';
-import { clientOf, rejectIdentity, rejectTooManyAttempts } from './responses';
+import {
+  accountDisabled,
+  clientOf,
+  rejectIdentity,
+  rejectTooManyAttempts,
+  respondOpened,
+} from './responses';
 import { clearSessionCookie, readSessionCookie, writeSessionCookie } from './session-cookie';
-
-function respondOpened(context: Context<AppEnv>, result: OpenedResult): Response {
-  writeSessionCookie(context, result.token, SESSION_LIFETIME);
-  const { user, recoveryKey } = result;
-  return context.json({ user, recoveryKey } satisfies AccountOpened);
-}
 
 export const setupRoutes = new Hono<AppEnv>().post('/', smallBody, async (context) => {
   const request = await readJson(context, setupRequestSchema);
@@ -52,6 +50,8 @@ export const recoveryRoutes = new Hono<AppEnv>().post('/', smallBody, async (con
       return respondOpened(context, result);
     case 'too_many_attempts':
       return rejectTooManyAttempts(context, result);
+    case 'account_disabled':
+      throw accountDisabled();
     case 'invalid_recovery_key':
       throw new HttpError(401, 'invalid_recovery_key', 'E-mail ou chave incorretos');
   }

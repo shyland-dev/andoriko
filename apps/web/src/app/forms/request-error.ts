@@ -58,6 +58,12 @@ export function describeRequestError(error: RequestError, messages: Messages): s
       return messages.requestErrors.providerUnreachable;
     case 'email_taken':
       return messages.requestErrors.emailTaken;
+    case 'account_disabled':
+      return messages.requestErrors.accountDisabled;
+    case 'person_changed':
+      return messages.requestErrors.personChanged;
+    case 'role_required':
+      return messages.requestErrors.roleRequired;
     case 'too_many_attempts':
       return messages.requestErrors.tooManyAttempts(error.retryAfterMinutes);
     default:
