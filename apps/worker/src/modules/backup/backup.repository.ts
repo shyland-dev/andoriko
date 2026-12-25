@@ -10,7 +10,7 @@ import { and, asc, desc, eq, exists, gt, inArray, lt, ne, sql } from 'drizzle-or
 import { drizzle } from 'drizzle-orm/d1';
 
 import { backupFiles, backupParts, backups, users } from '../../db/schema';
-import { activityRecordIfChanged, SYSTEM } from '../audit/audit.repository';
+import { activityRecord, activityRecordIfChanged, SYSTEM } from '../audit/audit.repository';
 
 const MAX_LISTED = 50;
 
@@ -151,6 +151,14 @@ export async function failBackup(
     activityRecordIfChanged(database, SYSTEM, { kind: 'backup_failed', failure }),
   ]);
   return failed.meta.changes > 0;
+}
+
+export async function recordDownload(
+  database: D1Database,
+  actor: User,
+  { startedAt }: StoredBackup,
+): Promise<void> {
+  await activityRecord(database, actor, { kind: 'backup_downloaded', startedAt });
 }
 
 export async function listParts(database: D1Database, id: BackupId): Promise<BackupPart[]> {

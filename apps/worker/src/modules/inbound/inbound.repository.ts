@@ -23,6 +23,20 @@ export async function findDeliveryStatus(
   return row?.status;
 }
 
+export async function findDelivery(
+  database: D1Database,
+  id: string,
+): Promise<Pick<Delivery, 'recipient' | 'receivedAt'> | undefined> {
+  const [row] = await drizzle(database)
+    .select({
+      recipient: inboundDeliveries.recipient,
+      receivedAt: inboundDeliveries.receivedAt,
+    })
+    .from(inboundDeliveries)
+    .where(eq(inboundDeliveries.id, id));
+  return row;
+}
+
 /** A fila pode entregar o mesmo aviso mais de uma vez: repetir não muda nada. */
 export async function insertDelivery(database: D1Database, delivery: Delivery): Promise<void> {
   await drizzle(database)

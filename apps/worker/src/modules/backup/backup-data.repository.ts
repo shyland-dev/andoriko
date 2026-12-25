@@ -25,6 +25,13 @@ export const TABLES = [
   { name: 'audit_log', limit: 1_000 },
 ] as const;
 
+/** Tudo o que uma cópia pode ter. A restauração recusa o resto. */
+export const COPIED_TABLES: readonly string[] = [
+  'messages',
+  ...MESSAGE_TABLES,
+  ...TABLES.map(({ name }) => name),
+];
+
 /**
  * Ficam de fora: o que só vale agora (sessões, links, tentativas, avisos), o que se refaz (a busca
  * e o próprio registro dos backups) e o que não abre sem a `ENCRYPTION_KEY`.

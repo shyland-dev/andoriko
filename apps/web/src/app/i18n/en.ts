@@ -534,7 +534,7 @@ export const en: Messages = {
   },
   identity: {
     title: 'Confirm it is you',
-    description: 'This change affects access to your account.',
+    description: 'For your security, this action needs confirmation.',
     action: 'Confirm',
     passkey: 'Use a passkey',
   },
@@ -880,6 +880,10 @@ export const en: Messages = {
     secrets:
       'Sending credentials, the Cloudflare token and two-step verification are not included and must be set up again after restoring.',
     start: 'Back up now',
+    download: 'Download',
+    downloadOne: (date: string) => `Download the copy from ${date}`,
+    downloadHint:
+      'The downloaded file has the messages of every mailbox, with no password. Keep it somewhere safe. To use it, run "pnpm andoriko restore".',
     listHeading: 'Copies',
     emptyHeading: 'No copies yet',
     emptyDescription: 'The first one starts by itself within 15 minutes.',
@@ -1034,6 +1038,8 @@ export const en: Messages = {
     },
     personDeleted: (name: string) => `The account of ${name} was erased at the end of the period`,
     backupRequested: 'Requested a backup',
+    backupDownloaded: (date) => `Downloaded the backup from ${date}`,
+    backupRestored: (date) => `The installation was restored from the backup of ${date}`,
     backupFailed: {
       interrupted: 'The backup stopped halfway',
       damaged: 'The backup did not pass the check',

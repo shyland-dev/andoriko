@@ -36,3 +36,6 @@ wrangler.local.jsonc
 
 # configuração gerada pela CLI, com ids da conta
 wrangler.install.json
+
+# backups baixados
+andoriko-*.tar

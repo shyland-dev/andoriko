@@ -29,6 +29,16 @@ export async function writePart(
   return { name, rows: rows.length, size: content.byteLength, sha256: await hash(content) };
 }
 
+export async function readPart(env: Env, id: BackupId, name: string): Promise<unknown[]> {
+  const object = await env.BACKUP.get(partKeyOf(id, name));
+  if (object === null) throw new Error('Falta uma parte do backup');
+  const text = await new Response(object.body.pipeThrough(new DecompressionStream('gzip'))).text();
+  return text
+    .split('\n')
+    .filter((line) => line !== '')
+    .map((line): unknown => JSON.parse(line));
+}
+
 export async function isPartIntact(
   env: Env,
   id: BackupId,

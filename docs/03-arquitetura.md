@@ -247,6 +247,8 @@ Fontes: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [
 
 Uma cópia por dia vai para o bucket `andoriko-backup`, em passos pela fila `backup`. Ela lê o banco em partes, copia só os arquivos novos, confere tudo e só então grava o `manifest.json`. O ponto em que está fica em `backups`, as partes em `backup_parts` e os arquivos já copiados em `backup_files`. O cron começa a do dia, encerra a que parou há mais de uma hora e apaga as vencidas ([ADR 0011](adr/0011-backup.md)).
 
+O dono, com a identidade confirmada, baixa uma cópia em `GET /api/backups/:id/download`: um `.tar` montado durante o envio, com o `manifest.json` por último. A restauração é feita pela CLI, em `/api/restore`, só em uma instalação sem contas, com o código de configuração e o mesmo schema. Enquanto ela anda, o cron espera e ninguém cria a primeira conta ([ADR 0012](adr/0012-restaurar-backup.md)).
+
 ## Segurança
 
 - **Token do Cloudflare:** opcional, cifrado com a `ENCRYPTION_KEY` na tabela `settings`, e nenhuma rota o devolve. Só alcança as zonas escolhidas, com Zone Read, Zone Settings Edit e Email Routing Rules Edit ([ADR 0010](adr/0010-token-do-cloudflare.md)). Banco, arquivos, filas e envio usam bindings.

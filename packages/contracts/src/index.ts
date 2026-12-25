@@ -339,3 +339,11 @@ export {
   type BackupStatus,
   type BackupTrigger,
 } from './backup';
+export {
+  RESTORE_TOKEN_HEADER,
+  restoreFileQuerySchema,
+  restoreRequestSchema,
+  restoreResultSchema,
+  type RestoreRequest,
+  type RestoreResult,
+} from './restore';

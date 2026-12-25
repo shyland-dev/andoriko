@@ -47,7 +47,7 @@ export class Activities {
     return this.loaded()?.map(({ id, actorName, event, occurredAt }) => ({
       id,
       actorName,
-      ...describeActivity(event, messages),
+      ...describeActivity(event, messages, this.i18n.locale()),
       date: { ...describeDate(occurredAt, locale), short: describeMoment(occurredAt, locale) },
     }));
   });

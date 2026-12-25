@@ -3,6 +3,7 @@ import { toLoggableError } from './db/loggable-error';
 import type { Env } from './env';
 import { handleBackupBatch } from './modules/backup/backup.service';
 import { maintainBackups } from './modules/backup/maintain-backups';
+import { isRestoring } from './modules/backup/restore.service';
 import { handleInboundBatch, receiveEmail } from './modules/inbound/inbound.service';
 import { recoverDeliveries } from './modules/inbound/recover-deliveries';
 import { removeExpiredMailboxes } from './modules/mailboxes/remove-expired-mailboxes';
@@ -31,6 +32,7 @@ function handleBatch(batch: MessageBatch, env: Env): Promise<void> {
 
 /** Uma tarefa que falha não impede as outras. */
 async function recover(env: Env, now: number): Promise<void> {
+  if (await isRestoring(env, now)) return;
   const results = await Promise.allSettled([
     recoverDeliveries(env, now),
     recoverOutbox(env, now),

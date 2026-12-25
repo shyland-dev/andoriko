@@ -32,7 +32,7 @@ import {
 } from './backup.repository';
 
 /** Muda quando a restauração precisar ler os arquivos de outro jeito. */
-const FORMAT = 1;
+export const FORMAT = 1;
 /** Depois disso, o resto continua em outra execução da fila. */
 const TURN = 10_000;
 const MAX_ATTEMPTS = 5;
