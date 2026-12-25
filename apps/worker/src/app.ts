@@ -12,6 +12,7 @@ import { draftRoutes } from './modules/drafts/drafts.routes';
 import { healthRoutes } from './modules/health/health.routes';
 import { liveRoutes } from './modules/live/live.routes';
 import { mailboxRoutes } from './modules/mailboxes/mailboxes.routes';
+import { correspondentRoutes } from './modules/messages/correspondents.routes';
 import { messageRoutes, threadRoutes } from './modules/messages/messages.routes';
 import { outboxRoutes } from './modules/outbound/outbound.routes';
 import { sharedFileRoutes } from './modules/shared-files/shared-files.routes';
@@ -35,6 +36,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/account/confirmation', confirmationRoutes);
   app.route('/api/account/passkeys', passkeyRoutes);
   app.route('/api/account', securityRoutes);
+  app.route('/api/correspondents', correspondentRoutes);
   app.route('/api/drafts', draftRoutes);
   app.route('/api/health', healthRoutes);
   app.route('/api/live', liveRoutes);

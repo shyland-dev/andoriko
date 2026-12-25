@@ -183,6 +183,9 @@ export const en: Messages = {
       changed: 'This draft was changed in another tab. What you wrote here was not saved.',
       missing: 'This draft was sent or deleted in another tab.',
     },
+    signature: 'Signature',
+    removeSignature: 'Remove the signature from this message',
+    addSignature: 'Add signature',
     quote: {
       wrote: (date, person) => `On ${date}, ${person} wrote:`,
       forwarded: 'Forwarded message',
@@ -510,6 +513,14 @@ export const en: Messages = {
   unavailable: {
     title: 'No response from the server',
     description: 'Could not open your session. Check your connection and try again.',
+  },
+  signatures: {
+    title: 'Signatures',
+    description:
+      'Goes at the end of what you write, based on the sender mailbox. In a shared mailbox, each person has their own.',
+    save: 'Save',
+    saved: 'Signature saved.',
+    tooLong: 'The signature is too long. Shorten the text.',
   },
   appearance: {
     title: 'Appearance and language',

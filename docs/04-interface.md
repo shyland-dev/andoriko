@@ -93,6 +93,13 @@ O modo compacto usa os mixins da lib ou `@media (max-aspect-ratio: 3/5)`.
 - Tocar em uma imagem abre o campo da descrição, para quem não a vê. Ela sai com até 640 pontos de largura.
 - Uma imagem tirada do texto não sai na mensagem, mas fica guardada para o desfazer, até faltar espaço.
 
+## Assinatura e sugestões
+
+- A assinatura é de cada pessoa em cada caixa e fica em **Assinaturas**, com a mesma formatação do texto, sem imagens.
+- Ao escrever, ela aparece abaixo do texto, fora do editor: trocar de remetente troca a assinatura sem mexer no que foi escrito. Dá para tirá-la de uma mensagem e incluir de novo.
+- Os campos de destinatário sugerem até 8 pessoas, por nome ou endereço, sem diferenciar acento. Quem mais recebe mensagens da pessoa vem antes.
+- O filtro acontece no navegador: o que a pessoa digita não vai para o servidor.
+
 ## Responder e encaminhar
 
 - Os botões ficam no fim de cada mensagem aberta. "Responder a todos" só aparece quando inclui mais alguém.

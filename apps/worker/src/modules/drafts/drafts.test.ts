@@ -41,6 +41,7 @@ const CONTENT: DraftContent = {
   subject: 'Orçamento',
   body: say('Segue o', 'valor.'),
   source: null,
+  hasSignature: true,
 };
 
 let cookie: string;
@@ -364,7 +365,9 @@ describe('enviar', () => {
       env.DB.prepare("INSERT INTO mailboxes (id, name, created_at) VALUES (?, 'C', 0)").bind(
         mailbox,
       ),
-      env.DB.prepare('INSERT INTO mailbox_members SELECT ?, id FROM users').bind(mailbox),
+      env.DB.prepare(
+        'INSERT INTO mailbox_members (mailbox_id, user_id) SELECT ?, id FROM users',
+      ).bind(mailbox),
       env.DB.prepare("INSERT INTO addresses VALUES ('contato@example.com', ?)").bind(mailbox),
     ]);
     await save(0, { recipients: RECIPIENTS });
@@ -390,6 +393,43 @@ describe('enviar', () => {
     expect(await env.DB.prepare('SELECT count(*) AS n FROM drafts').first('n')).toBe(0);
     const body = await call('GET', `/api/messages/${messageId}/body`, { cookie });
     expect(await body.json()).toMatchObject({ html: '<div>Segue o</div><div>valor.</div>' });
+  });
+
+  it('leva a assinatura que a pessoa tem na caixa do remetente', async () => {
+    const other = newId();
+    await env.DB.batch([
+      env.DB.prepare('UPDATE mailbox_members SET signature = ?').bind(
+        JSON.stringify(say('Ana <3', 'Vendas')),
+      ),
+      env.DB.prepare("INSERT INTO mailboxes (id, name, created_at) VALUES (?, 'D', 0)").bind(other),
+      env.DB.prepare(
+        'INSERT INTO mailbox_members (mailbox_id, user_id, signature) SELECT ?, id, ? FROM users',
+      ).bind(other, JSON.stringify(say('Outra'))),
+      env.DB.prepare("INSERT INTO addresses VALUES ('outra@example.com', ?)").bind(other),
+    ]);
+    const email = await deliver(await sent(send()));
+    expect(email).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        text: 'Segue o\nvalor.\n\n-- \nAna <3\nVendas',
+        html: '<div>Segue o</div><div>valor.</div><br><div><div>Ana &lt;3</div><div>Vendas</div></div>',
+      }),
+    );
+  });
+
+  it('sem a assinatura quando a pessoa a tirou da mensagem', async () => {
+    await env.DB.prepare('UPDATE mailbox_members SET signature = ?')
+      .bind(JSON.stringify(say('Ana')))
+      .run();
+    await save(1, { recipients: RECIPIENTS, hasSignature: false });
+    expect(await read()).toMatchObject({ content: { hasSignature: false } });
+    const response = await call('POST', `/api/drafts/${id}/send`, {
+      cookie,
+      body: { revision: 2 },
+    });
+    const email = await deliver(await sent(Promise.resolve(response)));
+    expect(email).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ text: 'Segue o\nvalor.' }),
+    );
   });
 
   it('desfazer devolve o rascunho inteiro, que pode sair de novo', async () => {

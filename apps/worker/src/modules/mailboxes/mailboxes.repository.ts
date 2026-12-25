@@ -1,5 +1,5 @@
-import type { Mailbox, MailboxId, UserId } from '@andoriko/contracts';
-import { asc, eq, inArray, sql } from 'drizzle-orm';
+import type { Mailbox, MailboxId, UserId, WrittenBody } from '@andoriko/contracts';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
 import { addresses, mailboxes, mailboxMembers, messages } from '../../db/schema';
@@ -37,6 +37,7 @@ export async function listMailboxes(database: D1Database, userId: UserId): Promi
     .select({
       id: mailboxes.id,
       name: mailboxes.name,
+      signature: mailboxMembers.signature,
       addresses: sql<string>`(SELECT json_group_array(address) FROM
         (SELECT address FROM ${addresses} a WHERE a.mailbox_id = ${mailboxes}.id ORDER BY address))`,
       inbox: unreadIn('inbox'),
@@ -51,4 +52,33 @@ export async function listMailboxes(database: D1Database, userId: UserId): Promi
     addresses: JSON.parse(mailbox.addresses) as string[],
     unread: { inbox, spam },
   }));
+}
+
+/** Só muda a da própria pessoa. Devolve `false` se ela não acessa a caixa. */
+export async function updateSignature(
+  database: D1Database,
+  userId: UserId,
+  mailboxId: MailboxId,
+  signature: WrittenBody,
+): Promise<boolean> {
+  const rows = await drizzle(database)
+    .update(mailboxMembers)
+    .set({ signature })
+    .where(and(eq(mailboxMembers.mailboxId, mailboxId), eq(mailboxMembers.userId, userId)))
+    .returning({ mailboxId: mailboxMembers.mailboxId });
+  return rows.length > 0;
+}
+
+/** A assinatura da pessoa na caixa do endereço. */
+export async function findSignature(
+  database: D1Database,
+  userId: UserId,
+  address: string,
+): Promise<WrittenBody> {
+  const [row] = await drizzle(database)
+    .select({ signature: mailboxMembers.signature })
+    .from(addresses)
+    .innerJoin(mailboxMembers, eq(mailboxMembers.mailboxId, addresses.mailboxId))
+    .where(and(eq(addresses.address, address.toLowerCase()), eq(mailboxMembers.userId, userId)));
+  return row?.signature ?? [];
 }

@@ -129,6 +129,7 @@ export function createAnswer(
         ? message.attachments.filter((file) => !isBodyImage(file)).map(({ position }) => position)
         : [],
     },
+    hasSignature: true,
   };
 }
 

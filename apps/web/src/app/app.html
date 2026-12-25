@@ -50,6 +50,21 @@
         </li>
         <li>
           <a
+            #signatures="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/signatures"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="signatures.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="pen" />{{ messages().signatures.title }}
+          </a>
+        </li>
+        <li>
+          <a
             #appearance="routerLinkActive"
             shyButton
             block

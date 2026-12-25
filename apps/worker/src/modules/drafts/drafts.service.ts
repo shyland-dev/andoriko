@@ -20,6 +20,7 @@ import type { Env } from '../../env';
 import { HttpError } from '../../http/errors';
 import { newId } from '../../ids';
 import { notifyUser } from '../live/live.service';
+import { findSignature } from '../mailboxes/mailboxes.repository';
 import { findSourceAttachments } from '../messages/message-detail.repository';
 import { queueMessage } from '../outbound/outbound.service';
 import {
@@ -275,6 +276,16 @@ async function readFiles(env: Env, id: DraftId, body: DraftContent['body']) {
     }));
 }
 
+async function signDraft(env: Env, userId: UserId, { from, hasSignature }: DraftContent) {
+  const signature = hasSignature ? await findSignature(env.DB, userId, from) : [];
+  if (signature.length === 0) return { text: '', html: '' };
+  return {
+    // A linha com `-- ` é o que os programas de e-mail reconhecem como começo da assinatura.
+    text: `\n\n-- \n${renderText(signature)}`,
+    html: `<br><div>${renderHtml(signature)}</div>`,
+  };
+}
+
 /**
  * Põe o rascunho na fila de envio. Repetir o pedido, por causa de uma resposta perdida, devolve a
  * mesma mensagem.
@@ -299,14 +310,15 @@ export async function sendDraft(
   const own = renderText(body);
   const quote = await quoteSource(env, user.id, source);
   const files = await readFiles(env, id, body);
+  const signature = await signDraft(env, user.id, draft.content);
   const links = await shareFiles(env, id, filesHeading);
   try {
     return await queueMessage(env, user, {
       from,
       recipients: people,
       subject,
-      text: own + links.text + quote.text,
-      html: renderHtml(body) + links.html + quote.html,
+      text: own + links.text + signature.text + quote.text,
+      html: renderHtml(body) + links.html + signature.html + quote.html,
       // O resumo na lista é do que a pessoa escreveu, e não da citação.
       summary: own,
       files: [...files, ...quote.files],

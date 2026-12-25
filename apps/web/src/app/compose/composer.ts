@@ -34,7 +34,14 @@ const RETRY_AFTER = 5_000;
 /** Menor que o prazo do servidor, para quem clica no fim ainda conseguir. */
 const UNDO_FOR = 8_000;
 
-const EMPTY: DraftContent = { from: '', recipients: [], subject: '', body: [], source: null };
+const EMPTY: DraftContent = {
+  from: '',
+  recipients: [],
+  subject: '',
+  body: [],
+  source: null,
+  hasSignature: true,
+};
 
 type OpenDraft = Pick<Draft, 'id' | 'revision' | 'content' | 'attachments' | 'sourceAttachments'>;
 /** `changed`: outra aba salvou depois. `missing`: foi apagado ou enviado em outra aba. */
@@ -100,6 +107,12 @@ export class Composer {
   readonly uploads = computed(() => {
     const id = this.draft()?.id;
     return id === undefined ? [] : this.allUploads.of(id);
+  });
+  /** A assinatura da caixa do remetente, mesmo que a pessoa a tenha tirado desta mensagem. */
+  readonly signature = computed(() => {
+    const from = this.content()?.from;
+    const mailbox = this.mailboxes.all()?.find(({ addresses }) => addresses.includes(from ?? ''));
+    return mailbox?.signature ?? [];
   });
   readonly isOpen = computed(() => this.draft() !== undefined);
   /** Muda a cada mensagem aberta: a tela começa de novo. */

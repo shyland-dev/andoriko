@@ -33,6 +33,13 @@ export const routes: Routes = [
       import('./pages/appearance/appearance').then((module) => module.Appearance),
   },
   {
+    path: 'settings/signatures',
+    title: 'signatures' satisfies PageKey,
+    canActivate: [requireStatus('signed_in')],
+    loadComponent: () =>
+      import('./pages/signatures/signatures').then((module) => module.Signatures),
+  },
+  {
     path: 'settings/security',
     title: 'security' satisfies PageKey,
     canActivate: [requireStatus('signed_in')],

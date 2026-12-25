@@ -27,6 +27,7 @@ const CONTENT: DraftContent = {
   subject: 'Viagem',
   body: [],
   source: null,
+  hasSignature: true,
 };
 
 function refuse(status: number, code: string): HttpErrorResponse {

@@ -101,7 +101,13 @@ beforeEach(async () => {
     SECOND,
     FOREIGN,
   );
-  await run('INSERT INTO mailbox_members VALUES (?, ?), (?, ?)', OWN, userId, SECOND, userId);
+  await run(
+    'INSERT INTO mailbox_members (mailbox_id, user_id) VALUES (?, ?), (?, ?)',
+    OWN,
+    userId,
+    SECOND,
+    userId,
+  );
   await run(
     "INSERT INTO addresses VALUES ('contato@example.com', ?), ('vendas@example.com', ?), (?, ?)",
     OWN,
@@ -280,6 +286,7 @@ describe('lista', () => {
     expect(mailboxes[0]).toEqual({
       id: OWN,
       name: 'Contato',
+      signature: [],
       addresses: ['contato@example.com'],
       unread: { inbox: 1, spam: 0 },
     });

@@ -92,7 +92,9 @@ beforeEach(async () => {
   const mailbox = newId();
   await env.DB.batch([
     env.DB.prepare("INSERT INTO mailboxes (id, name, created_at) VALUES (?, 'C', 0)").bind(mailbox),
-    env.DB.prepare('INSERT INTO mailbox_members SELECT ?, id FROM users').bind(mailbox),
+    env.DB.prepare(
+      'INSERT INTO mailbox_members (mailbox_id, user_id) SELECT ?, id FROM users',
+    ).bind(mailbox),
     env.DB.prepare("INSERT INTO addresses VALUES ('contato@example.com', ?)").bind(mailbox),
   ]);
   await save();

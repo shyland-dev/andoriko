@@ -28,9 +28,11 @@ import { I18n } from '../i18n/i18n';
 import { formatSize } from '../mail/format-size';
 import { Mailboxes } from '../mail/mailboxes';
 import { Composer } from './composer';
+import { Correspondents } from './correspondents';
 import { parseChips, toChip, toRecipient, type RecipientKind } from './recipients';
 import { QuotedMessage } from './quoted-message';
 import { RichText } from './rich-text';
+import { SignatureView } from './signature-view';
 
 const hasFiles = ({ dataTransfer }: DragEvent) => dataTransfer?.types.includes('Files') ?? false;
 
@@ -50,6 +52,7 @@ const KINDS = ['to', 'cc', 'bcc'] as const;
     QuotedMessage,
     RichText,
     SelectComponent,
+    SignatureView,
   ],
   templateUrl: './composer-panel.html',
   styleUrl: './composer-panel.scss',
@@ -72,6 +75,7 @@ const KINDS = ['to', 'cc', 'bcc'] as const;
 })
 export class ComposerPanel {
   private readonly mailboxes = inject(Mailboxes);
+  private readonly correspondents = inject(Correspondents);
   private readonly injector = inject(Injector);
   private readonly editor = viewChild.required(RichText);
   private readonly to = viewChild.required<ChipInputComponent>('to');
@@ -105,6 +109,13 @@ export class ComposerPanel {
     const chipsOf = (kind: RecipientKind) =>
       recipients.filter((item) => item.kind === kind).map((item) => toChip(item, invalidAddress));
     return { to: chipsOf('to'), cc: chipsOf('cc'), bcc: chipsOf('bcc') };
+  });
+  /** O que está sendo digitado em um dos campos de destinatário. */
+  protected readonly query = signal('');
+  protected readonly suggestions = computed(() => {
+    const recipients = this.composer.content()?.recipients ?? [];
+    const taken = new Set(recipients.map(({ address }) => address.toLowerCase()));
+    return this.correspondents.suggest(this.query(), taken);
   });
   protected readonly heading = computed(() => {
     const { compose, answers } = this.messages();
@@ -178,6 +189,7 @@ export class ComposerPanel {
   });
 
   constructor() {
+    void this.correspondents.refresh();
     if (this.mailboxes.all() === undefined) void this.mailboxes.refresh();
     effect(() => {
       const [first] = this.senders();
@@ -222,6 +234,12 @@ export class ComposerPanel {
 
   protected setSubject(event: Event): void {
     this.composer.update({ subject: (event.target as HTMLInputElement).value });
+  }
+
+  /** O botão que foi usado some: o foco segue para o texto. */
+  protected setSignature(hasSignature: boolean): void {
+    this.composer.update({ hasSignature });
+    this.editor().focus();
   }
 
   /** O botão que foi usado some: o foco segue para o texto. */

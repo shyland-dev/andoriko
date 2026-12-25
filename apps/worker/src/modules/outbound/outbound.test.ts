@@ -117,7 +117,8 @@ async function addPerson(isMember: boolean): Promise<string> {
      SELECT ?, 'Rui', 'rui@example.com', password_hash, 0 FROM users`,
     FOREIGN,
   );
-  if (isMember) await run('INSERT INTO mailbox_members VALUES (?, ?)', OWN, FOREIGN);
+  if (isMember)
+    await run('INSERT INTO mailbox_members (mailbox_id, user_id) VALUES (?, ?)', OWN, FOREIGN);
   return cookieOf(await signIn(OWNER.password, { email: 'rui@example.com' }));
 }
 
@@ -132,7 +133,7 @@ beforeEach(async () => {
     OWN,
     FOREIGN,
   );
-  await run('INSERT INTO mailbox_members VALUES (?, ?)', OWN, id);
+  await run('INSERT INTO mailbox_members (mailbox_id, user_id) VALUES (?, ?)', OWN, id);
   await run(
     "INSERT INTO addresses VALUES ('contato@example.com', ?), ('alheia@example.com', ?)",
     OWN,

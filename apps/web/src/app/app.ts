@@ -85,9 +85,11 @@ export class App {
 
   private pageCommands(): Command[] {
     if (this.user() === undefined) return [];
-    const { account, appearance, commands, health, security, signOut } = this.messages();
+    const { account, appearance, commands, health, security, signatures, signOut } =
+      this.messages();
     const pages = [
       { path: 'account', label: account.title, icon: 'person' },
+      { path: 'signatures', label: signatures.title, icon: 'pen' },
       { path: 'appearance', label: appearance.title, icon: 'palette' },
       { path: 'security', label: security.title, icon: 'shield-lock' },
       { path: 'installation', label: health.title, icon: 'activity' },

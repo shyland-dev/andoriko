@@ -23,13 +23,14 @@ const summarize = (body: DraftContent['body']) => renderText(body).slice(0, SNIP
 const isOwn = (userId: UserId, id: DraftId) =>
   and(eq(drafts.id, id), eq(drafts.userId, userId), isNull(drafts.messageId));
 
-const toColumns = ({ from, recipients, subject, body, source }: DraftContent) => ({
-  fromAddress: from,
-  recipients,
-  subject,
-  body,
-  text: summarize(body),
-  source,
+const toColumns = (content: DraftContent) => ({
+  fromAddress: content.from,
+  recipients: content.recipients,
+  subject: content.subject,
+  body: content.body,
+  text: summarize(content.body),
+  source: content.source,
+  hasSignature: content.hasSignature,
 });
 
 /** Devolve `false` se o id já existe ou se a pessoa atingiu o limite. */
@@ -37,15 +38,16 @@ export async function insertDraft(
   database: D1Database,
   userId: UserId,
   id: DraftId,
-  { from, recipients, subject, body, source }: DraftContent,
+  { from, recipients, subject, body, source, hasSignature }: DraftContent,
   now: number,
 ): Promise<boolean> {
   const { meta } = await drizzle(database).run(sql`
     INSERT INTO ${drafts}
-      (id, user_id, from_address, recipients, subject, text, body, source, revision,
-        updated_at)
+      (id, user_id, from_address, recipients, subject, text, body, source, has_signature,
+        revision, updated_at)
     SELECT ${id}, ${userId}, ${from}, ${JSON.stringify(recipients)}, ${subject}, ${summarize(body)},
-      ${JSON.stringify(body)}, ${source && JSON.stringify(source)}, 1, ${now}
+      ${JSON.stringify(body)}, ${source && JSON.stringify(source)},
+      ${hasSignature ? 1 : 0}, 1, ${now}
     WHERE (SELECT count(*) FROM ${drafts} WHERE user_id = ${userId} AND message_id IS NULL)
       < ${MAX_DRAFTS}
     ON CONFLICT DO NOTHING`);
@@ -72,8 +74,10 @@ export async function updateDraft(
 export async function findDraft(database: D1Database, userId: UserId, id: DraftId) {
   const [row] = await drizzle(database).select().from(drafts).where(isOwn(userId, id));
   if (row === undefined) return undefined;
-  const { fromAddress: from, recipients, subject, body, source, revision, updatedAt } = row;
-  return { id, revision, updatedAt, content: { from, recipients, subject, body, source } };
+  const { fromAddress: from, recipients, subject, body, source, hasSignature } = row;
+  const { revision, updatedAt } = row;
+  const content = { from, recipients, subject, body, source, hasSignature };
+  return { id, revision, updatedAt, content };
 }
 
 /** A mensagem que saiu do rascunho e ainda pode ser desfeita. */

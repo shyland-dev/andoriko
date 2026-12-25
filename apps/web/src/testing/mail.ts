@@ -15,12 +15,14 @@ export const MAILBOX: Mailbox = {
   id: uuid(1, 1) as MailboxId,
   name: 'Pessoal',
   addresses: ['ana@example.com'],
+  signature: [],
   unread: { inbox: 2, spam: 0 },
 };
 export const OTHER_MAILBOX: Mailbox = {
   id: uuid(1, 2) as MailboxId,
   name: 'Trabalho',
   addresses: ['ana@example.org'],
+  signature: [],
   unread: { inbox: 3, spam: 1 },
 };
 
