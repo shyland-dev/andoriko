@@ -39,4 +39,5 @@
 - **F5.5 criada:** os recursos extras do levantamento e as fotos de perfil ficam para depois da v0.1 ([plano](fases/F5.5-conforto.md)).
 - **v0.1, PR 1 pronto.** Em **Visão geral**, dono e admin veem a versão instalada e o aviso de uma nova, com o que mudou e os comandos. A última versão é a do `package.json` da branch `prod`: enquanto nada for publicado, a tela diz que não deu para conferir. Conferido no Chromium com o Worker local.
 - **v0.1, PR 2 pronto.** `pnpm andoriko demo` abre o Andoriko no próprio computador, com duas caixas e doze mensagens fictícias, no idioma do sistema, sem conta no Cloudflare. O Ctrl+C apaga tudo. Conferido no Linux, do comando ao encerramento, com o Chromium. Falta conferir no Windows e no macOS.
-- **Próximo passo:** o PR 3 da [v0.1](fases/v0.1.md), o guia nos dois idiomas.
+- **v0.1, PR 3 pronto.** O guia foi dividido em instalação e uso, nos dois idiomas. Entraram o README com telas, o registro de mudanças e o modelo de issue. A demonstração foi seguida pelo guia em um clone novo. O guia clona a branch `prod`, que só passa a ter o código quando a versão for publicada.
+- **Próximo passo:** publicar a `v0.1.0` (`dev` para `staging` e `prod`, com a tag e as notas), com ok do dono. Depois, o gate da [v0.1](fases/v0.1.md): outra pessoa instala só pelo guia.

@@ -1,0 +1,30 @@
+name: Problema / Bug
+description: Algo não funciona como deveria. / Something does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Não inclua e-mails reais, tokens, códigos nem prints com dados pessoais: a issue é pública.
+        Do not include real emails, tokens, codes or screenshots with personal data: the issue is public.
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu, e o que você esperava? / What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Como repetir / Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versão do Andoriko / Andoriko version
+      description: Em Visão geral. / In Overview.
+  - type: input
+    id: browser
+    attributes:
+      label: Navegador e aparelho, ou sistema da CLI / Browser and device, or CLI system

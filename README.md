@@ -4,7 +4,12 @@ Self-hosted email for your own domains, running on your own Cloudflare account. 
 
 [Leia em português](README.pt-BR.md)
 
-> **Status: in development.** There is no usable version yet. Do not use it in production before v1.0.
+> **Status: early.** You can install it and use it every day, but do not make it the only home of an important address before v1.0.
+
+<p>
+  <img src="docs/images/desktop-en.png" alt="A conversation open in Andoriko, on a desktop, dark theme" height="380" />
+  <img src="docs/images/celular-en.png" alt="The inbox on a phone, light theme" height="380" />
+</p>
 
 ## Goals
 
@@ -19,9 +24,20 @@ A Cloudflare account on the Workers Paid plan and at least one domain on Cloudfl
 
 ## Installation
 
-Follow the [installation guide](docs/instalacao.md) (in Portuguese for now).
+Try it on your own computer, with made-up messages and no Cloudflare account. You need Git, Node 26.1 or newer and pnpm 12:
+
+```bash
+git clone --branch prod https://github.com/shyland-dev/andoriko.git
+cd andoriko
+pnpm install
+pnpm andoriko demo
+```
+
+To receive real email, follow the [installation guide](docs/installation.md).
 
 ## Documentation
+
+[Installation](docs/installation.md), [usage](docs/usage.md) and [changelog](CHANGELOG.md).
 
 In Portuguese for now: [plan](docs/01-planejamento.md), [features](docs/02-funcionalidades.md), [architecture](docs/03-arquitetura.md) and [interface](docs/04-interface.md).
 
