@@ -12,6 +12,7 @@ import {
 import { SnackbarService } from '@shyland-dev/ui';
 
 import { createMessage, MAILBOX } from '../../testing/mail';
+import { I18n } from '../i18n/i18n';
 import { Mailboxes } from '../mail/mailboxes';
 import { Composer } from './composer';
 import { DraftApi } from './draft-api';
@@ -87,6 +88,7 @@ function setUp() {
       { provide: SnackbarService, useValue: snackbar },
     ],
   });
+  TestBed.inject(I18n).setLocale('pt-BR');
   return {
     api,
     snackbar,
