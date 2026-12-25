@@ -14,6 +14,7 @@ import {
 import { injectRequest } from '../../forms/request';
 import { I18n } from '../../i18n/i18n';
 import { MailImport } from '../../import/mail-import';
+import { formatSize } from '../../mail/format-size';
 import { Mailboxes } from '../../mail/mailboxes';
 
 /** Os primeiros bastam para entender o que houve. */
@@ -41,7 +42,12 @@ export class ImportMail {
   private readonly mailImport = inject(MailImport);
   private readonly chosenMailbox = signal<MailboxId | undefined>(undefined);
 
-  protected readonly messages = inject(I18n).messages;
+  private readonly i18n = inject(I18n);
+
+  protected readonly messages = this.i18n.messages;
+  protected readonly removeLabel = ({ name }: File) => this.messages().importMail.remove(name);
+  protected readonly removedText = ({ name }: File) => this.messages().importMail.removed(name);
+  protected readonly formatSize = (bytes: number) => formatSize(bytes, this.i18n.locale());
   protected readonly request = injectRequest();
   protected readonly files = signal<File[]>([]);
   protected readonly folder = signal<ImportFolder>('archive');

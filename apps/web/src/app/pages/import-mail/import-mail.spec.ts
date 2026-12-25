@@ -105,6 +105,20 @@ describe('ImportMail', () => {
     await app.see('A caixa não aceitou as mensagens');
   });
 
+  it('os avisos dos arquivos seguem o idioma', async () => {
+    const app = await open();
+    const input = app.element.querySelector<HTMLInputElement>('app-import-mail input[type=file]');
+    if (input === null) throw new Error('Sem campo de arquivo');
+    Object.defineProperty(input, 'files', { value: [fileOf(mbox(1))], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    await app.settle();
+    expect(app.text()).toContain('1 arquivo adicionado');
+    const remove = '[aria-label="Remover caixa.mbox"]';
+    app.element.querySelector<HTMLButtonElement>(remove)?.click();
+    await app.settle();
+    expect(app.text()).toContain('caixa.mbox removido');
+  });
+
   it('um arquivo compactado pede para extrair', async () => {
     const app = await open();
     await app.choose(fileOf('PK\u0003\u0004zip'));

@@ -1141,7 +1141,12 @@ export const ptBr = {
     folders: { archive: 'Arquivadas', inbox: 'Caixa de entrada' },
     files: 'Arquivos',
     prompt: 'Solte os arquivos aqui ou clique para escolher',
-    remove: 'Remover',
+    remove: (file: string) => `Remover ${file}`,
+    removed: (file: string) => `${file} removido`,
+    added: (total: number) =>
+      total === 1
+        ? '1 arquivo adicionado'
+        : `${total.toLocaleString('pt-BR')} arquivos adicionados`,
     start: 'Importar',
     stop: 'Parar',
     progressLabel: 'Quanto do arquivo já foi lido',
