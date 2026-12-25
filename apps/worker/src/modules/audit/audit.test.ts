@@ -22,6 +22,8 @@ const ADMIN_ROUTES = [
   { method: 'GET', path: '/api/people', minimum: 'admin' },
   { method: 'POST', path: '/api/people/invites', minimum: 'admin', body: MEMBER },
   { method: 'GET', path: '/api/sending-domains', minimum: 'owner' },
+  { method: 'GET', path: '/api/domains', minimum: 'owner' },
+  { method: 'DELETE', path: '/api/cloudflare-token', minimum: 'owner' },
   { method: 'PUT', path: PROVIDER, minimum: 'owner', body: CLOUDFLARE },
 ] as const;
 

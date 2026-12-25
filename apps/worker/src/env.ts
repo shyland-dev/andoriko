@@ -11,6 +11,7 @@ export interface Env {
   EMAIL: SendEmail;
   LIVE: DurableObjectNamespace<LiveUpdates>;
   APP_URL?: string;
+  WORKER_NAME?: string;
   SETUP_CODE?: string;
   ENCRYPTION_KEY?: string;
   PUSH_KEY?: string;

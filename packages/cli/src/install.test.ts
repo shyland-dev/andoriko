@@ -156,7 +156,7 @@ describe('instalar', () => {
       workers_dev: false,
       preview_urls: false,
       routes: [{ pattern: 'mail.example.com', custom_domain: true }],
-      vars: { APP_URL: 'https://mail.example.com' },
+      vars: { APP_URL: 'https://mail.example.com', WORKER_NAME: 'andoriko' },
       d1_databases: [
         {
           binding: 'DB',

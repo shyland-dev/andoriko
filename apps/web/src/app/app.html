@@ -73,6 +73,21 @@
         @if (can('owner')) {
           <li>
             <a
+              #domains="routerLinkActive"
+              shyButton
+              block
+              class="link"
+              intent="neutral"
+              routerLink="/settings/domains"
+              routerLinkActive
+              ariaCurrentWhenActive="page"
+              [variant]="domains.isActive ? 'soft' : 'ghost'"
+            >
+              <shy-icon slot="start" name="globe" />{{ messages().domains.title }}
+            </a>
+          </li>
+          <li>
+            <a
               #sending="routerLinkActive"
               shyButton
               block

@@ -40,6 +40,19 @@ export const routes: Routes = [
       import('./pages/signatures/signatures').then((module) => module.Signatures),
   },
   {
+    path: 'settings/domains',
+    title: 'domains' satisfies PageKey,
+    canActivate: [requireStatus('signed_in', 'owner')],
+    loadComponent: () => import('./pages/domains/domains').then((module) => module.Domains),
+  },
+  {
+    path: 'settings/domains/:domain',
+    title: 'domains' satisfies PageKey,
+    canActivate: [requireStatus('signed_in', 'owner')],
+    loadComponent: () =>
+      import('./pages/domains/domain-check').then((module) => module.DomainCheck),
+  },
+  {
     path: 'settings/sending',
     title: 'sendingDomains' satisfies PageKey,
     canActivate: [requireStatus('signed_in', 'owner')],

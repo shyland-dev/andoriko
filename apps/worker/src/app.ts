@@ -17,6 +17,7 @@ import { mailboxRoutes } from './modules/mailboxes/mailboxes.routes';
 import { correspondentRoutes } from './modules/messages/correspondents.routes';
 import { messageRoutes, threadRoutes } from './modules/messages/messages.routes';
 import { outboxRoutes } from './modules/outbound/outbound.routes';
+import { cloudflareTokenRoutes, domainRoutes } from './modules/domains/domains.routes';
 import { sendingDomainRoutes } from './modules/outbound/sending-domains.routes';
 import { invitationRoutes } from './modules/people/invitation.routes';
 import { peopleRoutes } from './modules/people/people.routes';
@@ -55,6 +56,8 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/people', peopleRoutes);
   app.route('/api/push', pushRoutes);
   app.route('/api/recovery', recoveryRoutes);
+  app.route('/api/cloudflare-token', cloudflareTokenRoutes);
+  app.route('/api/domains', domainRoutes);
   app.route('/api/sending-domains', sendingDomainRoutes);
   app.route('/api/session', sessionRoutes);
   app.route('/api/session/passkey', passkeySessionRoutes);

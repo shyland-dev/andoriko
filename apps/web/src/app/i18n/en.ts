@@ -564,6 +564,13 @@ export const en: Messages = {
     providerUnreachable:
       'The provider did not respond as expected. Check the server and the port. Nothing was saved.',
     emailTaken: 'This email is already used by another account.',
+    tokenRefused:
+      'Cloudflare refused the token. Check that it was copied whole and is still valid. Nothing changed.',
+    tokenIncomplete:
+      'The token lacks a permission. Create another one with the button, which selects the right ones.',
+    tokenWithoutDomains:
+      'The token is valid but reaches no domain. Pick the domains when creating it.',
+    cloudflareUnreachable: 'Cloudflare did not answer as expected. Try again in a while.',
     addressTaken: 'This address already belongs to a mailbox.',
     domainUnknown: 'Only the owner can use a domain the installation does not have yet.',
     mailboxHasScheduled:
@@ -604,6 +611,117 @@ export const en: Messages = {
     },
     save: 'Save',
     saved: 'Provider saved.',
+  },
+  domains: {
+    title: 'Domains',
+    description:
+      'What each domain needs to receive and send, checked on Cloudflare. Checking changes nothing.',
+    addresses: (total: number) =>
+      total === 0 ? 'No address here' : total === 1 ? '1 address' : `${total.toString()} addresses`,
+    inactive: 'Inactive on Cloudflare',
+    outOfReach: 'Out of the token reach',
+    checksLabel: 'Checks',
+    checkAgain: 'Check again',
+    summary: (total: number) =>
+      total === 0
+        ? 'All good.'
+        : total === 1
+          ? '1 item needs attention.'
+          : `${total.toString()} items need attention.`,
+    levels: { ok: 'Good', warning: 'Attention', problem: 'Problem' },
+    token: {
+      title: 'Cloudflare access',
+      missing:
+        'A token lets Andoriko read your domains. It is optional: without it, everything is still possible from the command line.',
+      active:
+        'The token is stored encrypted and is never shown. It only reaches the domains picked when creating it.',
+      refused:
+        'Cloudflare no longer accepts the stored token. It expired, was deleted or lost permissions.',
+      unreadable:
+        'The stored token cannot be opened, because the encryption key changed. Store another one.',
+      unreachable:
+        'The token is stored, but Cloudflare did not answer just now. Try again in a while.',
+      steps: [
+        'Open Cloudflare with the button below. The permissions are already selected.',
+        'Change "All Domains" to "Specified Domains" and pick only the ones Andoriko will use.',
+        'Create the token, copy it and paste it here. Cloudflare shows it only once.',
+      ],
+      create: 'Create token on Cloudflare',
+      label: 'Cloudflare token',
+      invalid: 'Paste the whole token, without spaces',
+      save: 'Check and store',
+      remove: 'Remove token',
+      removeTitle: 'Remove the token?',
+      removeWarning:
+        'Andoriko stops reading your domains. Receiving and sending stay as they are. The token remains valid on Cloudflare until you delete it there.',
+    },
+    routes: {
+      andoriko: 'Goes to Andoriko.',
+      none: 'Off: an address without a rule is refused.',
+      drop: 'Discards messages without telling the sender.',
+      worker: (name: string) => `Goes to the Worker "${name}".`,
+      forward: (name: string) => `Is forwarded to ${name}.`,
+    },
+    checks: {
+      zone: {
+        title: 'Domain on Cloudflare',
+        detail:
+          'The domain is not active. Check on Cloudflare whether the name servers were changed where it was bought.',
+      },
+      routing: {
+        title: 'Receiving email',
+        ready: 'Email Routing is active.',
+        disabled: 'Email Routing is off. Turn it on in the Cloudflare dashboard, under Email.',
+        misconfigured:
+          'Email Routing is on, but DNS records are missing. The Cloudflare dashboard shows which ones, under Email.',
+      },
+      mx: {
+        title: (host: string) => `Who receives for ${host}`,
+        ok: 'The MX record points to Cloudflare.',
+        elsewhere:
+          'The MX record is missing or points to another service. Until that changes, messages do not reach Andoriko.',
+      },
+      sending: {
+        title: (host: string) => `Sending from ${host}`,
+        ok: 'The Cloudflare sending records are published.',
+        off: (host: string) =>
+          `Sending records are missing. To enable it, run "pnpm andoriko domain enable ${host}".`,
+        other: (provider: string) => `Sends through ${provider}. The records are checked there.`,
+      },
+      dmarc: {
+        title: (host: string) => `DMARC for ${host}`,
+        missing:
+          'There is no DMARC policy. Without it, Gmail and Outlook trust the messages less. Start with "v=DMARC1; p=none".',
+        none: 'The policy only watches: a fake message in the name of the domain is still delivered. After checking what you send, change it to "quarantine" or "reject".',
+        quarantine: 'Fake messages in the name of the domain go to spam.',
+        reject: 'Fake messages in the name of the domain are refused.',
+      },
+      address: {
+        ok: 'Messages reach Andoriko.',
+        viaCatchAll: 'Messages reach Andoriko through the general rule of the domain.',
+        noRule: (address: string) =>
+          `No rule takes the messages to Andoriko, and they are refused. To create one, run "pnpm andoriko address add ${address}".`,
+        diverted: (route: string, isCatchAll: boolean) =>
+          isCatchAll
+            ? `Does not reach Andoriko, because the general rule of the domain applies. ${route}`
+            : `Does not reach Andoriko, because it has a rule of its own. ${route}`,
+      },
+      unknownAddress:
+        'Has a rule to Andoriko but is not in any mailbox. Whoever writes to it gets a refusal. Add the address to a mailbox or delete the rule.',
+      catchAll: 'General rule, for addresses without one',
+      subaddressing: {
+        title: (domain: string) => `Tags, like name+tag@${domain}`,
+        on: 'On: they go to the same place as name@.',
+        off: 'Off: they follow the general rule.',
+      },
+      rules: {
+        title: 'Address rules',
+        used: (total: number, limit: number) =>
+          `${total.toString()} of ${limit.toString()} in use.`,
+        many: (total: number, limit: number) =>
+          `${total.toString()} of ${limit.toString()} in use. Before they run out, point the general rule to Andoriko: it refuses addresses that do not exist.`,
+      },
+    },
   },
   managedMailboxes: {
     title: 'Manage mailboxes',
@@ -726,6 +844,10 @@ export const en: Messages = {
       deleting: (name: string) => `Marked ${name} for deletion`,
     },
     personDeleted: (name: string) => `The account of ${name} was erased at the end of the period`,
+    cloudflareTokenChanged: {
+      saved: 'Stored a Cloudflare token',
+      removed: 'Removed the Cloudflare token',
+    },
     mailboxCreated: (mailbox: string) => `Created the mailbox ${mailbox}`,
     mailboxRenamed: (mailbox: string, name: string) => `Renamed the mailbox ${mailbox} to ${name}`,
     mailboxStatusChanged: {

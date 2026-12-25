@@ -12,7 +12,7 @@ Recursos: A01 a A06, A09 a A13 e S04 de [02-funcionalidades.md](../02-funcionali
 | 2   | `feature/f4-usuarios`    | Convidar por link, mudar o papel, desativar e excluir com prazo                                   | O convite vale uma vez e vence; desativar encerra as sessões na hora; ninguém remove o último dono                    |
 | 3   | `feature/f4-caixas`      | Criar, renomear e excluir caixas, com endereços e pessoas                                         | O admin não lê uma caixa sem se adicionar, e isso fica registrado; excluir tem prazo para voltar atrás                |
 | 4   | `feature/f4-dominios`    | Guardar o token do Cloudflare e diagnosticar cada domínio, sem alterar nada                       | O token nunca volta da API; cada problema diz o que é e o que resolve; aponta regras que desviam mensagens            |
-| 5   | `feature/f4-conectar`    | Conectar um domínio: recebimento e envio, com a prévia do DNS e reparo por item                   | Nada muda sem a prévia e a confirmação; repetir depois de uma falha continua de onde parou                            |
+| 5   | `feature/f4-conectar`    | Conectar um domínio ao recebimento, com a prévia do DNS e reparo por item                         | Nada muda sem a prévia e a confirmação; repetir depois de uma falha continua de onde parou                            |
 | 6   | `feature/f4-enderecos`   | A regra do endereço criada pela tela, `nome+etiqueta@` e catch-all                                | Uma regra de outro sistema nunca é trocada sem a pessoa escolher; endereço criado recebe sem abrir o Cloudflare       |
 | 7   | `feature/f4-visao-geral` | Visão geral (tráfego, entregas e limites), entregas com falha e nova tentativa, redefinir a senha | Uma entrega com falha pode ser reprocessada sem duplicar; o link de redefinição vale uma vez e não revela quem existe |
 
@@ -21,7 +21,7 @@ A ordem é a da tabela. Os PRs 1 a 3 não tocam no Cloudflare.
 ## Decisões da fase
 
 - **O token é opcional e limitado.** Ele fica cifrado com a `ENCRYPTION_KEY`, só alcança os domínios escolhidos ao criá-lo e nunca volta da API. Cada mudança feita com ele exige a identidade confirmada. Sem ele, tudo continua possível pela CLI.
-- **Permissões do token, todas por domínio:** Zone (ler), Zone Settings (editar), Email Routing Rules (editar) e Email Sending (editar). Editar o DNS fica de fora.
+- **Permissões do token, todas por domínio:** Zone (ler), Zone Settings (editar) e Email Routing Rules (editar). Email Sending só existe para a conta inteira e fica de fora: ativar o envio continua na CLI ([ADR 0010](../adr/0010-token-do-cloudflare.md)). Editar o DNS também fica de fora.
 - **Os avisos de entrega continuam na CLI.** Assiná-los exige editar todas as filas da conta, e isso é mais do que um token na aplicação deve poder. O diagnóstico mostra quando faltam e qual comando rodar.
 - **Só o dono mexe no token e nos domínios.** O admin cuida de caixas, endereços e pessoas.
 - **Administrar não é ler.** Para abrir uma caixa alheia, o admin precisa se adicionar a ela. A função única de acesso não conhece papéis.

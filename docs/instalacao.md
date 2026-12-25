@@ -52,6 +52,10 @@ O comando mostra o que vai criar e pede confirmação. As outras regras e o catc
 
 Caixas, endereços e quem acessa também se mudam em **Gerenciar caixas**. Um endereço incluído pela tela só recebe depois que o comando acima criar a regra dele no Cloudflare.
 
+## Conferir os domínios pela tela
+
+Em **Domínios**, o dono pode guardar um token do Cloudflare. O botão abre a criação dele com as permissões marcadas: troque "All Domains" por "Specified Domains" e escolha só os que o Andoriko vai usar. A tela mostra o que falta em cada um, sem mudar nada.
+
 ## Ativar o envio em um domínio
 
 O domínio precisa estar no Cloudflare com o Email Routing ativo, e o envio para qualquer destinatário exige o plano pago do Workers.

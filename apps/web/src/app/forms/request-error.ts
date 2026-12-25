@@ -58,6 +58,14 @@ export function describeRequestError(error: RequestError, messages: Messages): s
       return messages.requestErrors.providerUnreachable;
     case 'email_taken':
       return messages.requestErrors.emailTaken;
+    case 'token_refused':
+      return messages.requestErrors.tokenRefused;
+    case 'token_incomplete':
+      return messages.requestErrors.tokenIncomplete;
+    case 'token_without_domains':
+      return messages.requestErrors.tokenWithoutDomains;
+    case 'cloudflare_unreachable':
+      return messages.requestErrors.cloudflareUnreachable;
     case 'address_taken':
       return messages.requestErrors.addressTaken;
     case 'domain_unknown':

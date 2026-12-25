@@ -45,7 +45,7 @@ export function buildWorkerConfig(
     workers_dev: false,
     preview_urls: false,
     routes: [{ pattern: domain, custom_domain: true }],
-    vars: { APP_URL: `https://${domain}` },
+    vars: { APP_URL: `https://${domain}`, WORKER_NAME: name },
     d1_databases: [
       { ...onlyItem(config, 'd1_databases'), database_name: name, database_id: databaseId },
     ],
