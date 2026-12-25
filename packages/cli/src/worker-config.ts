@@ -7,7 +7,11 @@ export interface Installation {
 }
 
 export const bucketOf = (name: string) => `${name}-raw`;
-export const queuesOf = (name: string) => [`${name}-inbound`, `${name}-inbound-failed`];
+export const queuesOf = (name: string) => [
+  `${name}-inbound`,
+  `${name}-inbound-failed`,
+  `${name}-outbound`,
+];
 
 type Json = Record<string, unknown>;
 
@@ -20,7 +24,7 @@ function onlyItem(config: Json, key: string): Json {
 
 /** Troca o começo do nome de cada fila, que no repositório é sempre `andoriko-`. */
 function renameQueues(queues: unknown, name: string): unknown {
-  const text = JSON.stringify(queues).replaceAll('"andoriko-inbound', `"${name}-inbound`);
+  const text = JSON.stringify(queues).replaceAll('"andoriko-', `"${name}-`);
   return JSON.parse(text);
 }
 

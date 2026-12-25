@@ -27,6 +27,13 @@ describe('applyChange', () => {
     expect(applyChange(rows, changed, { folder: 'trash' }, 'all')).toEqual([a, c]);
   });
 
+  it('uma enviada não vai para a entrada nem para o arquivo', () => {
+    const sent = createRow(4, { folder: 'sent' });
+    const changed = new Set([sent]);
+    expect(applyChange([sent], changed, { folder: 'archive' }, 'all')).toEqual([sent]);
+    expect(applyChange([sent], changed, { folder: 'trash' }, 'sent')).toEqual([]);
+  });
+
   it('sem a estrela, sai da lista de estrelas', () => {
     expect(applyChange([b], new Set([b]), { isStarred: false }, 'starred')).toEqual([]);
     expect(applyChange([b], new Set([b]), { isStarred: false }, 'inbox')).toHaveLength(1);

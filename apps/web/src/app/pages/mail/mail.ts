@@ -18,10 +18,10 @@ import {
   mailboxIdSchema,
   MAX_SEARCH_LENGTH,
   threadIdSchema,
-  type Folder,
   type MailView,
   type MessageChange,
   type MessageRow,
+  type TargetFolder,
   type ThreadId,
 } from '@andoriko/contracts';
 import {
@@ -57,7 +57,12 @@ import { Mailboxes } from '../../mail/mailboxes';
 import { MessageLine } from '../../mail/message-line';
 
 /** As mesmas em todas as listas, para a mão aprender. */
-const FOLDER_KEYS: Record<Folder, string> = { archive: 'e', trash: '#', spam: '!', inbox: 'i' };
+const FOLDER_KEYS: Record<TargetFolder, string> = {
+  archive: 'e',
+  trash: '#',
+  spam: '!',
+  inbox: 'i',
+};
 const READ_KEY = 'u';
 
 const WIDTH_KEY = 'andoriko-list-width';

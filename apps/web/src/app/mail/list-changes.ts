@@ -1,4 +1,4 @@
-import type { Folder, MailView, MessageChange } from '@andoriko/contracts';
+import type { MailView, MessageChange, TargetFolder } from '@andoriko/contracts';
 
 import type { Messages } from '../i18n/pt-br';
 import { FOLDER_ICONS, MOVES } from './folders';
@@ -9,7 +9,7 @@ export interface MailAction {
   change: MessageChange;
 }
 
-function describeMove(view: MailView, folder: Folder, messages: Messages): string {
+function describeMove(view: MailView, folder: TargetFolder, messages: Messages): string {
   const texts = messages.mailActions;
   if (folder === 'inbox' && view === 'spam') return texts.notSpam;
   if (folder === 'inbox' && view === 'trash') return texts.restore;

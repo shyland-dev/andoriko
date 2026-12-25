@@ -104,13 +104,27 @@ export class MessageView {
   protected readonly recipients = computed(() => {
     const people = this.message().recipients.filter(({ kind }) => kind !== 'reply_to');
     const texts = this.messages().message;
-    return people.length === 0
-      ? texts.noRecipients
-      : texts.to(people.map(({ name, address }) => name || address).join(', '));
+    const nameOf = ({ kind, name, address }: (typeof people)[number]) =>
+      kind === 'bcc' ? `${name || address} (${texts.bcc})` : name || address;
+    return people.length === 0 ? texts.noRecipients : texts.to(people.map(nameOf).join(', '));
+  });
+  /** Vazio na recebida e na que já saiu. */
+  protected readonly sending = computed(() => {
+    const { outgoing } = this.message();
+    if (outgoing === null || outgoing.status === 'sent') return undefined;
+    const { status, failure } = outgoing;
+    const texts = this.messages().sending;
+    if (status === 'unknown') return { intent: 'warning', text: texts.unknown } as const;
+    if (status === 'failed') {
+      return { intent: 'danger', text: texts.failed[failure ?? 'unavailable'] } as const;
+    }
+    return failure === null
+      ? ({ intent: undefined, text: texts.pending } as const)
+      : ({ intent: 'warning', text: texts.retrying } as const);
   });
   protected readonly details = computed(() => {
     const texts = this.messages().message;
-    const { from, recipients, sentAt, receivedAt, size, authentication } = this.message();
+    const { from, recipients, sentAt, receivedAt, size, authentication, outgoing } = this.message();
     const locale = this.i18n.locale();
     const list = (kind: string) =>
       recipients
@@ -121,13 +135,20 @@ export class MessageView {
       { label: texts.from, value: formatPerson(from) },
       { label: texts.toLabel, value: list('to') },
       { label: texts.cc, value: list('cc') },
+      { label: texts.bcc, value: list('bcc') },
       { label: texts.replyTo, value: list('reply_to') },
       { label: texts.sentAt, value: sentAt === null ? '' : describeDate(sentAt, locale).full },
-      { label: texts.receivedAt, value: describeDate(receivedAt, locale).full },
+      ...(outgoing
+        ? []
+        : [{ label: texts.receivedAt, value: describeDate(receivedAt, locale).full }]),
       { label: texts.size, value: formatSize(size, locale) },
-      { label: 'SPF', value: texts.checks[authentication.spf] },
-      { label: 'DKIM', value: texts.checks[authentication.dkim] },
-      { label: 'DMARC', value: texts.checks[authentication.dmarc] },
+      ...(outgoing
+        ? []
+        : [
+            { label: 'SPF', value: texts.checks[authentication.spf] },
+            { label: 'DKIM', value: texts.checks[authentication.dkim] },
+            { label: 'DMARC', value: texts.checks[authentication.dmarc] },
+          ]),
     ].filter(({ value }) => value !== '');
   });
   protected readonly originalUrl = computed(() => this.api.originalUrl(this.message().id));

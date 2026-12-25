@@ -216,6 +216,42 @@ describe('Conversation', () => {
     expect(link?.getAttribute('href')).toBe(`/api/messages/${createMessage(1).id}/original`);
   });
 
+  it('na enviada, mostra a cópia oculta, sem autenticação nem original', async () => {
+    const app = await openWith([
+      createMessage(1, {
+        folder: 'sent',
+        outgoing: { status: 'sent', sendAt: 0, failure: null },
+        recipients: [{ kind: 'bcc', name: '', address: 'oculta@example.org' }],
+      }),
+    ]);
+    expect(conversation(app).textContent).toContain('para oculta@example.org (Cco)');
+    app.click('Detalhes');
+    await app.settle();
+    const text = conversation(app).textContent;
+    expect(text).toContain('oculta@example.org');
+    for (const absent of [
+      'DMARC',
+      'Não verificado',
+      'Baixar original',
+      'Recebida em',
+      'Enviando',
+    ]) {
+      expect(text).not.toContain(absent);
+    }
+  });
+
+  it.each([
+    ['scheduled', null, 'Enviando'],
+    ['scheduled', 'limit_reached', 'Vamos tentar de novo'],
+    ['failed', 'recipient_refused', 'um dos destinatários foi recusado'],
+    ['unknown', null, 'Não sabemos se esta mensagem saiu'],
+  ] as const)('diz como está o envio: %s, %s', async (status, failure, text) => {
+    const outgoing = { status, failure, sendAt: 0 };
+    // A primeira fica fechada, e mesmo assim o aviso aparece.
+    const app = await openWith([createMessage(1, { folder: 'sent', outgoing }), createMessage(2)]);
+    expect(conversation(app).textContent).toContain(text);
+  });
+
   it('mostra a resposta que chega sem dar como lida, até a pessoa abrir', async () => {
     const messages = [createMessage(1)];
     const app = await openWith(messages);

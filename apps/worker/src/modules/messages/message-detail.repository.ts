@@ -3,7 +3,7 @@ import { isRiskyFile } from '@andoriko/core';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 
-import { attachments, messageRecipients, messages } from '../../db/schema';
+import { attachments, messageRecipients, messages, outbox } from '../../db/schema';
 import { isAccessibleTo } from './access';
 import { isSenderTrustedBy } from './trusted-senders.repository';
 
@@ -43,7 +43,7 @@ export async function findThread(
   const shown = rows.slice(0, MAX_THREAD_MESSAGES).reverse();
   // Estes ids já passaram pela regra de acesso.
   const ids = sql`(SELECT value FROM json_each(${JSON.stringify(shown.map(({ id }) => id))}))`;
-  const [people, files] = await db.batch([
+  const [people, files, sends] = await db.batch([
     db
       .select()
       .from(messageRecipients)
@@ -54,28 +54,35 @@ export async function findThread(
       .from(attachments)
       .where(sql`${attachments.messageId} IN ${ids}`)
       .orderBy(asc(attachments.position)),
+    db
+      .select()
+      .from(outbox)
+      .where(sql`${outbox.messageId} IN ${ids}`),
   ]);
   const peopleOf = Map.groupBy(people, ({ messageId }) => messageId);
+  const sendOf = new Map(sends.map((send) => [send.messageId, send]));
   const filesOf = Map.groupBy(files, ({ messageId }) => messageId);
   return {
     isTruncated: rows.length > MAX_THREAD_MESSAGES,
-    messages: shown.map((message): Message => ({
-      ...message,
-      recipients: (peopleOf.get(message.id) ?? []).map(({ kind, name, address }) => ({
-        kind,
-        name,
-        address,
-      })),
-      attachments: (filesOf.get(message.id) ?? []).map((file) => ({
-        position: file.position,
-        fileName: file.fileName,
-        contentType: file.contentType,
-        contentId: file.contentId,
-        isInline: file.isInline,
-        isRisky: isRiskyFile(file.fileName),
-        size: file.size,
-      })),
-    })),
+    messages: shown.map((message): Message => {
+      const send = sendOf.get(message.id);
+      return {
+        ...message,
+        outgoing: send ? { status: send.status, sendAt: send.sendAt, failure: send.failure } : null,
+        recipients: (peopleOf.get(message.id) ?? [])
+          .filter(({ kind }) => kind !== 'bcc' || send?.userId === userId)
+          .map(({ kind, name, address }) => ({ kind, name, address })),
+        attachments: (filesOf.get(message.id) ?? []).map((file) => ({
+          position: file.position,
+          fileName: file.fileName,
+          contentType: file.contentType,
+          contentId: file.contentId,
+          isInline: file.isInline,
+          isRisky: isRiskyFile(file.fileName),
+          size: file.size,
+        })),
+      };
+    }),
   };
 }
 

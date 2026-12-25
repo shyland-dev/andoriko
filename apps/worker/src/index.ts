@@ -1,15 +1,31 @@
 import { createApp } from './app';
+import { toLoggableError } from './db/loggable-error';
 import type { Env } from './env';
 import { handleInboundBatch, receiveEmail } from './modules/inbound/inbound.service';
 import { recoverDeliveries } from './modules/inbound/recover-deliveries';
+import { handleOutboundBatch } from './modules/outbound/outbound.service';
+import { recoverOutbox } from './modules/outbound/recover-outbox';
 
 export { LiveUpdates } from './modules/live/live-updates';
 
 const app = createApp();
 
+/** O começo do nome da fila é o da instalação. */
+const OUTBOUND_SUFFIX = '-outbound';
+
+/** Uma tarefa que falha não impede a outra. */
+async function recover(env: Env, now: number): Promise<void> {
+  const results = await Promise.allSettled([recoverDeliveries(env, now), recoverOutbox(env, now)]);
+  const failure = results.find((result) => result.status === 'rejected');
+  if (failure !== undefined) throw toLoggableError(failure.reason);
+}
+
 export default {
   fetch: (request, env, context) => app.fetch(request, env, context),
   email: (message, env) => receiveEmail(message, env),
-  queue: (batch, env) => handleInboundBatch(batch, env),
-  scheduled: (controller, env) => recoverDeliveries(env, controller.scheduledTime),
+  queue: (batch, env) =>
+    batch.queue.endsWith(OUTBOUND_SUFFIX)
+      ? handleOutboundBatch(batch, env)
+      : handleInboundBatch(batch, env),
+  scheduled: (controller, env) => recover(env, controller.scheduledTime),
 } satisfies ExportedHandler<Env>;

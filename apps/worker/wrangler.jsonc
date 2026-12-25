@@ -18,13 +18,17 @@
     { "binding": "DB", "database_name": "andoriko", "migrations_dir": "migrations" },
   ],
   "r2_buckets": [{ "binding": "RAW", "bucket_name": "andoriko-raw" }],
+  "send_email": [{ "name": "EMAIL" }],
   // Avisa as telas abertas, uma instância por pessoa.
   "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "LiveUpdates" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveUpdates"] }],
   // Devolve para a fila o que ficou parado.
   "triggers": { "crons": ["*/15 * * * *"] },
   "queues": {
-    "producers": [{ "binding": "INBOUND", "queue": "andoriko-inbound" }],
+    "producers": [
+      { "binding": "INBOUND", "queue": "andoriko-inbound" },
+      { "binding": "OUTBOUND", "queue": "andoriko-outbound" },
+    ],
     "consumers": [
       {
         "queue": "andoriko-inbound",
@@ -35,6 +39,13 @@
       },
       // Só anota a falha. Insiste por horas, porque depois disso o aviso se perde.
       { "queue": "andoriko-inbound-failed", "max_retries": 100, "retry_delay": 600 },
+      // Sem fila de falhas: o estado está no banco, e o cron devolve o que parou.
+      {
+        "queue": "andoriko-outbound",
+        "max_batch_timeout": 1,
+        "max_retries": 10,
+        "retry_delay": 60,
+      },
     ],
   },
 }

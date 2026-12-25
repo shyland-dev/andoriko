@@ -78,6 +78,13 @@
       "when": 1798154297821,
       "tag": "0010_trusted_senders",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798163528777,
+      "tag": "0011_outbox",
+      "breakpoints": true
     }
   ]
 }

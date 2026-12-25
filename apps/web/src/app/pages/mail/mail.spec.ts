@@ -54,8 +54,8 @@ describe('Mail', () => {
 
   it('mostra as conversas da pasta', async () => {
     const { app, list } = await openWith([
-      createRow(1, { unreadCount: 1, messageCount: 3, senders: ['Bia', 'Ana'] }),
-      createRow(2, { subject: '', isUnreadable: true, senders: [] }),
+      createRow(1, { unreadCount: 1, messageCount: 3, people: ['Bia', 'Ana'] }),
+      createRow(2, { subject: '', isUnreadable: true, people: [] }),
     ]);
     expect(list.mock.lastCall?.[0].params.toString()).toBe('view=inbox');
     expect(lines(app)).toEqual(['Assunto 1', 'Sem assunto']);
@@ -64,6 +64,18 @@ describe('Mail', () => {
     expect(text).toContain('Não lida');
     expect(text).toContain('Remetente desconhecido');
     expect(text).toContain('Não foi possível ler esta mensagem.');
+  });
+
+  it('nos enviados, mostra para quem foi e só deixa excluir', async () => {
+    const row = createRow(1, { folder: 'sent', people: ['Bia', 'caio@example.org'] });
+    const { app } = await openWith([row, createRow(2, { folder: 'sent', people: [] })], '/sent');
+    const text = app.element.querySelector('main')?.textContent ?? '';
+    expect(text).toContain('Para: Bia, caio@example.org');
+    expect(text).toContain('sem destinatário informado');
+    find(app.element, 'Selecionar Assunto 1').click();
+    await app.settle();
+    expect(find(app.element, 'Excluir')).toBeTruthy();
+    expect(app.element.textContent).not.toContain('Arquivar');
   });
 
   it('mostra o texto de quem enviou como texto', async () => {

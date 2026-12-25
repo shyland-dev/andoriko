@@ -13,7 +13,7 @@ import {
 import type { ReadMessage } from './read-message';
 
 /** Fora do `schema.ts` porque o Drizzle não gera tabela virtual: ela nasce na migration 0009. */
-const messageSearch = sqliteTable('message_search', {
+export const messageSearch = sqliteTable('message_search', {
   rowid: integer('rowid'),
   subject: text('subject'),
   sender: text('sender'),
@@ -23,8 +23,8 @@ const messageSearch = sqliteTable('message_search', {
 });
 
 /** Uma lista inteira em um parâmetro só: o D1 aceita até 100 por consulta. */
-const valuesOf = (list: unknown[]) => sql`json_each(${JSON.stringify(list)})`;
-const field = (name: string) => sql.raw(`value ->> '$.${name}'`);
+export const valuesOf = (list: unknown[]) => sql`json_each(${JSON.stringify(list)})`;
+export const field = (name: string) => sql.raw(`value ->> '$.${name}'`);
 
 export async function isDuplicate(
   database: D1Database,

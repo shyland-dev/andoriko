@@ -1,0 +1,398 @@
+import {
+  messageChangeResultSchema,
+  messagePageSchema,
+  threadSchema,
+  type MessageId,
+  type TargetFolder,
+  type UserId,
+} from '@andoriko/contracts';
+import { env } from 'cloudflare:workers';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { call, cookieOf, errorCode, OWNER, resetDatabase, SETUP, signIn } from '../../../test/api';
+import { mail, receive } from '../../../test/mail';
+import { newId } from '../../ids';
+import worker from '../../index';
+import {
+  queueMessage,
+  UNDO_DELAY,
+  type OutboundJob,
+  type OutgoingContent,
+} from './outbound.service';
+import { recoverOutbox } from './recover-outbox';
+
+const OWN = newId();
+const FOREIGN = newId();
+const RFC_ID = 'abc@example.com';
+const MINUTE = 60_000;
+const CONTENT: OutgoingContent = {
+  from: 'Contato@Example.com',
+  recipients: [
+    { kind: 'to', name: 'Bia', address: 'bia@example.org' },
+    { kind: 'cc', name: '', address: 'caio@example.org' },
+    { kind: 'bcc', name: '', address: 'oculta@example.org' },
+  ],
+  subject: 'Orçamento',
+  text: 'Segue o valor combinado.',
+};
+
+let cookie: string;
+let user: { id: UserId; name: string };
+
+const run = (sql: string, ...values: unknown[]) =>
+  env.DB.prepare(sql)
+    .bind(...values)
+    .run();
+
+const outboxOf = (id: string) =>
+  env.DB.prepare('SELECT * FROM outbox WHERE message_id = ?').bind(id).first();
+
+/** Fila e provedor que só anotam o que receberam. */
+function fakes(
+  send: () => Promise<EmailSendResult> = () => Promise.resolve({ messageId: `<${RFC_ID}>` }),
+) {
+  const email = vi.fn(send);
+  const queue = vi.fn(() => Promise.resolve());
+  const sendBatch = vi.fn(() => Promise.resolve());
+  const bindings = {
+    ...env,
+    EMAIL: { send: email } as unknown as SendEmail,
+    OUTBOUND: { send: queue, sendBatch } as unknown as Queue<OutboundJob>,
+  };
+  return { bindings, email, queue, sendBatch };
+}
+
+const refuse = (code: string) => () =>
+  Promise.reject(Object.assign(new Error('recusado para bia@example.org'), { code }));
+
+/** Entrega um aviso. Devolve `ack` ou em quantos segundos ele volta. */
+async function consume(id: string, bindings: typeof env) {
+  const ack = vi.fn();
+  const retry = vi.fn<(options?: QueueRetryOptions) => void>();
+  const job = {
+    id: 'aviso',
+    timestamp: new Date(),
+    attempts: 1,
+    body: { messageId: id },
+    ack,
+    retry,
+  };
+  const batch = { queue: 'teste-outbound', messages: [job] } as unknown as MessageBatch;
+  await worker.queue(batch, bindings);
+  expect(ack.mock.calls.length + retry.mock.calls.length).toBe(1);
+  return retry.mock.lastCall ? retry.mock.lastCall[0]?.delaySeconds : 'ack';
+}
+
+/** Avança só o relógio: o banco e a fila continuam funcionando. */
+function passTime(time: number) {
+  const now = Date.now();
+  vi.spyOn(Date, 'now').mockReturnValue(now + time);
+}
+
+async function thread(id: MessageId, as = cookie) {
+  const response = await call('GET', `/api/threads/${id}`, { cookie: as });
+  expect(response.status).toBe(200);
+  return threadSchema.parse(await response.json()).messages;
+}
+
+async function list(view: string, as = cookie) {
+  const response = await call('GET', `/api/messages?view=${view}`, { cookie: as });
+  return messagePageSchema.parse(await response.json()).messages;
+}
+
+async function move(messageIds: string[], folder: TargetFolder) {
+  const body = { change: { folder }, target: { messageIds } };
+  const response = await call('POST', '/api/messages/changes', { cookie, body });
+  expect(response.status).toBe(200);
+  return messageChangeResultSchema.parse(await response.json()).undo;
+}
+
+const folderOf = (id: string) =>
+  env.DB.prepare('SELECT folder FROM messages WHERE id = ?').bind(id).first('folder');
+
+/** Outra pessoa, com a mesma senha. Entra na caixa se for pedido. */
+async function addPerson(isMember: boolean): Promise<string> {
+  await run(
+    `INSERT INTO users (id, name, email, password_hash, created_at)
+     SELECT ?, 'Rui', 'rui@example.com', password_hash, 0 FROM users`,
+    FOREIGN,
+  );
+  if (isMember) await run('INSERT INTO mailbox_members VALUES (?, ?)', OWN, FOREIGN);
+  return cookieOf(await signIn(OWNER.password, { email: 'rui@example.com' }));
+}
+
+beforeEach(async () => {
+  vi.spyOn(console, 'warn').mockReturnValue();
+  await resetDatabase();
+  cookie = cookieOf(await call('POST', '/api/setup', { body: SETUP }));
+  const id = (await env.DB.prepare('SELECT id FROM users').first<UserId>('id')) ?? ('' as UserId);
+  user = { id, name: 'Ana' };
+  await run(
+    "INSERT INTO mailboxes (id, name, created_at) VALUES (?, 'Contato', 0), (?, 'Alheia', 0)",
+    OWN,
+    FOREIGN,
+  );
+  await run('INSERT INTO mailbox_members VALUES (?, ?)', OWN, id);
+  await run(
+    "INSERT INTO addresses VALUES ('contato@example.com', ?), ('alheia@example.com', ?)",
+    OWN,
+    FOREIGN,
+  );
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('enviar', () => {
+  it('sai uma vez só, mesmo com a fila entregando duas vezes', async () => {
+    const { bindings, email, queue } = fakes();
+    const id = await queueMessage(bindings, user, CONTENT);
+    expect(queue).toHaveBeenCalledExactlyOnceWith({ messageId: id }, { delaySeconds: 10 });
+
+    passTime(UNDO_DELAY);
+    expect(await consume(id, bindings)).toBe('ack');
+    expect(await consume(id, bindings)).toBe('ack');
+
+    expect(email).toHaveBeenCalledExactlyOnceWith({
+      from: { name: 'Ana', email: 'contato@example.com' },
+      to: [{ name: 'Bia', email: 'bia@example.org' }],
+      cc: ['caio@example.org'],
+      bcc: ['oculta@example.org'],
+      subject: 'Orçamento',
+      text: 'Segue o valor combinado.',
+    });
+    expect(await outboxOf(id)).toMatchObject({ status: 'sent', failure: null });
+  });
+
+  it('sai uma vez só com dois consumidores ao mesmo tempo', async () => {
+    const { bindings, email } = fakes();
+    const id = await queueMessage(bindings, user, CONTENT);
+    passTime(UNDO_DELAY);
+    await Promise.all([consume(id, bindings), consume(id, bindings), consume(id, bindings)]);
+    expect(email).toHaveBeenCalledOnce();
+  });
+
+  it('um aviso adiantado espera o prazo de desfazer', async () => {
+    const { bindings, email } = fakes();
+    const id = await queueMessage(bindings, user, CONTENT);
+    const delay = Number(await consume(id, bindings));
+    expect(delay).toBeGreaterThan(5);
+    expect(delay).toBeLessThanOrEqual(UNDO_DELAY / 1_000);
+    expect(email).not.toHaveBeenCalled();
+  });
+
+  it('o binding local aceita o formato da mensagem', async () => {
+    const { bindings } = fakes();
+    const id = await queueMessage(bindings, user, CONTENT);
+    passTime(UNDO_DELAY);
+    await consume(id, { ...bindings, EMAIL: env.EMAIL });
+    expect(await outboxOf(id)).toMatchObject({ status: 'sent' });
+  });
+
+  it('a resposta recebida entra na conversa da enviada', async () => {
+    const { bindings } = fakes();
+    const id = await queueMessage(bindings, user, CONTENT);
+    passTime(UNDO_DELAY);
+    await consume(id, bindings);
+    const reply = await receive(mail({ id: 'resposta@example.org', refs: `<${RFC_ID}>` }));
+    expect((await thread(id)).map((message) => message.id)).toEqual([id, reply]);
+  });
+
+  it('só envia pelo endereço de uma caixa da pessoa', async () => {
+    const { bindings, queue } = fakes();
+    for (const from of ['alheia@example.com', 'ninguem@example.com']) {
+      await expect(queueMessage(bindings, user, { ...CONTENT, from })).rejects.toMatchObject({
+        status: 403,
+        code: 'sender_not_allowed',
+      });
+    }
+    expect(queue).not.toHaveBeenCalled();
+    expect(await env.DB.prepare('SELECT count(*) AS n FROM messages').first('n')).toBe(0);
+  });
+
+  it('com a fila fora do ar, guarda a mensagem para o cron', async () => {
+    const error = vi.spyOn(console, 'error').mockReturnValue();
+    const { bindings, queue, sendBatch } = fakes();
+    queue.mockRejectedValueOnce(new Error('sem fila'));
+    const id = await queueMessage(bindings, user, CONTENT);
+    expect(error).toHaveBeenCalledOnce();
+    await recoverOutbox(bindings, Date.now() + 16 * MINUTE);
+    expect(sendBatch).toHaveBeenCalledExactlyOnceWith([{ body: { messageId: id } }]);
+  });
+});
+
+describe('falhas', () => {
+  async function sendWith(send: () => Promise<EmailSendResult>) {
+    const { bindings, email } = fakes(send);
+    const id = await queueMessage(bindings, user, CONTENT);
+    passTime(UNDO_DELAY);
+    return { id, bindings, email, result: await consume(id, bindings) };
+  }
+
+  it.each([
+    ['E_SENDER_DOMAIN_NOT_CONFIGURED', 'sender_not_configured'],
+    ['E_RECIPIENT_SUPPRESSED', 'recipient_refused'],
+    ['E_CONTENT_TOO_LARGE', 'too_large'],
+    ['E_CODIGO_NOVO', 'rejected'],
+  ])('%s é definitiva', async (code, failure) => {
+    const { id, result } = await sendWith(refuse(code));
+    expect(result).toBe('ack');
+    expect(await outboxOf(id)).toMatchObject({ status: 'failed', failure });
+  });
+
+  it('a temporária tenta de novo com espera crescente, até desistir', async () => {
+    const { id, bindings, email, result } = await sendWith(refuse('E_RATE_LIMIT_EXCEEDED'));
+    expect(result).toBe(60);
+    expect(await outboxOf(id)).toMatchObject({ status: 'scheduled', failure: 'limit_reached' });
+
+    const delays: unknown[] = [];
+    for (let attempt = 2; attempt <= 8; attempt += 1) {
+      passTime(70 * MINUTE);
+      delays.push(await consume(id, bindings));
+    }
+    expect(delays).toEqual([120, 240, 480, 960, 1920, 3840, 'ack']);
+    expect(email).toHaveBeenCalledTimes(8);
+    expect(await outboxOf(id)).toMatchObject({ status: 'failed', failure: 'limit_reached' });
+  });
+
+  it('sem resposta clara, não envia de novo', async () => {
+    const { id, bindings, email } = await sendWith(() => Promise.reject(new Error('conexão')));
+    expect(await outboxOf(id)).toMatchObject({ status: 'unknown', failure: null });
+    await consume(id, bindings);
+    expect(email).toHaveBeenCalledOnce();
+  });
+
+  it('não registra endereço nem assunto no log', async () => {
+    const warn = vi.spyOn(console, 'warn').mockReturnValue();
+    await sendWith(refuse('E_DELIVERY_FAILED'));
+    expect(JSON.stringify(warn.mock.calls)).not.toMatch(/example\.org|Orçamento/);
+  });
+
+  it('o envio interrompido vira dúvida, e não sai de novo', async () => {
+    const { bindings, email, sendBatch } = fakes();
+    const id = await queueMessage(bindings, user, CONTENT);
+    await run("UPDATE outbox SET status = 'sending', changed_at = ?", Date.now());
+    await recoverOutbox(bindings, Date.now() + 10 * MINUTE);
+    expect(await outboxOf(id)).toMatchObject({ status: 'sending' });
+    await recoverOutbox(bindings, Date.now() + 21 * MINUTE);
+    expect(await outboxOf(id)).toMatchObject({ status: 'unknown' });
+    await consume(id, bindings);
+    expect(email).not.toHaveBeenCalled();
+    expect(sendBatch).not.toHaveBeenCalled();
+  });
+
+  it('depois de um dia parada, falha em vez de sair sem avisar', async () => {
+    const { bindings, sendBatch } = fakes();
+    const id = await queueMessage(bindings, user, CONTENT);
+    await recoverOutbox(bindings, Date.now() + 25 * 60 * MINUTE);
+    expect(await outboxOf(id)).toMatchObject({ status: 'failed', failure: 'unavailable' });
+    expect(sendBatch).not.toHaveBeenCalled();
+  });
+});
+
+describe('desfazer', () => {
+  const undo = (id: string, as: string | undefined = cookie) =>
+    call('DELETE', `/api/outbox/${id}`, { cookie: as });
+
+  it('no prazo, nunca envia', async () => {
+    const { bindings, email } = fakes();
+    const id = await queueMessage(bindings, user, CONTENT);
+    expect((await undo(id)).status).toBe(204);
+    passTime(UNDO_DELAY);
+    expect(await consume(id, bindings)).toBe('ack');
+    expect(email).not.toHaveBeenCalled();
+    for (const table of ['messages', 'message_recipients', 'outbox', 'message_search']) {
+      expect(await env.DB.prepare(`SELECT count(*) AS n FROM ${table}`).first('n')).toBe(0);
+    }
+  });
+
+  it('depois que saiu, recusa e mantém a mensagem', async () => {
+    const { bindings } = fakes();
+    const id = await queueMessage(bindings, user, CONTENT);
+    passTime(UNDO_DELAY);
+    await consume(id, bindings);
+    const response = await undo(id);
+    expect(response.status).toBe(409);
+    expect(await errorCode(response)).toBe('already_sent');
+    expect(await thread(id)).toHaveLength(1);
+  });
+
+  it('não vale sem sessão, para mensagem recebida nem para id inválido', async () => {
+    const id = await queueMessage(fakes().bindings, user, CONTENT);
+    expect((await call('DELETE', `/api/outbox/${id}`)).status).toBe(401);
+    const received = await receive(mail());
+    for (const other of [received, newId(), 'abc']) expect((await undo(other)).status).toBe(404);
+    expect(await outboxOf(id)).toMatchObject({ status: 'scheduled' });
+  });
+
+  it.each([true, false])('não vale para outra pessoa (membro da caixa: %s)', async (isMember) => {
+    const id = await queueMessage(fakes().bindings, user, CONTENT);
+    expect((await undo(id, await addPerson(isMember))).status).toBe(404);
+    expect(await outboxOf(id)).toMatchObject({ status: 'scheduled' });
+  });
+
+  it('não vale para quem perdeu o acesso à caixa', async () => {
+    const id = await queueMessage(fakes().bindings, user, CONTENT);
+    await run('DELETE FROM mailbox_members');
+    expect((await undo(id)).status).toBe(404);
+  });
+});
+
+describe('enviados', () => {
+  it('mostra para quem foi, sem a cópia oculta', async () => {
+    const id = await queueMessage(fakes().bindings, user, CONTENT);
+    expect(await list('sent')).toEqual([
+      expect.objectContaining({ id, folder: 'sent', unreadCount: 0 }),
+    ]);
+    const [row] = await list('sent');
+    expect(row?.people.toSorted()).toEqual(['Bia', 'caio@example.org']);
+    expect(await list('inbox')).toEqual([]);
+    expect((await list('all'))[0]?.people).toEqual(['Ana']);
+  });
+
+  it('a cópia oculta só aparece para quem enviou', async () => {
+    const id = await queueMessage(fakes().bindings, user, CONTENT);
+    const kinds = async (as: string) =>
+      (await thread(id, as))[0]?.recipients.map(({ kind }) => kind);
+    expect(await kinds(cookie)).toEqual(['to', 'cc', 'bcc']);
+
+    const other = await addPerson(true);
+    expect(await kinds(other)).toEqual(['to', 'cc']);
+    const body = { text: 'oculta', timeZone: 'UTC', view: 'all' };
+    const found = await call('POST', '/api/messages/search', { cookie: other, body });
+    expect(messagePageSchema.parse(await found.json()).messages).toEqual([]);
+  });
+
+  it('quem não acessa a caixa não vê a mensagem', async () => {
+    const id = await queueMessage(fakes().bindings, user, CONTENT);
+    const other = await addPerson(false);
+    expect((await call('GET', `/api/threads/${id}`, { cookie: other })).status).toBe(404);
+    expect((await call('GET', `/api/messages/${id}/body`, { cookie: other })).status).toBe(404);
+    expect(await list('sent', other)).toEqual([]);
+  });
+
+  it('não tem original para baixar', async () => {
+    const id = await queueMessage(fakes().bindings, user, CONTENT);
+    expect((await call('GET', `/api/messages/${id}/original`, { cookie })).status).toBe(404);
+  });
+
+  it('nunca vai para a entrada nem para o arquivo', async () => {
+    const id = await queueMessage(fakes().bindings, user, CONTENT);
+    expect(await move([id], 'archive')).toEqual([]);
+    expect(await folderOf(id)).toBe('sent');
+    await move([id], 'trash');
+    expect(await folderOf(id)).toBe('trash');
+    await move([id], 'inbox');
+    expect(await folderOf(id)).toBe('sent');
+  });
+
+  it('desfazer a exclusão devolve cada mensagem à pasta dela', async () => {
+    const id = await queueMessage(fakes().bindings, user, CONTENT);
+    const received = await receive(mail());
+    for (const { change, target } of await move([id, received], 'trash')) {
+      await call('POST', '/api/messages/changes', { cookie, body: { change, target } });
+    }
+    expect([await folderOf(id), await folderOf(received)]).toEqual(['sent', 'inbox']);
+  });
+});

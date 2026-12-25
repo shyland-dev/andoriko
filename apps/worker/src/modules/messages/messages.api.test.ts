@@ -212,7 +212,7 @@ describe('lista', () => {
         id: last,
         threadId: first,
         subject: 'Re: Oi',
-        senders: ['João'],
+        people: ['João'],
         messageCount: 2,
         unreadCount: 1,
       }),

@@ -27,6 +27,11 @@ export const ptBr = {
     emptyHeading: 'Nenhuma conversa com estrela',
     emptyDescription: 'Marque com a estrela o que você quer achar depressa.',
   },
+  sent: {
+    title: 'Enviados',
+    emptyHeading: 'Nada enviado ainda',
+    emptyDescription: 'O que você enviar aparece aqui.',
+  },
   archive: {
     title: 'Arquivadas',
     emptyHeading: 'Nada arquivado',
@@ -75,6 +80,7 @@ export const ptBr = {
     unread: 'Não lida',
     attachments: 'Com anexos',
     messages: (total: number) => `${total.toString()} mensagens`,
+    to: (people: string) => `Para: ${people}`,
     noSender: 'Remetente desconhecido',
     noSubject: 'Sem assunto',
     unreadable: 'Não foi possível ler esta mensagem.',
@@ -168,6 +174,7 @@ export const ptBr = {
     from: 'De',
     toLabel: 'Para',
     cc: 'Cc',
+    bcc: 'Cco',
     replyTo: 'Responder para',
     sentAt: 'Enviada em',
     receivedAt: 'Recebida em',
@@ -180,6 +187,22 @@ export const ptBr = {
     failedCheck:
       'Esta mensagem pode ser falsa: o domínio diz que não foi ele quem enviou. Não abra links nem anexos sem confirmar com a pessoa.',
     checks: { pass: 'aprovado', fail: 'reprovado', none: 'sem resultado' },
+  },
+  sending: {
+    pending: 'Enviando',
+    retrying: 'Ainda não saiu. Vamos tentar de novo.',
+    unknown:
+      'Não sabemos se esta mensagem saiu. Confirme com quem ia receber antes de enviar outra vez.',
+    failed: {
+      sender_not_configured:
+        'Não foi enviada: o domínio do seu endereço não está pronto para envio.',
+      recipient_refused: 'Não foi enviada: um dos destinatários foi recusado.',
+      limit_reached: 'Não foi enviada: o limite de envios da conta foi atingido.',
+      too_large: 'Não foi enviada: a mensagem é grande demais.',
+      account_suspended: 'Não foi enviada: o provedor suspendeu os envios da conta.',
+      rejected: 'Não foi enviada: o provedor recusou a mensagem.',
+      unavailable: 'Não foi enviada: o provedor de envio não respondeu.',
+    },
   },
   images: {
     blocked: 'As imagens de fora estão bloqueadas, porque podem avisar que você abriu a mensagem.',
