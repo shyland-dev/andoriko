@@ -6,6 +6,8 @@ import { createInterface } from 'node:readline/promises';
 
 import { addAddress } from './add-address.ts';
 import { CloudflareError } from './cloudflare.ts';
+import { readDmarc } from './dmarc.ts';
+import { enableDomain } from './enable-sending.ts';
 import { waitUntilHealthy } from './health.ts';
 import { install, InstallError, type Environment } from './install.ts';
 import { messagesFor } from './messages.ts';
@@ -65,6 +67,7 @@ const environment: Environment = {
     }
   },
   waitUntilHealthy,
+  readDmarc,
 };
 
 function describeError(error: unknown): string {
@@ -80,6 +83,7 @@ try {
     console.log(messages.help);
   } else if (process.stdin.isTTY && process.stdout.isTTY) {
     if (command.name === 'install') await install(environment, command.options);
+    else if (command.name === 'enable-domain') await enableDomain(environment, command.options);
     else await addAddress(environment, command.options);
   } else {
     // Sem terminal, o Wrangler troca registros DNS existentes sem perguntar.

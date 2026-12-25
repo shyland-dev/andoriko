@@ -396,3 +396,105 @@ describe('enviados', () => {
     expect([await folderOf(id), await folderOf(received)]).toEqual(['sent', 'inbox']);
   });
 });
+
+describe('avisos de entrega', () => {
+  type Event = 'deferred' | 'delivered' | 'bounced' | 'failed' | 'rejected' | 'complained';
+
+  async function sendOne() {
+    const { bindings } = fakes();
+    const id = await queueMessage(bindings, user, CONTENT);
+    passTime(UNDO_DELAY);
+    await consume(id, bindings);
+    return id;
+  }
+
+  /** Entrega um aviso no formato do Cloudflare. Devolve `ack` ou em quantos segundos ele volta. */
+  async function report(
+    event: Event,
+    { recipient = 'bia@example.org', messageId = `<${RFC_ID}>`, age = 0, body = {} } = {},
+  ) {
+    const ack = vi.fn();
+    const retry = vi.fn<(options?: QueueRetryOptions) => void>();
+    const job = {
+      id: 'aviso',
+      timestamp: new Date(Date.now() - age),
+      attempts: 1,
+      body: {
+        type: `cf.email.sending.message.${event}`,
+        source: { type: 'email.sending' },
+        payload: { eventId: 'evento', messageId, recipient, subject: 'Orçamento', ...body },
+      },
+      ack,
+      retry,
+    };
+    const batch = { queue: 'teste-outbound-events', messages: [job] } as unknown as MessageBatch;
+    await worker.queue(batch, env);
+    expect(ack.mock.calls.length + retry.mock.calls.length).toBe(1);
+    return retry.mock.lastCall ? retry.mock.lastCall[0]?.delaySeconds : 'ack';
+  }
+
+  async function deliveryOf(id: MessageId, address = 'bia@example.org', as = cookie) {
+    const [message] = await thread(id, as);
+    return message?.recipients.find((recipient) => recipient.address === address)?.delivery;
+  }
+
+  it('cada destinatário tem o seu estado', async () => {
+    const id = await sendOne();
+    expect(await deliveryOf(id)).toBeNull();
+    await report('delivered', { body: { delivery: { smtpResponse: '250 OK' } } });
+    await report('bounced', {
+      recipient: 'CAIO@example.org',
+      body: { bounce: { type: 'hard', reason: '550 5.1.1 '.repeat(100) } },
+    });
+    expect(await deliveryOf(id)).toEqual({ status: 'delivered', detail: '250 OK' });
+    const bounced = await deliveryOf(id, 'caio@example.org');
+    expect(bounced?.status).toBe('bounced');
+    expect(bounced?.detail.length).toBeLessThanOrEqual(500);
+    expect(await deliveryOf(id, 'oculta@example.org')).toBeNull();
+  });
+
+  it.each<[string, Event[], string]>([
+    ['repetido', ['delivered', 'delivered'], 'delivered'],
+    ['atraso depois da entrega', ['delivered', 'deferred'], 'delivered'],
+    ['atraso antes da entrega', ['deferred', 'delivered'], 'delivered'],
+    ['atraso depois da devolução', ['bounced', 'deferred'], 'bounced'],
+    ['o primeiro fim vence', ['failed', 'delivered'], 'bounced'],
+    ['reclamação depois da entrega', ['delivered', 'complained'], 'complained'],
+    ['entrega depois da reclamação', ['complained', 'delivered'], 'complained'],
+    ['recusada', ['rejected'], 'bounced'],
+  ])('%s', async (_, events, status) => {
+    const id = await sendOne();
+    for (const event of events) expect(await report(event)).toBe('ack');
+    expect((await deliveryOf(id))?.status).toBe(status);
+  });
+
+  it('um aviso que chega antes do registro do envio volta depois', async () => {
+    expect(await report('delivered')).toBe(30);
+    const id = await sendOne();
+    expect(await report('delivered')).toBe('ack');
+    expect((await deliveryOf(id))?.status).toBe('delivered');
+  });
+
+  it('ignora a mensagem de outro sistema e o destinatário desconhecido', async () => {
+    const id = await sendOne();
+    expect(await report('bounced', { messageId: '<outra@example.com>', age: 6 * MINUTE })).toBe(
+      'ack',
+    );
+    expect(await report('bounced', { recipient: 'ninguem@example.org' })).toBe('ack');
+    expect(await deliveryOf(id)).toBeNull();
+  });
+
+  it('descarta o formato desconhecido sem registrar o conteúdo', async () => {
+    const error = vi.spyOn(console, 'error').mockReturnValue();
+    expect(await report('aberta' as Event)).toBe('ack');
+    expect(JSON.stringify(error.mock.calls)).not.toContain('example.org');
+  });
+
+  it('a entrega da cópia oculta só aparece para quem enviou', async () => {
+    const id = await sendOne();
+    await report('bounced', { recipient: 'oculta@example.org' });
+    expect((await deliveryOf(id, 'oculta@example.org'))?.status).toBe('bounced');
+    const other = await addPerson(true);
+    expect(JSON.stringify(await thread(id, other))).not.toContain('oculta@example.org');
+  });
+});

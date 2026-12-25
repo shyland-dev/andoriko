@@ -3,6 +3,7 @@ import { toLoggableError } from './db/loggable-error';
 import type { Env } from './env';
 import { handleInboundBatch, receiveEmail } from './modules/inbound/inbound.service';
 import { recoverDeliveries } from './modules/inbound/recover-deliveries';
+import { handleDeliveryBatch } from './modules/outbound/delivery.service';
 import { handleOutboundBatch } from './modules/outbound/outbound.service';
 import { recoverOutbox } from './modules/outbound/recover-outbox';
 
@@ -11,7 +12,16 @@ export { LiveUpdates } from './modules/live/live-updates';
 const app = createApp();
 
 /** O começo do nome da fila é o da instalação. */
-const OUTBOUND_SUFFIX = '-outbound';
+const HANDLERS = {
+  '-outbound': handleOutboundBatch,
+  '-outbound-events': handleDeliveryBatch,
+};
+
+function handleBatch(batch: MessageBatch, env: Env): Promise<void> {
+  const [, handle = handleInboundBatch] =
+    Object.entries(HANDLERS).find(([suffix]) => batch.queue.endsWith(suffix)) ?? [];
+  return handle(batch, env);
+}
 
 /** Uma tarefa que falha não impede a outra. */
 async function recover(env: Env, now: number): Promise<void> {
@@ -23,9 +33,6 @@ async function recover(env: Env, now: number): Promise<void> {
 export default {
   fetch: (request, env, context) => app.fetch(request, env, context),
   email: (message, env) => receiveEmail(message, env),
-  queue: (batch, env) =>
-    batch.queue.endsWith(OUTBOUND_SUFFIX)
-      ? handleOutboundBatch(batch, env)
-      : handleInboundBatch(batch, env),
+  queue: (batch, env) => handleBatch(batch, env),
   scheduled: (controller, env) => recover(env, controller.scheduledTime),
 } satisfies ExportedHandler<Env>;

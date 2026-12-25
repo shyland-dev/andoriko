@@ -22,6 +22,7 @@ const BASE = `{
       { "queue": "andoriko-inbound", "dead_letter_queue": "andoriko-inbound-failed" },
       { "queue": "andoriko-inbound-failed" },
       { "queue": "andoriko-outbound" },
+      { "queue": "andoriko-outbound-events" },
     ],
   },
 }`;
@@ -74,6 +75,7 @@ class FakeCloudflare implements Environment {
     return '/repo/wrangler.install.json';
   };
   withSecretsFile = <T>(content: string, action: (path: string) => Promise<T>) => action(content);
+  readDmarc = () => Promise.resolve(undefined);
   waitUntilHealthy = () => Promise.resolve(true);
 
   /** Comandos que alteram a conta. */
@@ -171,6 +173,7 @@ describe('instalar', () => {
           { queue: 'andoriko-inbound', dead_letter_queue: 'andoriko-inbound-failed' },
           { queue: 'andoriko-inbound-failed' },
           { queue: 'andoriko-outbound' },
+          { queue: 'andoriko-outbound-events' },
         ],
       },
     });
@@ -178,12 +181,18 @@ describe('instalar', () => {
       'andoriko-inbound',
       'andoriko-inbound-failed',
       'andoriko-outbound',
+      'andoriko-outbound-events',
     ]);
   });
 
   it('com outro nome, não usa nada da instalação padrão', async () => {
     await install(cloud, { ...OPTIONS, name: 'teste' });
-    expect(cloud.queues).toEqual(['teste-inbound', 'teste-inbound-failed', 'teste-outbound']);
+    expect(cloud.queues).toEqual([
+      'teste-inbound',
+      'teste-inbound-failed',
+      'teste-outbound',
+      'teste-outbound-events',
+    ]);
     expect(cloud.config).not.toContain('andoriko');
   });
 
@@ -225,7 +234,7 @@ describe('instalar', () => {
       await install(cloud, OPTIONS);
       expect(cloud.databases).toHaveLength(1);
       expect(cloud.buckets).toHaveLength(1);
-      expect(cloud.queues).toHaveLength(3);
+      expect(cloud.queues).toHaveLength(4);
       expect(cloud.printed).toContain(cloud.secrets?.SETUP_CODE);
     }
   });

@@ -12,7 +12,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import type { Attachment, Message, MessageBody } from '@andoriko/contracts';
+import type { Attachment, Delivery, Message, MessageBody } from '@andoriko/contracts';
 import {
   AlertComponent,
   AvatarComponent,
@@ -108,12 +108,18 @@ export class MessageView {
       kind === 'bcc' ? `${name || address} (${texts.bcc})` : name || address;
     return people.length === 0 ? texts.noRecipients : texts.to(people.map(nameOf).join(', '));
   });
-  /** Vazio na recebida e na que já saiu. */
+  /** Vazio na recebida e na que saiu sem problema. */
   protected readonly sending = computed(() => {
-    const { outgoing } = this.message();
-    if (outgoing === null || outgoing.status === 'sent') return undefined;
+    const { outgoing, recipients } = this.message();
+    if (outgoing === null) return undefined;
     const { status, failure } = outgoing;
     const texts = this.messages().sending;
+    if (status === 'sent') {
+      const lost = recipients.filter(({ delivery }) => delivery?.status === 'bounced');
+      if (lost.length === 0) return undefined;
+      const people = lost.map(({ address }) => address).join(', ');
+      return { intent: 'danger', text: texts.bounced(people) } as const;
+    }
     if (status === 'unknown') return { intent: 'warning', text: texts.unknown } as const;
     if (status === 'failed') {
       return { intent: 'danger', text: texts.failed[failure ?? 'unavailable'] } as const;
@@ -126,6 +132,9 @@ export class MessageView {
     const texts = this.messages().message;
     const { from, recipients, sentAt, receivedAt, size, authentication, outgoing } = this.message();
     const locale = this.i18n.locale();
+    const { sending } = this.messages();
+    const describeDelivery = (address: string, { status, detail }: Delivery) =>
+      `${address}: ${sending.delivery[status]}${status === 'delivered' || !detail ? '' : ` (${detail})`}`;
     const list = (kind: string) =>
       recipients
         .filter((person) => person.kind === kind)
@@ -136,6 +145,11 @@ export class MessageView {
       { label: texts.toLabel, value: list('to') },
       { label: texts.cc, value: list('cc') },
       { label: texts.bcc, value: list('bcc') },
+      ...recipients.flatMap(({ address, delivery }) =>
+        delivery
+          ? [{ label: sending.deliveryLabel, value: describeDelivery(address, delivery) }]
+          : [],
+      ),
       { label: texts.replyTo, value: list('reply_to') },
       { label: texts.sentAt, value: sentAt === null ? '' : describeDate(sentAt, locale).full },
       ...(outgoing

@@ -30,6 +30,8 @@ export interface Environment {
   withSecretsFile: <T>(content: string, action: (path: string) => Promise<T>) => Promise<T>;
   /** Espera a instalação responder. Devolve `false` se o prazo acabar. */
   waitUntilHealthy: (url: string) => Promise<boolean>;
+  /** Política DMARC publicada no domínio. */
+  readDmarc(domain: string): Promise<string | undefined>;
 }
 
 /** Interrompe com uma mensagem já pronta para a pessoa. */

@@ -16,10 +16,17 @@ export interface AddressOptions {
   name: string;
 }
 
+export interface DomainOptions {
+  domain: string;
+  /** Nome do Worker e do banco. */
+  name: string;
+}
+
 export type Command =
   | { name: 'help' }
   | { name: 'install'; options: InstallOptions }
-  | { name: 'add-address'; options: AddressOptions };
+  | { name: 'add-address'; options: AddressOptions }
+  | { name: 'enable-domain'; options: DomainOptions };
 
 export class UsageError extends Error {}
 
@@ -68,6 +75,11 @@ export function readCommand(args: string[]): Command {
   if (!NAME.test(values.name)) throw new UsageError(`--name ${values.name}`);
   if (command === 'address' && rest[0] === 'add' && rest.length === 2) {
     return { name: 'add-address', options: readAddress(rest[1] ?? '', values) };
+  }
+  if (command === 'domain' && rest[0] === 'enable' && rest.length === 2) {
+    const domain = rest[1]?.trim().toLowerCase() ?? '';
+    if (!DOMAIN.test(domain)) throw new UsageError(domain);
+    return { name: 'enable-domain', options: { domain, name: values.name } };
   }
   if (command !== 'install' || rest.length > 0) throw new UsageError(positionals.join(' '));
 

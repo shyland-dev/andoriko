@@ -1,4 +1,5 @@
 import type {
+  DeliveryStatus,
   MailboxId,
   MessageId,
   SendFailure,
@@ -236,6 +237,9 @@ export const messageRecipients = sqliteTable(
     kind: text('kind', { enum: ['to', 'cc', 'bcc', 'reply_to'] }).notNull(),
     name: text('name').notNull(),
     address: text('address').notNull(),
+    /** Só nas enviadas, quando chega notícia da entrega. */
+    deliveryStatus: text('delivery_status').$type<DeliveryStatus>(),
+    deliveryDetail: text('delivery_detail'),
   },
   (table) => [primaryKey({ columns: [table.messageId, table.position] })],
 );
@@ -282,9 +286,14 @@ export const outbox = sqliteTable(
     /** Vezes em que o provedor pediu para tentar mais tarde. */
     attempts: integer('attempts').notNull().default(0),
     failure: text('failure').$type<SendFailure>(),
+    /** Id dado pelo provedor, que volta nos avisos de entrega. */
+    providerId: text('provider_id'),
     changedAt: integer('changed_at').notNull(),
   },
-  (table) => [index('outbox_status_idx').on(table.status, table.sendAt)],
+  (table) => [
+    index('outbox_status_idx').on(table.status, table.sendAt),
+    index('outbox_provider_idx').on(table.providerId),
+  ],
 );
 
 /** Remetentes cujas imagens remotas aparecem sem perguntar. */

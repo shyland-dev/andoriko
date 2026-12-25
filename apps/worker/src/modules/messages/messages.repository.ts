@@ -131,7 +131,7 @@ export async function insertMessage(
         ),
       ),
     db.insert(messageRecipients).select(sql`
-      SELECT ${id}, key, ${field('kind')}, ${field('name')}, ${field('address')}
+      SELECT ${id}, key, ${field('kind')}, ${field('name')}, ${field('address')}, NULL, NULL
       FROM ${valuesOf(recipients)}
     `),
     db.insert(messageReferences).select(sql`

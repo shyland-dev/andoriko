@@ -71,7 +71,12 @@ export async function findThread(
         outgoing: send ? { status: send.status, sendAt: send.sendAt, failure: send.failure } : null,
         recipients: (peopleOf.get(message.id) ?? [])
           .filter(({ kind }) => kind !== 'bcc' || send?.userId === userId)
-          .map(({ kind, name, address }) => ({ kind, name, address })),
+          .map(({ kind, name, address, deliveryStatus, deliveryDetail }) => ({
+            kind,
+            name,
+            address,
+            delivery: deliveryStatus && { status: deliveryStatus, detail: deliveryDetail ?? '' },
+          })),
         attachments: (filesOf.get(message.id) ?? []).map((file) => ({
           position: file.position,
           fileName: file.fileName,

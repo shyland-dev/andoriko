@@ -221,7 +221,7 @@ describe('Conversation', () => {
       createMessage(1, {
         folder: 'sent',
         outgoing: { status: 'sent', sendAt: 0, failure: null },
-        recipients: [{ kind: 'bcc', name: '', address: 'oculta@example.org' }],
+        recipients: [{ kind: 'bcc', name: '', address: 'oculta@example.org', delivery: null }],
       }),
     ]);
     expect(conversation(app).textContent).toContain('para oculta@example.org (Cco)');
@@ -250,6 +250,26 @@ describe('Conversation', () => {
     // A primeira fica fechada, e mesmo assim o aviso aparece.
     const app = await openWith([createMessage(1, { folder: 'sent', outgoing }), createMessage(2)]);
     expect(conversation(app).textContent).toContain(text);
+  });
+
+  it('mostra a entrega de cada pessoa e avisa quando não chegou', async () => {
+    const person = { kind: 'to', name: '' } as const;
+    const app = await openWith([
+      createMessage(1, {
+        folder: 'sent',
+        outgoing: { status: 'sent', sendAt: 0, failure: null },
+        recipients: [
+          { ...person, address: 'a@x.org', delivery: { status: 'delivered', detail: '250 OK' } },
+          { ...person, address: 'b@x.org', delivery: { status: 'bounced', detail: '550 5.1.1' } },
+        ],
+      }),
+    ]);
+    expect(conversation(app).textContent).toContain('Não chegou a b@x.org.');
+    app.click('Detalhes');
+    await app.settle();
+    const text = conversation(app).textContent;
+    expect(text).toContain('a@x.org: entregue');
+    expect(text).toContain('b@x.org: devolvida (550 5.1.1)');
   });
 
   it('mostra a resposta que chega sem dar como lida, até a pessoa abrir', async () => {
