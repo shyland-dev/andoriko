@@ -178,3 +178,17 @@ export {
   type SharedFile,
   type SharedFileRequest,
 } from './shared-file';
+export {
+  domainNameSchema,
+  sendingDomainListSchema,
+  sendingDomainSchema,
+  sendProviderRequestSchema,
+  sendProviderSchema,
+  smtpPortSchema,
+  type SendingDomain,
+  type SendingDomainList,
+  type SendProviderKind,
+  type SendProviderRequest,
+  type SendProviderSettings,
+  type SmtpPort,
+} from './send-provider';

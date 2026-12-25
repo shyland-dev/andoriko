@@ -7,6 +7,7 @@ import type {
   MailboxId,
   MessageId,
   SendFailure,
+  SendProviderSettings,
   SendStatus,
   ThreadId,
   UserId,
@@ -303,6 +304,15 @@ export const outbox = sqliteTable(
     index('outbox_provider_idx').on(table.providerId),
   ],
 );
+
+/** Só os domínios que não enviam pelo Cloudflare. */
+export const sendProviders = sqliteTable('send_providers', {
+  domain: text('domain').primaryKey(),
+  settings: text('settings', { mode: 'json' }).$type<SendProviderSettings>().notNull(),
+  /** Chave ou senha, cifrada com a `ENCRYPTION_KEY`. Nunca sai da API. */
+  credential: text('credential').notNull(),
+  changedAt: integer('changed_at').notNull(),
+});
 
 /** Remetentes cujas imagens remotas aparecem sem perguntar. */
 export const trustedSenders = sqliteTable(

@@ -339,6 +339,8 @@ export const en: Messages = {
     editFailed: 'Could not open the message for editing. Try again.',
     failed: {
       sender_not_configured: 'Not sent: the domain of your address is not ready for sending.',
+      credential_refused:
+        'Not sent: the provider refused the key or password. Check the sending settings.',
       recipient_refused: 'Not sent: one of the recipients was refused.',
       limit_reached: 'Not sent: the account reached its sending limit.',
       too_large: 'Not sent: the message is too large.',
@@ -534,6 +536,9 @@ export const en: Messages = {
     passkeyExists: 'This device already has a passkey for this account.',
     passkeyNotConfirmed: 'The passkey was not confirmed. Try again.',
     confirmationRequired: 'Confirm your identity to continue.',
+    credentialRefused: 'The provider refused the key or password. Nothing was saved.',
+    providerUnreachable:
+      'The provider did not respond as expected. Check the server and the port. Nothing was saved.',
     emailTaken: 'This email is already used by another account.',
     invalidSetupCode: 'Incorrect setup code.',
     tooManyAttempts: (minutes) => `Too many attempts. Try again in ${minutes.toString()} min.`,
@@ -542,6 +547,32 @@ export const en: Messages = {
   unavailable: {
     title: 'No response from the server',
     description: 'Could not open your session. Check your connection and try again.',
+  },
+  sendingDomains: {
+    title: 'Sending',
+    description:
+      'Where the email from each domain goes out. The choice applies to every mailbox of the domain, including what is already scheduled.',
+    none: 'No domain to set up. Only domains where you can open every mailbox appear here.',
+    provider: 'Provider',
+    apiKey: 'API key',
+    apiKeyHint:
+      'With a full access key, replies join the conversation. With a sending-only key, the first reply may open another conversation.',
+    host: 'Server',
+    hostInvalid: 'Enter an address like smtp.example.com.',
+    port: 'Port',
+    username: 'Username',
+    usernameInvalid: 'Enter the username.',
+    password: 'Password',
+    credentialInvalid: 'Enter the key or password.',
+    credentialStored: 'The stored one is never shown. To save, type it again.',
+    notes: {
+      cloudflare: 'No key needed. The domain must be turned on for sending in Cloudflare.',
+      resend:
+        'The domain must be verified in Resend. Deliveries and bounces only appear in the Resend dashboard.',
+      smtp: 'The connection always uses TLS. A bounce arrives as an email in the sender mailbox.',
+    },
+    save: 'Save',
+    saved: 'Provider saved.',
   },
   signatures: {
     title: 'Signatures',

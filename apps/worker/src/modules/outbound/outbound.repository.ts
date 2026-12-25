@@ -118,7 +118,7 @@ export async function insertOutgoing(database: D1Database, message: NewOutgoing)
   ]);
 }
 
-export interface PendingMessage extends Omit<OutgoingMessage, 'html' | 'attachments'> {
+export interface PendingMessage extends Omit<OutgoingMessage, 'id' | 'html' | 'attachments'> {
   /** O HTML fica no R2. */
   hasHtml: boolean;
   files: PendingFile[];

@@ -2,7 +2,12 @@ import type { SendFailure } from '@andoriko/contracts';
 import { formatReferences, parseMessageIds } from '@andoriko/core';
 
 import type { Person } from '../messages/read-message';
-import type { OutgoingAttachment, SendOutcome, SendProvider } from './send-provider';
+import {
+  toMediaType,
+  type OutgoingAttachment,
+  type SendOutcome,
+  type SendProvider,
+} from './send-provider';
 
 const POSTPONED: Record<string, SendFailure> = {
   E_RATE_LIMIT_EXCEEDED: 'limit_reached',
@@ -38,7 +43,6 @@ function classify(error: unknown): SendOutcome {
 
 /** Limite do provedor para o valor de um cabeçalho. */
 const MAX_HEADER = 2_048;
-const MEDIA_TYPE = /^[\w!#$&^.+-]+\/[\w!#$&^.+-]+$/;
 
 function toHeaders(references: string[]): Record<string, string> | undefined {
   const parent = references.at(-1);
@@ -52,8 +56,7 @@ function toHeaders(references: string[]): Record<string, string> | undefined {
 function toAttachment({ fileName, contentType, contentId, isInline, content }: OutgoingAttachment) {
   const file = {
     filename: fileName,
-    // O tipo veio de quem enviou a original, e um inválido faria a mensagem inteira ser recusada.
-    type: MEDIA_TYPE.test(contentType) ? contentType : 'application/octet-stream',
+    type: toMediaType(contentType),
     content,
   };
   return isInline && contentId !== null

@@ -20,7 +20,6 @@ import { notifyMailboxes } from '../live/live.service';
 import { removeDraftFiles } from '../drafts/draft-files';
 import { attachmentKeyOf, htmlKeyOf, removeMessageFiles } from '../messages/message-files';
 import { findRelatedThreads } from '../messages/messages.repository';
-import { createCloudflareProvider } from './cloudflare-provider';
 import {
   claimSending,
   deleteUnsent,
@@ -35,6 +34,7 @@ import {
   type OutgoingRecipient,
   type PendingFile,
 } from './outbound.repository';
+import { openProvider } from './open-provider';
 import type { OutgoingAttachment, SendOutcome } from './send-provider';
 
 const jobSchema = z.strictObject({ messageId: messageIdSchema });
@@ -297,9 +297,10 @@ async function sendMessage(env: Env, id: MessageId): Promise<number | undefined>
   if (message.sendAt > now) return toSeconds(message.sendAt - now);
   const html = message.hasHtml ? await readHtml(env, id) : null;
   const attachments = await readFiles(env, id, message.files);
+  const provider = await openProvider(env, message.from.address);
   if (!(await claimSending(env.DB, id, now))) return undefined;
 
-  const outcome = await createCloudflareProvider(env.EMAIL).send({ ...message, html, attachments });
+  const outcome = await provider.send({ ...message, id, html, attachments });
   const delay = await recordSafely(env, id, outcome, message.attempts + 1);
   await notifyMailboxes(env, [message.mailboxId]);
   return delay;

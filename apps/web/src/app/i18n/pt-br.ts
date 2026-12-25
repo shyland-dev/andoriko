@@ -350,6 +350,8 @@ export const ptBr = {
     failed: {
       sender_not_configured:
         'Não foi enviada: o domínio do seu endereço não está pronto para envio.',
+      credential_refused:
+        'Não foi enviada: o provedor recusou a chave ou a senha. Confira nos ajustes de envio.',
       recipient_refused: 'Não foi enviada: um dos destinatários foi recusado.',
       limit_reached: 'Não foi enviada: o limite de envios da conta foi atingido.',
       too_large: 'Não foi enviada: a mensagem é grande demais.',
@@ -548,6 +550,9 @@ export const ptBr = {
     passkeyExists: 'Este dispositivo já tem uma passkey desta conta.',
     passkeyNotConfirmed: 'A passkey não foi confirmada. Tente novamente.',
     confirmationRequired: 'Confirme sua identidade para continuar.',
+    credentialRefused: 'O provedor recusou a chave ou a senha. Nada foi salvo.',
+    providerUnreachable:
+      'O provedor não respondeu como esperado. Confira o servidor e a porta. Nada foi salvo.',
     emailTaken: 'Este e-mail já é usado por outra conta.',
     invalidSetupCode: 'Código de configuração incorreto.',
     tooManyAttempts: (minutes: number) =>
@@ -557,6 +562,32 @@ export const ptBr = {
   unavailable: {
     title: 'Sem resposta do servidor',
     description: 'Não foi possível abrir sua sessão. Verifique sua conexão e tente novamente.',
+  },
+  sendingDomains: {
+    title: 'Envio',
+    description:
+      'Por onde sai o que cada domínio envia. A escolha vale para todas as caixas do domínio, inclusive para o que já está agendado.',
+    none: 'Nenhum domínio para configurar. Só aparece aqui o domínio em que você acessa todas as caixas.',
+    provider: 'Provedor',
+    apiKey: 'Chave de API',
+    apiKeyHint:
+      'Com uma chave de acesso total, as respostas se juntam à conversa. Com uma que só envia, a primeira resposta pode abrir outra conversa.',
+    host: 'Servidor',
+    hostInvalid: 'Digite um endereço como smtp.example.com.',
+    port: 'Porta',
+    username: 'Usuário',
+    usernameInvalid: 'Digite o usuário.',
+    password: 'Senha',
+    credentialInvalid: 'Digite a chave ou a senha.',
+    credentialStored: 'A que está guardada não aparece. Para salvar, digite de novo.',
+    notes: {
+      cloudflare: 'Não precisa de chave. O domínio precisa estar ativo para envio no Cloudflare.',
+      resend:
+        'O domínio precisa estar verificado no Resend. Entregas e devoluções aparecem só no painel do Resend.',
+      smtp: 'A conexão sempre usa TLS. Uma devolução chega como e-mail na caixa do remetente.',
+    },
+    save: 'Salvar',
+    saved: 'Provedor salvo.',
   },
   signatures: {
     title: 'Assinaturas',

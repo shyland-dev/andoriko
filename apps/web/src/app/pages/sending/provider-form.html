@@ -1,0 +1,79 @@
+<app-settings-section [heading]="domain().domain" [error]="request.error()">
+  <form class="shy-stack" [formGroup]="form" (ngSubmit)="submit()">
+    <shy-segmented
+      [label]="messages().sendingDomains.provider + ': ' + domain().domain"
+      [value]="kind()"
+      [disabled]="request.sending()"
+      (valueChange)="selectKind($event)"
+    >
+      @for (provider of providers; track provider.kind) {
+        <shy-segmented-item [value]="provider.kind">{{ provider.name }}</shy-segmented-item>
+      }
+    </shy-segmented>
+    <p class="note">{{ messages().sendingDomains.notes[kind()] }}</p>
+    @if (kind() === 'smtp') {
+      <shy-form-field
+        [label]="messages().sendingDomains.host"
+        [error]="messages().sendingDomains.hostInvalid"
+      >
+        <input
+          shyInput
+          required
+          placeholder="smtp.example.com"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          inputmode="url"
+          [formControl]="form.controls.host"
+        />
+      </shy-form-field>
+      <shy-form-field [label]="messages().sendingDomains.port">
+        <shy-segmented [formControl]="form.controls.port">
+          @for (port of ports; track port) {
+            <shy-segmented-item [value]="port">{{ port }}</shy-segmented-item>
+          }
+        </shy-segmented>
+      </shy-form-field>
+      <shy-form-field
+        [label]="messages().sendingDomains.username"
+        [error]="messages().sendingDomains.usernameInvalid"
+      >
+        <input
+          shyInput
+          required
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          [formControl]="form.controls.username"
+        />
+      </shy-form-field>
+    }
+    @if (kind() !== 'cloudflare') {
+      <app-password-field
+        purpose="external"
+        [label]="
+          kind() === 'resend'
+            ? messages().sendingDomains.apiKey
+            : messages().sendingDomains.password
+        "
+        [control]="form.controls.credential"
+        [hint]="
+          kind() === current()
+            ? messages().sendingDomains.credentialStored
+            : kind() === 'resend'
+              ? messages().sendingDomains.apiKeyHint
+              : undefined
+        "
+        [error]="messages().sendingDomains.credentialInvalid"
+      />
+    }
+    @if (saved()) {
+      <shy-alert intent="success">{{ messages().sendingDomains.saved }}</shy-alert>
+    }
+    <div class="shy-cluster">
+      <button shyButton type="submit" [loading]="request.sending()">
+        {{ messages().sendingDomains.save }}
+      </button>
+    </div>
+  </form>
+</app-settings-section>

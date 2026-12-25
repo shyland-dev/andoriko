@@ -35,6 +35,8 @@ export type Delivery = z.infer<typeof deliverySchema>;
 
 export const sendFailureSchema = z.enum([
   'sender_not_configured',
+  /** O provedor não aceitou a chave ou a senha guardada. */
+  'credential_refused',
   'recipient_refused',
   'limit_reached',
   'too_large',

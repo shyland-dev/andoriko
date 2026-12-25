@@ -168,7 +168,15 @@ Entrega e devolução chegam depois, por eventos na fila `outbound-events`, e s�
 - **A mensagem é achada pelo id do provedor**, guardado em `outbox`. O aviso pode chegar antes desse registro: por 5 minutos ele volta para a fila, e depois é ignorado, porque outro sistema pode enviar pelo mesmo domínio.
 - **A assinatura dos eventos** é criada por domínio, com `pnpm andoriko domain enable`.
 
-O provedor é uma interface com `send()` e uma classificação de erro em temporário ou definitivo.
+O provedor é uma interface com `send()`, que classifica o erro em temporário, definitivo ou sem resposta clara. `openProvider` escolhe pelo domínio do remetente, na hora de enviar, e o resto do código não sabe qual é ([ADR 0007](adr/0007-provedores-de-envio.md)):
+
+| Provedor   | Uma vez só                                                     | Entrega e devolução             |
+| ---------- | -------------------------------------------------------------- | ------------------------------- |
+| Cloudflare | Sem resposta, fica em dúvida                                   | Avisos na fila                  |
+| Resend     | O id da mensagem vai como `Idempotency-Key`, e dá para repetir | Só no painel dele               |
+| SMTP       | Sem resposta depois de mandar tudo, fica em dúvida             | E-mail de devolução do servidor |
+
+`GET` e `PUT /api/sending-domains` leem e trocam a escolha. A credencial é conferida antes de ser guardada.
 
 ## Rascunhos
 

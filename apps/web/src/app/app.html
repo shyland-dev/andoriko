@@ -65,6 +65,21 @@
         </li>
         <li>
           <a
+            #sending="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/sending"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="sending.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="send" />{{ messages().sendingDomains.title }}
+          </a>
+        </li>
+        <li>
+          <a
             #appearance="routerLinkActive"
             shyButton
             block

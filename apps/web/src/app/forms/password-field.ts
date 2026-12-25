@@ -9,7 +9,7 @@ import {
 
 import { I18n } from '../i18n/i18n';
 
-/** Campo de senha com botão para conferir o que foi digitado. */
+/** Campo de senha ou chave com botão para conferir o que foi digitado. */
 @Component({
   selector: 'app-password-field',
   imports: [
@@ -24,8 +24,11 @@ import { I18n } from '../i18n/i18n';
 })
 export class PasswordField {
   readonly control = input.required<FormControl<string>>();
-  /** Diz ao gerenciador de senhas se é para preencher a atual ou sugerir uma nova. */
-  readonly purpose = input.required<'current' | 'new'>();
+  /**
+   * Diz ao gerenciador de senhas se é para preencher a atual ou sugerir uma nova. `external` é a de
+   * outro serviço, em que a senha desta conta não serve.
+   */
+  readonly purpose = input.required<'current' | 'new' | 'external'>();
   readonly error = input.required<string>();
   readonly hint = input<string>();
   /** Padrão: "Senha". */
