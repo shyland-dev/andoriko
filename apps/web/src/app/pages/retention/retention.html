@@ -1,0 +1,31 @@
+<div class="shy-container shy-stack page">
+  <header class="shy-stack">
+    <h1 class="shy-h2">{{ messages().retention.title }}</h1>
+    <p class="text">{{ messages().retention.description }}</p>
+    <p class="text">{{ messages().retention.shared }}</p>
+  </header>
+  @if (request.error(); as text) {
+    <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
+  }
+  @for (item of mailboxes(); track item.mailbox.id) {
+    <section class="shy-stack mailbox">
+      <h2 class="shy-h4">{{ item.mailbox.name }}</h2>
+      @for (field of item.folders; track field.folder) {
+        <shy-form-field [label]="messages().retention.folders[field.folder]">
+          <shy-select
+            [options]="periods()"
+            [value]="field.value"
+            [disabled]="request.sending()"
+            (valueChange)="save(item.mailbox, field.folder, $event)"
+          />
+        </shy-form-field>
+      }
+    </section>
+  } @empty {
+    @if (mailboxes()) {
+      <p class="text">{{ messages().mailboxes.noneDescription }}</p>
+    } @else {
+      <shy-skeleton [lines]="4" />
+    }
+  }
+</div>

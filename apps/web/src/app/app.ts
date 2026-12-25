@@ -109,6 +109,7 @@ export class App {
       { path: 'signatures', label: signatures.title, icon: 'pen' },
       { path: 'filters', label: messages.filters.title, icon: 'funnel' },
       { path: 'spam', label: messages.spamSettings.title, icon: 'exclamation-octagon' },
+      { path: 'retention', label: messages.retention.title, icon: 'hourglass-split' },
       { path: 'import', label: messages.importMail.title, icon: 'upload' },
       { path: 'export', label: messages.exportMail.title, icon: 'download' },
       { path: 'domains', label: messages.domains.title, icon: 'globe', minimum: 'owner' },

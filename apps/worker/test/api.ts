@@ -79,6 +79,7 @@ export async function resetDatabase(): Promise<void> {
       'audit_log',
       'backups',
       'backup_files',
+      'removed_files',
     ].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
   );
 }

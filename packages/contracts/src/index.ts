@@ -386,6 +386,17 @@ export {
   type SpamReason,
 } from './spam';
 export {
+  RETENTION_DAYS,
+  retentionDaysSchema,
+  retentionFolderSchema,
+  retentionPreviewSchema,
+  retentionRequestSchema,
+  type RetentionDays,
+  type RetentionFolder,
+  type RetentionPreview,
+  type RetentionRequest,
+} from './retention';
+export {
   suppressedAddressSchema,
   suppressionReasonSchema,
   type SuppressedAddress,

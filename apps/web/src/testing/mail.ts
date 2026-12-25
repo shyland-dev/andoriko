@@ -17,6 +17,7 @@ export const MAILBOX: Mailbox = {
   addresses: ['ana@example.com'],
   signature: [],
   spamLevel: 'normal',
+  retention: { trash: null, spam: null },
   unread: { inbox: 2, spam: 0 },
   problems: 0,
 };
@@ -26,6 +27,7 @@ export const OTHER_MAILBOX: Mailbox = {
   addresses: ['ana@example.org'],
   signature: [],
   spamLevel: 'normal',
+  retention: { trash: null, spam: null },
   unread: { inbox: 3, spam: 1 },
   problems: 0,
 };

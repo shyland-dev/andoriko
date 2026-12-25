@@ -1103,6 +1103,16 @@ export const ptBr = {
     senderUnblocked: (mailbox: string) => `Desbloqueou um remetente na caixa ${mailbox}`,
     mailboxSpamLevelChanged: (mailbox: string, level: string) =>
       `Mudou o filtro de spam da caixa ${mailbox} para ${level.toLowerCase()}`,
+    mailboxRetentionChanged: {
+      trash: (mailbox: string, days: number | null) =>
+        days === null
+          ? `Desligou a limpeza da lixeira da caixa ${mailbox}`
+          : `Mudou a limpeza da lixeira da caixa ${mailbox} para ${days.toString()} dias`,
+      spam: (mailbox: string, days: number | null) =>
+        days === null
+          ? `Desligou a limpeza do spam da caixa ${mailbox}`
+          : `Mudou a limpeza do spam da caixa ${mailbox} para ${days.toString()} dias`,
+    },
     mailboxExported: (mailbox: string) => `Exportou a caixa ${mailbox}`,
     mailboxDeleted: (mailbox: string) => `A caixa ${mailbox} foi apagada no fim do prazo`,
     addressAdded: (address: string, mailbox: string) => `Incluiu ${address} na caixa ${mailbox}`,
@@ -1219,6 +1229,25 @@ export const ptBr = {
       high: 'Com poucos sinais. Confira o spam de vez em quando.',
     },
     saved: (mailbox: string) => `Nível de ${mailbox} salvo.`,
+  },
+  retention: {
+    title: 'Limpeza automática',
+    description:
+      'Escolha depois de quanto tempo a lixeira e o spam de cada caixa se esvaziam. O prazo conta de quando a mensagem entrou na pasta. O que for apagado não volta, a não ser por um backup.',
+    shared: 'O prazo vale para todas as pessoas que acessam a caixa.',
+    folders: { trash: 'Apagar o que está na lixeira', spam: 'Apagar o que está no spam' },
+    never: 'Nunca',
+    days: (total: number) => `Depois de ${total.toString()} dias`,
+    confirmTitle: (count: number) =>
+      count === 1 ? 'Apagar 1 mensagem?' : `Apagar ${count.toLocaleString('pt-BR')} mensagens?`,
+    confirmMessage: {
+      trash: (count: number, mailbox: string, days: number) =>
+        `${count === 1 ? 'Ela está' : 'Elas estão'} na lixeira de ${mailbox} há mais de ${days.toString()} dias. A limpeza começa em alguns minutos e não pode ser desfeita.`,
+      spam: (count: number, mailbox: string, days: number) =>
+        `${count === 1 ? 'Ela está' : 'Elas estão'} no spam de ${mailbox} há mais de ${days.toString()} dias. A limpeza começa em alguns minutos e não pode ser desfeita.`,
+    },
+    confirm: 'Apagar',
+    saved: (mailbox: string) => `Prazo de ${mailbox} salvo.`,
   },
   importMail: {
     title: 'Importar mensagens',

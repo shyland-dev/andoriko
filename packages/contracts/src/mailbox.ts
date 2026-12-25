@@ -1,5 +1,6 @@
 import * as z from 'zod';
 
+import { retentionDaysSchema } from './retention';
 import { spamLevelSchema } from './spam';
 import { listBodyImages, writtenBodySchema } from './written-body';
 import './zod-config';
@@ -22,6 +23,8 @@ export const mailboxSchema = z.strictObject({
   /** Assinatura da pessoa nesta caixa. Em uma caixa compartilhada, cada uma tem a sua. */
   signature: signatureSchema,
   spamLevel: spamLevelSchema,
+  /** Em quantos dias cada pasta apaga o que está nela. */
+  retention: z.strictObject({ trash: retentionDaysSchema, spam: retentionDaysSchema }),
   /** Mensagens não lidas em cada pasta que mostra contagem. */
   unread: z.strictObject({ inbox: z.int().min(0), spam: z.int().min(0) }),
   /** Enviadas com problema que ninguém abriu ainda. */

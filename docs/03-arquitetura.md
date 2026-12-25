@@ -274,6 +274,15 @@ Um filtro tem condições (de, para, assunto, texto e anexo) e ações (arquivar
 - **Aplicar ao que já chegou** usa a mesma rota das outras mudanças, com o filtro como alvo e com desfazer. Isso não ensina o filtro de spam.
 - **Atividades** registra a caixa e quem mudou, sem o que o filtro procura nem quem foi bloqueado: quem administra não lê as mensagens.
 
+## Limpeza da lixeira e do spam
+
+Cada caixa pode ter um prazo para cada uma das duas pastas (`trash_days` e `spam_days`). Sem prazo, que é o padrão, nada é apagado.
+
+- **O prazo conta de `moved_at`**, a hora em que a mensagem entrou na pasta. Dois gatilhos do banco a preenchem, então vale para qualquer caminho: gesto da pessoa, filtro, spam e importação. O que já estava nas pastas antes da migration 0029 conta a partir dela.
+- **O cron apaga até 500 mensagens por passada** e decide na hora de apagar: a que alguém acabou de tirar da pasta fica. Uma caixa em exclusão não perde nada, porque ainda pode voltar.
+- **A linha sai antes dos arquivos.** No mesmo lote, as chaves dos arquivos vão para `removed_files`, de onde só saem depois de apagadas do R2.
+- **A prévia** (`POST /api/mailboxes/:id/retention-preview`) diz quantas já passaram do prazo, e a tela pergunta antes de salvar.
+
 ## Importar
 
 O navegador lê o `.mbox` no computador da pessoa e envia cada mensagem em `POST /api/mailboxes/:id/messages`, até 4 por vez. Assim, o tamanho do arquivo não importa, e uma mensagem ruim não para as outras. O Worker guarda o original e grava a mensagem na hora, sem passar pela fila de entrada nem avisar os aparelhos.

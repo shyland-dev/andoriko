@@ -33,6 +33,7 @@
 - **F5, PR 5 pronto.** O filtro de spam soma motivos, mostra por que cada mensagem foi para o spam, aprende com a pessoa e tem nível por caixa. Conferido no Chromium com o Worker local. Os pontos de cada motivo são uma estimativa: falta uso real para ajustá-los.
 - **F5, PR 6 pronto.** Em **Filtros e bloqueios**, cada caixa arquiva, exclui, marca como lida ou com estrela o que chega, com prévia antes de salvar e com desfazer. Um remetente ou domínio bloqueado vai para o spam. Conferido no Chromium com o Worker local.
 - **F5, PR 7 pronto.** Enviar a quem já devolveu ou marcou como spam pergunta antes. A lista se forma sozinha com os avisos do Cloudflare. Falta ver uma devolução real.
+- **F5, PR 8 pronto.** Em **Limpeza automática**, cada caixa escolhe em quantos dias a lixeira e o spam se esvaziam. Vem desligada, e a tela diz quantas mensagens seriam apagadas antes de salvar.
 - **Biblioteca de interface na 1.10.0:** todos os textos dela podem ser trocados. Os avisos do campo de arquivos e o botão de fechar os avisos seguem o idioma.
 - **F5.5 criada:** os recursos extras do levantamento e as fotos de perfil ficam para depois da v0.1 ([plano](fases/F5.5-conforto.md)).
-- **Próximo passo:** o PR 8 da [F5](fases/F5-confiar.md), prazo da lixeira e do spam.
+- **Próximo passo:** o gate da [F5](fases/F5-confiar.md), restaurar um backup em uma instalação vazia de uma conta real.

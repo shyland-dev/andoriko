@@ -64,6 +64,8 @@ export async function listMailboxes(database: D1Database, userId: UserId): Promi
       name: mailboxes.name,
       signature: mailboxMembers.signature,
       spamLevel: mailboxes.spamLevel,
+      trashDays: mailboxes.trashDays,
+      spamDays: mailboxes.spamDays,
       addresses: sql<string>`(SELECT json_group_array(address) FROM
         (SELECT address FROM ${addresses} a WHERE a.mailbox_id = ${mailboxes}.id ORDER BY address))`,
       inbox: unreadIn('inbox'),
@@ -77,8 +79,9 @@ export async function listMailboxes(database: D1Database, userId: UserId): Promi
     .innerJoin(mailboxes, eq(mailboxes.id, mailboxMembers.mailboxId))
     .where(and(eq(mailboxMembers.userId, userId), isNull(mailboxes.deletesAt)))
     .orderBy(asc(mailboxes.name), asc(mailboxes.id));
-  return rows.map(({ inbox, spam, ...mailbox }) => ({
+  return rows.map(({ inbox, spam, trashDays, spamDays, ...mailbox }) => ({
     ...mailbox,
+    retention: { trash: trashDays, spam: spamDays },
     addresses: JSON.parse(mailbox.addresses) as string[],
     unread: { inbox, spam },
   }));

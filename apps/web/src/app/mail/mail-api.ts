@@ -5,6 +5,7 @@ import {
   mailboxListSchema,
   messageChangeResultSchema,
   messagePageSchema,
+  retentionPreviewSchema,
   type Mailbox,
   type MailboxId,
   type MailView,
@@ -13,6 +14,7 @@ import {
   type MessagePage,
   type SpamLevel,
   type WrittenBody,
+  type RetentionRequest,
 } from '@andoriko/contracts';
 import { firstValueFrom, type Observable } from 'rxjs';
 
@@ -40,6 +42,16 @@ export class MailApi {
 
   async saveSignature(id: MailboxId, signature: WrittenBody): Promise<void> {
     await firstValueFrom(this.http.put(`/api/mailboxes/${id}/signature`, { signature }));
+  }
+
+  /** Quantas mensagens o prazo apagaria logo. */
+  async previewRetention(id: MailboxId, request: RetentionRequest): Promise<number> {
+    const response = this.http.post<unknown>(`/api/mailboxes/${id}/retention-preview`, request);
+    return retentionPreviewSchema.parse(await firstValueFrom(response)).count;
+  }
+
+  async saveRetention(id: MailboxId, request: RetentionRequest): Promise<void> {
+    await firstValueFrom(this.http.put(`/api/mailboxes/${id}/retention`, request));
   }
 
   async saveSpamLevel(id: MailboxId, level: SpamLevel): Promise<void> {

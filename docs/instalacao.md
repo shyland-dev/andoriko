@@ -84,6 +84,10 @@ Em **Filtros e bloqueios**, cada pessoa diz o que as caixas que acessa fazem soz
 
 Um endereço ou domínio bloqueado vai direto para o spam. Também dá para bloquear pelo botão nos detalhes de uma mensagem.
 
+## Limpeza automática
+
+Nada sai da lixeira nem do spam sozinho até alguém escolher um prazo em **Limpeza automática**: 7, 30 ou 90 dias, por caixa e por pasta. Se já houver mensagens vencidas, a tela diz quantas antes de salvar. O prazo vale para todos os que acessam a caixa, e o que é apagado só volta por um backup.
+
 ## Importar mensagens
 
 Em **Importar mensagens**, cada pessoa traz arquivos `.mbox` e `.eml` para uma caixa que acessa. Para sair do Gmail, peça só "E-mail" no [Google Takeout](https://takeout.google.com), extraia o arquivo compactado e escolha o `.mbox` de dentro. Do Outlook, é preciso converter antes para `.mbox`.
