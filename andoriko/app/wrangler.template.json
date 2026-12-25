@@ -1,0 +1,49 @@
+{
+  "name": "andoriko",
+  "main": "app/worker.js",
+  "compatibility_date": "2026-12-17",
+  "vars": {
+    "APP_DOMAIN": ""
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "andoriko",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "RAW",
+      "bucket_name": "andoriko-raw"
+    },
+    {
+      "binding": "BACKUP",
+      "bucket_name": "andoriko-backup"
+    }
+  ],
+  "queues": {
+    "producers": [
+      {
+        "binding": "INBOUND",
+        "queue": "andoriko-inbound"
+      },
+      {
+        "binding": "OUTBOUND",
+        "queue": "andoriko-outbound"
+      },
+      {
+        "binding": "BACKUPS",
+        "queue": "andoriko-backup"
+      },
+      {
+        "binding": "INBOUND_FAILED",
+        "queue": "andoriko-inbound-failed"
+      },
+      {
+        "binding": "OUTBOUND_EVENTS",
+        "queue": "andoriko-outbound-events"
+      }
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "andoriko",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "deploy": "node app/cli/package-main.ts"
+  },
+  "dependencies": {
+    "jsonc-parser": "3.3.1",
+    "wrangler": "4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "APP_DOMAIN": {
+        "description": "Optional. A free subdomain of a domain in this account, such as `mail.example.com`. Leave it empty to start on `workers.dev`."
+      },
+      "DB": {
+        "description": "People, mailboxes and message index."
+      },
+      "RAW": {
+        "description": "Original messages and attachments."
+      },
+      "BACKUP": {
+        "description": "Daily backups."
+      },
+      "INBOUND": {
+        "description": "Received messages. Keep the end of the name: `-inbound`."
+      },
+      "INBOUND_FAILED": {
+        "description": "Messages to retry. Keep the end of the name: `-inbound-failed`."
+      },
+      "OUTBOUND": {
+        "description": "Messages to send. Keep the end of the name: `-outbound`."
+      },
+      "OUTBOUND_EVENTS": {
+        "description": "Delivery notices. Keep the end of the name: `-outbound-events`."
+      },
+      "BACKUPS": {
+        "description": "Backup steps. Keep the end of the name: `-backup`."
+      }
+    }
+  }
+}

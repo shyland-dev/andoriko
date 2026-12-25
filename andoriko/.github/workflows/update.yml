@@ -1,0 +1,32 @@
+# Traz a versão mais nova do Andoriko. Só roda quando você pede, em Actions > Update Andoriko.
+name: Update Andoriko
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Update and publish
+        env:
+          NAME: ${{ github.actor }}
+          EMAIL: ${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com
+        run: |
+          git fetch --depth 1 https://github.com/shyland-dev/andoriko.git deploy
+          # O wrangler.jsonc é desta instalação e não muda.
+          rm -rf app
+          git archive FETCH_HEAD:andoriko app package.json package-lock.json README.md LICENSE | tar -x
+          version=$(node -p 'require("./package.json").version')
+          git add --all
+          if git diff --cached --quiet; then
+            echo "Already on $version" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git -c user.name="$NAME" -c user.email="$EMAIL" commit -m "chore: andoriko $version"
+          git push
+          echo "Updated to $version. Cloudflare publishes it in a few minutes." >> "$GITHUB_STEP_SUMMARY"

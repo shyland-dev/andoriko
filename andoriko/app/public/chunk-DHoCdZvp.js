@@ -1,0 +1,1 @@
+var r={cloudflare:`Cloudflare`,resend:`Resend`,smtp:`SMTP`};export{r as t};

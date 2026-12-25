@@ -1,0 +1,1 @@
+function a(e,r){return e.valid?!0:(e.markAllAsTouched(),r.querySelector(`input.ng-invalid`)?.focus(),!1)}function o(e){return({value:r})=>e.safeParse(r).success?null:{schema:!0}}export{o as n,a as t};

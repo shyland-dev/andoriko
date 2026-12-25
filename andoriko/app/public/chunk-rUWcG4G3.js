@@ -1,0 +1,1 @@
+function o(i,a,n=1024){let[t,r]=i>=n**3?[i/n**3,`gigabyte`]:i>=n**2?[i/n**2,`megabyte`]:[i/n,`kilobyte`];return Math.max(t,.1).toLocaleString(a,{style:`unit`,unit:r,maximumFractionDigits:t<10?1:0})}export{o as t};

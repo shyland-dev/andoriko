@@ -1,0 +1,1 @@
+function e(o,t){let n=o.createElement(`a`);n.href=t,n.download=``,n.click()}export{e as t};

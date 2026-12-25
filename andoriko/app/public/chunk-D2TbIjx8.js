@@ -1,0 +1,1 @@
+var o=(i,n)=>i.kind===`worker`||i.kind===`forward`?n[i.kind](i.name):n[i.kind];export{o as t};

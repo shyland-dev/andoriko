@@ -1,0 +1,116 @@
+{
+  "name": "andoriko",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "assets": {
+    "directory": "public",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "observability": {
+    "enabled": true
+  },
+  "limits": {
+    "cpu_ms": 30000,
+    "subrequests": 1000000
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "andoriko",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "RAW",
+      "bucket_name": "andoriko-raw"
+    },
+    {
+      "binding": "BACKUP",
+      "bucket_name": "andoriko-backup"
+    }
+  ],
+  "send_email": [
+    {
+      "name": "EMAIL"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "LIVE",
+        "class_name": "LiveUpdates"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "LiveUpdates"
+      ]
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "*/15 * * * *"
+    ]
+  },
+  "queues": {
+    "producers": [
+      {
+        "binding": "INBOUND",
+        "queue": "andoriko-inbound"
+      },
+      {
+        "binding": "OUTBOUND",
+        "queue": "andoriko-outbound"
+      },
+      {
+        "binding": "BACKUPS",
+        "queue": "andoriko-backup"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "andoriko-inbound",
+        "max_batch_timeout": 1,
+        "max_retries": 5,
+        "retry_delay": 60,
+        "dead_letter_queue": "andoriko-inbound-failed"
+      },
+      {
+        "queue": "andoriko-inbound-failed",
+        "max_retries": 100,
+        "retry_delay": 600
+      },
+      {
+        "queue": "andoriko-outbound",
+        "max_batch_timeout": 1,
+        "max_retries": 10,
+        "retry_delay": 60
+      },
+      {
+        "queue": "andoriko-outbound-events",
+        "max_retries": 20,
+        "retry_delay": 60
+      },
+      {
+        "queue": "andoriko-backup",
+        "max_batch_size": 1,
+        "max_batch_timeout": 0,
+        "max_concurrency": 1,
+        "max_retries": 10,
+        "retry_delay": 60
+      }
+    ]
+  },
+  "no_bundle": true,
+  "find_additional_modules": false
+}
