@@ -81,6 +81,23 @@
             }
           </shy-list>
         }
+        @if (added(); as item) {
+          <shy-alert class="title" [intent]="item.route === 'ready' ? 'success' : 'warning'">
+            {{ messages().managedMailboxes.added[item.route](item.address) }}
+            @if (item.route !== 'ready' && isOwner()) {
+              <a
+                shyButton
+                slot="action"
+                size="sm"
+                variant="outline"
+                intent="neutral"
+                routerLink="/settings/domains"
+              >
+                {{ messages().domains.title }}
+              </a>
+            }
+          </shy-alert>
+        }
         <form
           class="shy-stack"
           #sent="ngForm"

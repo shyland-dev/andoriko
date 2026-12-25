@@ -20,7 +20,7 @@ import {
   type Zone,
 } from './cloudflare-api';
 import { diagnoseDomain, isInDomain } from './diagnose-domain';
-import { findToken, listAddresses, recordReceivingRequest, saveToken } from './domains.repository';
+import { findToken, listAddresses, recordRequest, saveToken } from './domains.repository';
 import { planReceiving } from './plan-receiving';
 
 const TOKEN_CONTEXT = 'cloudflare-token';
@@ -31,6 +31,9 @@ const FAILURES = {
   unreachable: () => new HttpError(422, 'cloudflare_unreachable', 'O Cloudflare não respondeu'),
   rejected: () => new HttpError(422, 'change_rejected', 'O Cloudflare não aceitou a mudança'),
 };
+
+export const previewOutdated = () =>
+  new HttpError(409, 'preview_outdated', 'O que vai mudar não é mais o que foi mostrado');
 
 /** Troca a falha do Cloudflare por uma que a tela sabe explicar. */
 async function explainFailure<Result>(action: () => Promise<Result>): Promise<Result> {
@@ -57,7 +60,7 @@ export async function connectToken(env: Env, actor: User, token: string): Promis
   await saveToken(env.DB, actor, sealed);
 }
 
-async function openApi(env: Env): Promise<CloudflareApi | 'missing' | 'unreadable'> {
+export async function openApi(env: Env): Promise<CloudflareApi | 'missing' | 'unreadable'> {
   const sealed = await findToken(env.DB);
   if (sealed === undefined) return 'missing';
   try {
@@ -110,7 +113,7 @@ export async function listDomains(env: Env): Promise<DomainList> {
 }
 
 /** Abre o Cloudflare em um domínio que o token alcança. */
-async function withZone<Result>(
+export async function withZone<Result>(
   env: Env,
   domain: string,
   action: (api: CloudflareApi, zone: Zone) => Promise<Result>,
@@ -170,10 +173,8 @@ export async function connectReceiving(
   await withZone(env, domain, async (api, zone) => {
     const plan = await planReceiving(api, zone, host);
     if (plan.isReady) return;
-    if (plan.version !== version || plan.blockers.length > 0) {
-      throw new HttpError(409, 'preview_outdated', 'O que vai mudar não é mais o que foi mostrado');
-    }
-    await recordReceivingRequest(env.DB, actor, host);
+    if (plan.version !== version || plan.blockers.length > 0) throw previewOutdated();
+    await recordRequest(env.DB, actor, { kind: 'receiving_requested', host });
     await api.enableRouting(zone.id, host);
   });
 }

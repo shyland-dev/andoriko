@@ -50,13 +50,15 @@ pnpm andoriko address add contato@example.com --mailbox "Contato"
 
 O comando mostra o que vai criar e pede confirmação. As outras regras e o catch-all do domínio não mudam. Se o endereço já tiver uma regra, ele para sem alterar nada.
 
-Caixas, endereços e quem acessa também se mudam em **Gerenciar caixas**. Um endereço incluído pela tela só recebe depois que o comando acima criar a regra dele no Cloudflare.
+Caixas, endereços e quem acessa também se mudam em **Gerenciar caixas**. Com um token guardado em **Domínios**, o endereço incluído já ganha a regra dele no Cloudflare, e a tela avisa se ainda falta algo. Sem o token, a regra vem do comando acima.
 
 ## Conferir os domínios pela tela
 
 Em **Domínios**, o dono pode guardar um token do Cloudflare. O botão abre a criação dele com as permissões marcadas: troque "All Domains" por "Specified Domains" e escolha só os que o Andoriko vai usar. A tela mostra o que falta em cada um, sem mudar nada.
 
 Se o recebimento está desligado ou falta um registro, o botão **Resolver** mostra o que o Cloudflare vai criar no DNS. Nada muda até apertar **Ligar recebimento**. Se outro serviço recebe hoje pelo domínio, a tela diz qual e para: o token não edita o DNS, então os registros dele saem pelo painel do Cloudflare.
+
+Na mesma tela, um endereço ou a regra geral que hoje vai a outro sistema pode passar para o Andoriko. A pergunta mostra para onde vai agora, e o destino anterior fica em **Atividades**. As etiquetas (`nome+etiqueta@`) valem para o domínio inteiro, inclusive para os endereços de outros sistemas.
 
 ## Ativar o envio em um domínio
 

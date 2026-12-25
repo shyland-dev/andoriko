@@ -2,6 +2,8 @@ import {
   cloudflareTokenRequestSchema,
   domainNameSchema,
   receivingRequestSchema,
+  routeRequestSchema,
+  subaddressingRequestSchema,
 } from '@andoriko/contracts';
 import { Hono } from 'hono';
 
@@ -13,6 +15,7 @@ import {
   requireUser,
   type UserEnv,
 } from '../auth/require-user';
+import { changeSubaddressing, routeToAndoriko } from './change-routes';
 import { deleteToken } from './domains.repository';
 import {
   connectReceiving,
@@ -40,6 +43,18 @@ export const domainRoutes = new Hono<UserEnv>()
     const request = await readJson(context, receivingRequestSchema);
     const domain = context.req.param('domain');
     await connectReceiving(context.env, context.get('user'), domain, request);
+    return context.body(null, 204);
+  })
+  .post('/:domain/route', requireConfirmedIdentity, smallBody, async (context) => {
+    const request = await readJson(context, routeRequestSchema);
+    const domain = context.req.param('domain');
+    await routeToAndoriko(context.env, context.get('user'), domain, request);
+    return context.body(null, 204);
+  })
+  .put('/:domain/subaddressing', requireConfirmedIdentity, smallBody, async (context) => {
+    const { isOn } = await readJson(context, subaddressingRequestSchema);
+    const domain = context.req.param('domain');
+    await changeSubaddressing(context.env, context.get('user'), domain, isOn);
     return context.body(null, 204);
   });
 

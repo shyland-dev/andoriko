@@ -1,12 +1,14 @@
-import type { ActivityEvent } from '@andoriko/contracts';
+import type { ActivityEvent, MailRoute } from '@andoriko/contracts';
 
 import type { Messages } from '../../i18n/pt-br';
+import { describeRoute } from '../domains/describe-route';
 import { PROVIDER_NAMES } from '../sending/provider-names';
 
 export function describeActivity(
   event: ActivityEvent,
-  { activities, people }: Messages,
+  { activities, domains, people }: Messages,
 ): { icon: string; text: string } {
+  const today = ({ from }: { from: MailRoute }) => describeRoute(from, domains.routes);
   switch (event.kind) {
     case 'sending_provider_changed': {
       const provider = PROVIDER_NAMES[event.provider];
@@ -16,6 +18,15 @@ export function describeActivity(
       return { icon: 'globe', text: activities.cloudflareTokenChanged[event.change] };
     case 'receiving_requested':
       return { icon: 'globe', text: activities.receivingRequested(event.host) };
+    case 'address_route_requested':
+      return { icon: 'globe', text: activities.addressRouteRequested(event.address, today(event)) };
+    case 'catch_all_requested':
+      return { icon: 'globe', text: activities.catchAllRequested(event.domain, today(event)) };
+    case 'subaddressing_requested':
+      return {
+        icon: 'globe',
+        text: activities.subaddressingRequested[event.isOn ? 'on' : 'off'](event.domain),
+      };
     case 'delivery_retried':
       return { icon: 'arrow-clockwise', text: activities.deliveryRetried(event.recipient) };
     case 'person_invited':

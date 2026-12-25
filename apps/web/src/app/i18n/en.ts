@@ -672,8 +672,37 @@ export const en: Messages = {
     outOfReach: 'Out of the token reach',
     checksLabel: 'Checks',
     checkAgain: 'Check again',
-    resolve: 'Fix',
-    resolveLabel: (title: string) => `Fix: ${title}`,
+    actions: {
+      resolve: 'Fix',
+      change: 'Change',
+      turnOn: 'Turn on',
+      turnOff: 'Turn off',
+      confirm: 'Change on Cloudflare',
+    },
+    confirm: {
+      route: {
+        title: (address: string) => `Take ${address} to Andoriko?`,
+        message: (today: string) =>
+          `Today: ${today} New messages will only reach Andoriko. To go back, use the Cloudflare dashboard.`,
+      },
+      catchAll: {
+        title: 'Take the general rule to Andoriko?',
+        message: (today: string, domain: string) =>
+          `Today: ${today} The change applies to every address of ${domain} without a rule of its own: Andoriko receives the ones in a mailbox and refuses the others. To go back, use the Cloudflare dashboard.`,
+      },
+      subaddressing: {
+        on: {
+          title: 'Turn on tags?',
+          message: (domain: string) =>
+            `It applies to every address of ${domain}, including the ones in other systems: name+tag@ will follow the rule of name@.`,
+        },
+        off: {
+          title: 'Turn off tags?',
+          message: (domain: string) =>
+            `It applies to every address of ${domain}: name+tag@ will follow the general rule.`,
+        },
+      },
+    },
     receiving: {
       title: (host: string) => `Receive at ${host}`,
       description:
@@ -710,7 +739,7 @@ export const en: Messages = {
     token: {
       title: 'Cloudflare access',
       missing:
-        'A token lets Andoriko read your domains. It is optional: without it, everything is still possible from the command line.',
+        'A token lets Andoriko read and adjust your domains. It is optional: without it, everything is still possible from the command line.',
       active:
         'The token is stored encrypted and is never shown. It only reaches the domains picked when creating it.',
       refused:
@@ -731,7 +760,7 @@ export const en: Messages = {
       remove: 'Remove token',
       removeTitle: 'Remove the token?',
       removeWarning:
-        'Andoriko stops reading your domains. Receiving and sending stay as they are. The token remains valid on Cloudflare until you delete it there.',
+        'Andoriko stops reading and adjusting your domains. Receiving and sending stay as they are. The token remains valid on Cloudflare until you delete it there.',
     },
     routes: {
       andoriko: 'Goes to Andoriko.',
@@ -776,8 +805,7 @@ export const en: Messages = {
       address: {
         ok: 'Messages reach Andoriko.',
         viaCatchAll: 'Messages reach Andoriko through the general rule of the domain.',
-        noRule: (address: string) =>
-          `No rule takes the messages to Andoriko, and they are refused. To create one, run "pnpm andoriko address add ${address}".`,
+        noRule: 'No rule takes the messages to Andoriko, and they are refused.',
         diverted: (route: string, isCatchAll: boolean) =>
           isCatchAll
             ? `Does not reach Andoriko, because the general rule of the domain applies. ${route}`
@@ -853,7 +881,16 @@ export const en: Messages = {
     rename: 'Rename',
     addresses: 'Addresses',
     addressesDescription:
-      'An address only receives when its domain forwards to Andoriko. To create the forwarding, run "pnpm andoriko address add" with the same address.',
+      'With a Cloudflare token stored in Domains, a new address starts receiving right away. Without it, use "pnpm andoriko address add".',
+    added: {
+      ready: (address: string) => `${address} already receives in this mailbox.`,
+      receiving_off: (address: string) =>
+        `${address} is in the mailbox, but the domain does not receive through Cloudflare yet. The owner turns on receiving in Domains.`,
+      elsewhere: (address: string) =>
+        `${address} is in the mailbox, but its messages go somewhere else today. The owner decides the change in Domains.`,
+      unknown: (address: string) =>
+        `${address} is in the mailbox, but its rule could not be created on Cloudflare. The owner fixes it in Domains, or with "pnpm andoriko address add ${address}".`,
+    },
     newAddress: 'New address',
     addressInvalid: 'Enter a full address, without the + sign',
     addAddress: 'Add address',
@@ -961,6 +998,14 @@ export const en: Messages = {
     personDeleted: (name: string) => `The account of ${name} was erased at the end of the period`,
     deliveryRetried: (recipient: string) => `Tried the message to ${recipient} again`,
     receivingRequested: (host: string) => `Asked Cloudflare to turn on receiving for ${host}`,
+    addressRouteRequested: (address: string, from: string) =>
+      `Asked to take ${address} to Andoriko. Before: ${from}`,
+    catchAllRequested: (domain: string, from: string) =>
+      `Asked to take the general rule of ${domain} to Andoriko. Before: ${from}`,
+    subaddressingRequested: {
+      on: (domain: string) => `Asked to turn on tags for ${domain}`,
+      off: (domain: string) => `Asked to turn off tags for ${domain}`,
+    },
     cloudflareTokenChanged: {
       saved: 'Stored a Cloudflare token',
       removed: 'Removed the Cloudflare token',

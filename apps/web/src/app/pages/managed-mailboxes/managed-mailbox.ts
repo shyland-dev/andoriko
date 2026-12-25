@@ -6,6 +6,7 @@ import {
   ElementRef,
   inject,
   input,
+  signal,
   untracked,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -18,6 +19,7 @@ import { RouterLink } from '@angular/router';
 import {
   mailboxAddressSchema,
   mailboxNameRequestSchema,
+  type AddressRoute,
   type ManagedMailbox,
   type User,
 } from '@andoriko/contracts';
@@ -115,6 +117,11 @@ export class ManagedMailboxPage {
       }))
       .filter(({ isMember, status }) => isMember || status === 'active');
   });
+  /** O último endereço incluído e se ele já recebe. */
+  protected readonly added = signal<{ address: string; route: AddressRoute } | undefined>(
+    undefined,
+  );
+  protected readonly isOwner = computed(() => this.user()?.role === 'owner');
   protected readonly nameForm = this.builder.group({
     name: ['', matchesSchema(mailboxNameRequestSchema.shape.name)],
   });
@@ -141,16 +148,20 @@ export class ManagedMailboxPage {
 
   protected async addAddress({ id }: ManagedMailbox, form: FormGroupDirective): Promise<void> {
     if (this.addressing.sending() || !readyToSend(this.addressForm, this.host)) return;
-    const { address } = this.addressForm.getRawValue();
-    if (await this.run(this.addressing, () => this.api.addAddress(id, address))) {
-      // Só `reset` deixaria o formulário como enviado, e o campo vazio apareceria com erro.
-      form.resetForm();
-    }
+    const address = this.addressForm.getRawValue().address.trim().toLowerCase();
+    this.added.set(undefined);
+    const result = await this.addressing.run(() => this.api.addAddress(id, address));
+    if (!result.ok) return;
+    this.added.set({ address, route: result.value });
+    this.data.reload();
+    // Só `reset` deixaria o formulário como enviado, e o campo vazio apareceria com erro.
+    form.resetForm();
   }
 
   protected async removeAddress({ id }: ManagedMailbox, address: string): Promise<void> {
     const texts = this.messages().managedMailboxes.removeAddress;
     if (await this.confirm(texts.title(address), texts.warning, texts.action, 'danger')) {
+      this.added.set(undefined);
       await this.run(this.addressing, () => this.api.removeAddress(id, address));
     }
   }

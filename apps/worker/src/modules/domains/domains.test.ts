@@ -1,9 +1,11 @@
 import {
   activityPageSchema,
+  addressAddedSchema,
   domainDiagnosisSchema,
   domainListSchema,
   receivingPlanSchema,
   type DomainDiagnosis,
+  type MailRoute,
 } from '@andoriko/contracts';
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,7 +17,9 @@ const ZONE = '0123456789abcdef0123456789abcdef';
 const PATH = '/api/domains/example.com';
 const run = (sql: string) => env.DB.prepare(sql).run();
 
+const RULE = 'fedcba9876543210fedcba9876543210';
 const rule = (value: string | null, action: string, target?: string, enabled = true) => ({
+  id: RULE,
   enabled,
   priority: 0,
   matchers: [value === null ? { type: 'all' } : { type: 'literal', field: 'to', value }],
@@ -47,14 +51,15 @@ function fakeCloudflare(
     routing?: object;
     rules?: object[];
     required?: object;
-    enable?: () => number;
+    /** Resposta das mudanças. */
+    change?: () => number;
     dns?: Record<string, string[]>;
     status?: (path: string) => number;
   } = {},
 ) {
   const { zones = [{ id: ZONE, name: 'example.com', status: 'active' }] } = changes;
   const { routing = { enabled: true, status: 'ready', support_subaddress: true } } = changes;
-  const { rules = [], dns = READY_DNS, status = () => 200, enable = () => 200 } = changes;
+  const { rules = [], dns = READY_DNS, status = () => 200, change = () => 200 } = changes;
   const requests: { method: string; path: string; authorization: string | null; body: unknown }[] =
     [];
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
@@ -72,12 +77,11 @@ function fakeCloudflare(
     }
     const path = url.pathname.replace('/client/v4', '');
     if (status(path) !== 200) return Promise.resolve(new Response('{}', { status: status(path) }));
+    if (request.method !== 'GET') {
+      return Promise.resolve(Response.json({ result: null }, { status: change() }));
+    }
     if (path.endsWith('/email/routing')) return Promise.resolve(Response.json({ result: routing }));
     if (path.endsWith('/email/routing/dns')) {
-      if (request.method === 'POST') {
-        const code = enable();
-        return Promise.resolve(Response.json({ result: routing }, { status: code }));
-      }
       const host = url.searchParams.get('subdomain') ?? 'example.com';
       return Promise.resolve(Response.json({ result: changes.required ?? required(host) }));
     }
@@ -437,7 +441,7 @@ describe('ligar o recebimento', () => {
     [429, 'cloudflare_unreachable'],
     [500, 'cloudflare_unreachable'],
   ])('depois de um %s, repetir continua de onde parou', async (status, code) => {
-    reset({ ...OFF, enable: () => status });
+    reset({ ...OFF, change: () => status });
     const { version } = await preview();
     const failed = await connect(version);
     expect([failed.status, await errorCode(failed)]).toEqual([422, code]);
@@ -528,5 +532,180 @@ describe('ligar o recebimento', () => {
     expect(await errorCode(await connect(version))).toBe('role_required');
     expect((await call('GET', RECEIVING, { cookie: owner })).status).toBe(403);
     expect(changesIn(requests)).toEqual([]);
+  });
+});
+
+describe('regras e etiquetas', () => {
+  const RULES = `/client/v4/zones/${ZONE}/email/routing/rules`;
+  const OTHER: MailRoute = { kind: 'worker', name: 'outro' };
+  const reset = (changes: Parameters<typeof fakeCloudflare>[0]) => {
+    vi.restoreAllMocks();
+    return fakeCloudflare(changes);
+  };
+  const changesIn = (requests: ReturnType<typeof fakeCloudflare>) =>
+    requests
+      .filter(({ method }) => method !== 'GET')
+      .map(({ method, path, body }) => [method, path, JSON.parse(String(body)) as unknown]);
+  const route = (address: string | null, from: MailRoute, domain = 'example.com') =>
+    call('POST', `/api/domains/${domain}/route`, { cookie: owner, body: { address, from } });
+  const setTags = (isOn: boolean) =>
+    call('PUT', `${PATH}/subaddressing`, { cookie: owner, body: { isOn } });
+  async function recorded() {
+    const page = await call('GET', '/api/activities', { cookie: owner });
+    const { activities } = activityPageSchema.parse(await page.json());
+    return activities.map(({ event }) => event).filter(({ kind }) => kind.endsWith('_requested'));
+  }
+  const toAndoriko = (address: string) => ({
+    name: `Andoriko: ${address}`,
+    priority: 0,
+    matchers: [{ type: 'literal', field: 'to', value: address }],
+    enabled: true,
+    actions: [{ type: 'worker', value: ['andoriko'] }],
+  });
+
+  beforeEach(async () => {
+    fakeCloudflare();
+    await save();
+  });
+
+  it('cria a regra de um endereço que não ia a lugar nenhum', async () => {
+    const requests = reset({});
+    expect((await route('ana@example.com', { kind: 'none' })).status).toBe(204);
+    expect(changesIn(requests)).toEqual([['POST', RULES, toAndoriko('ana@example.com')]]);
+    expect(await recorded()).toEqual([
+      { kind: 'address_route_requested', address: 'ana@example.com', from: { kind: 'none' } },
+    ]);
+  });
+
+  it('troca a regra de outro sistema só se ela ainda é a que a pessoa viu', async () => {
+    const requests = reset({ rules: [rule('Ana@example.com', 'worker', 'outro')] });
+    for (const seen of [{ kind: 'none' }, { kind: 'worker', name: 'x' }] as const) {
+      const refused = await route('ana@example.com', seen);
+      expect([refused.status, await errorCode(refused)]).toEqual([409, 'preview_outdated']);
+    }
+    expect(changesIn(requests)).toEqual([]);
+    expect(await recorded()).toEqual([]);
+    expect((await route('ana@example.com', OTHER)).status).toBe(204);
+    expect(changesIn(requests)).toEqual([
+      ['PUT', `${RULES}/${RULE}`, toAndoriko('ana@example.com')],
+    ]);
+    expect(await recorded()).toEqual([
+      { kind: 'address_route_requested', address: 'ana@example.com', from: OTHER },
+    ]);
+  });
+
+  it('religa a regra desligada, em vez de criar outra', async () => {
+    const requests = reset({ rules: [rule('ana@example.com', 'worker', 'andoriko', false)] });
+    expect((await route('ana@example.com', { kind: 'none' })).status).toBe(204);
+    expect(changesIn(requests).map(([method]) => method)).toEqual(['PUT']);
+  });
+
+  it('muda a regra geral, e repetir não faz nada', async () => {
+    const requests = reset({ rules: [rule(null, 'worker', 'outro')] });
+    expect((await route(null, { kind: 'none' })).status).toBe(409);
+    expect((await route(null, OTHER)).status).toBe(204);
+    expect(changesIn(requests)).toEqual([
+      [
+        'PUT',
+        `${RULES}/catch_all`,
+        {
+          name: 'Andoriko',
+          matchers: [{ type: 'all' }],
+          enabled: true,
+          actions: [{ type: 'worker', value: ['andoriko'] }],
+        },
+      ],
+    ]);
+    const again = reset({ rules: [rule(null, 'worker', 'andoriko')] });
+    expect((await route(null, OTHER)).status).toBe(204);
+    expect((await route('ana@example.com', OTHER)).status).toBe(204);
+    expect(changesIn(again)).toEqual([]);
+    expect(await recorded()).toEqual([
+      { kind: 'catch_all_requested', domain: 'example.com', from: OTHER },
+    ]);
+  });
+
+  it('não cria regra para endereço que não é de uma caixa aberta deste domínio', async () => {
+    const requests = reset({});
+    for (const address of ['sumiu@example.com', 'x@example.com', 'ana@example.org']) {
+      expect((await route(address, { kind: 'none' })).status).toBe(404);
+    }
+    expect((await route('ana@example.com', { kind: 'none' }, 'example.org')).status).toBe(404);
+    expect(changesIn(requests)).toEqual([]);
+  });
+
+  it('liga e desliga as etiquetas, só quando muda', async () => {
+    const requests = reset({ routing: { enabled: true, status: 'ready' } });
+    expect((await setTags(false)).status).toBe(204);
+    expect((await setTags(true)).status).toBe(204);
+    const path = `/client/v4/zones/${ZONE}/email/routing`;
+    expect(changesIn(requests)).toEqual([['PATCH', path, { support_subaddress: true }]]);
+    expect(await recorded()).toEqual([
+      { kind: 'subaddressing_requested', domain: 'example.com', isOn: true },
+    ]);
+  });
+
+  it('exige a identidade confirmada', async () => {
+    const requests = reset({});
+    await run('UPDATE sessions SET verified_at = 0');
+    expect(await errorCode(await route(null, { kind: 'none' }))).toBe('confirmation_required');
+    expect(await errorCode(await setTags(false))).toBe('confirmation_required');
+    await run("UPDATE users SET role = 'admin'");
+    expect(await errorCode(await route(null, { kind: 'none' }))).toBe('role_required');
+    expect(changesIn(requests)).toEqual([]);
+  });
+
+  describe('endereço novo em uma caixa', () => {
+    const MAILBOX = '019b4d5e-0001-7000-8000-000000000001';
+    async function add(address = 'novo@example.com') {
+      const path = `/api/managed-mailboxes/${MAILBOX}/addresses`;
+      const response = await call('POST', path, { cookie: owner, body: { address } });
+      expect(response.status).toBe(200);
+      return addressAddedSchema.parse(await response.json()).route;
+    }
+    beforeEach(async () => {
+      await run(`INSERT INTO mailboxes (id, name, created_at) VALUES ('${MAILBOX}', 'Nova', 1)`);
+    });
+
+    it('já passa a receber, mesmo incluído por um admin', async () => {
+      await run("UPDATE users SET role = 'admin'");
+      const requests = reset({ rules: [rule(null, 'drop', undefined, false)] });
+      expect(await add()).toBe('ready');
+      expect(changesIn(requests)).toEqual([['POST', RULES, toAndoriko('novo@example.com')]]);
+    });
+
+    it('avisa se o domínio ainda não recebe', async () => {
+      const requests = reset({ routing: { enabled: false, status: 'unconfigured' } });
+      expect(await add()).toBe('receiving_off');
+      expect(changesIn(requests)).toHaveLength(1);
+    });
+
+    it.each([
+      ['regra de outro sistema', [rule('novo@example.com', 'worker', 'outro')]],
+      ['regra desligada de outro sistema', [rule('novo@example.com', 'forward', 'a@b.c', false)]],
+      ['regra geral de outro sistema', [rule(null, 'worker', 'outro')]],
+      ['regra geral que descarta', [rule(null, 'drop')]],
+    ])('%s: inclui, mas não desvia nada', async (_, rules) => {
+      const requests = reset({ rules });
+      expect(await add()).toBe('elsewhere');
+      expect(changesIn(requests)).toEqual([]);
+    });
+
+    it('com a regra geral no Andoriko, não gasta uma regra', async () => {
+      const requests = reset({ rules: [rule(null, 'worker', 'andoriko')] });
+      expect(await add()).toBe('ready');
+      expect(changesIn(requests)).toEqual([]);
+    });
+
+    it('uma falha no Cloudflare não desfaz a inclusão', async () => {
+      reset({ change: () => 500 });
+      expect(await add()).toBe('unknown');
+      reset({ status: () => 401 });
+      expect(await add('outro@example.com')).toBe('unknown');
+      reset({});
+      expect(await add('a@example.net')).toBe('unknown');
+      const count = "SELECT COUNT(*) AS n FROM addresses WHERE mailbox_id = '" + MAILBOX + "'";
+      expect(await env.DB.prepare(count).first('n')).toBe(3);
+    });
   });
 });

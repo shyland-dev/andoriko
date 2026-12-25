@@ -2,6 +2,7 @@ import { MAX_ROUTING_RULES, type DomainDiagnosis, type MailRoute } from '@andori
 
 import type { Messages } from '../../i18n/pt-br';
 import { PROVIDER_NAMES } from '../sending/provider-names';
+import { describeRoute } from './describe-route';
 
 /** `problem`: algo não funciona. `warning`: funciona, mas merece atenção. */
 export type CheckLevel = 'ok' | 'info' | 'warning' | 'problem';
@@ -12,9 +13,15 @@ export interface Check {
   title: string;
   /** O que é e o que resolve. */
   detail: string;
-  /** Domínio ou subdomínio em que ligar o recebimento resolve. */
-  connects?: string;
+  repair?: Repair;
 }
+
+/** O que a pessoa pode fazer sem sair da tela. */
+export type Repair =
+  | { kind: 'connect'; host: string }
+  /** `address` vazio é a regra geral. `today` é para onde vai hoje, por extenso. */
+  | { kind: 'route'; address: string | null; from: MailRoute; today: string }
+  | { kind: 'subaddressing'; isOn: boolean };
 
 /** A partir daqui, vale trocar as regras pelo catch-all. */
 const MANY_RULES = MAX_ROUTING_RULES * 0.9;
@@ -25,13 +32,10 @@ const LEVELS: readonly CheckLevel[] = ['problem', 'warning', 'info', 'ok'];
 export function describeDiagnosis(diagnosis: DomainDiagnosis, messages: Messages): Check[] {
   const { domain, routing, catchAll, rules, unknownAddresses } = diagnosis;
   const { checks, routes } = messages.domains;
-  const describeRoute = (route: MailRoute) =>
-    route.kind === 'worker' || route.kind === 'forward'
-      ? routes[route.kind](route.name)
-      : routes[route.kind];
+  const describe = (route: MailRoute) => describeRoute(route, routes);
   const items: Check[] = [];
-  const add = (id: string, level: CheckLevel, title: string, detail: string, connects?: string) => {
-    items.push({ id, level, title, detail, ...(connects !== undefined && { connects }) });
+  const add = (id: string, level: CheckLevel, title: string, detail: string, repair?: Repair) => {
+    items.push({ id, level, title, detail, ...(repair && { repair }) });
   };
 
   if (!diagnosis.isActive) add('zone', 'problem', checks.zone.title, checks.zone.detail);
@@ -40,7 +44,7 @@ export function describeDiagnosis(diagnosis: DomainDiagnosis, messages: Messages
     routing === 'ready' ? 'ok' : 'problem',
     checks.routing.title,
     checks.routing[routing],
-    routing !== 'ready' && diagnosis.isActive ? domain : undefined,
+    routing !== 'ready' && diagnosis.isActive ? { kind: 'connect', host: domain } : undefined,
   );
   for (const { host, receives, provider, canSend, dmarc } of diagnosis.hosts) {
     const mx = receives ? checks.mx.ok : checks.mx.elsewhere;
@@ -49,7 +53,7 @@ export function describeDiagnosis(diagnosis: DomainDiagnosis, messages: Messages
       receives ? 'ok' : 'problem',
       checks.mx.title(host),
       mx,
-      !receives && routing === 'ready' ? host : undefined,
+      !receives && routing === 'ready' ? { kind: 'connect', host } : undefined,
     );
     add(
       `sending:${host}`,
@@ -76,19 +80,34 @@ export function describeDiagnosis(diagnosis: DomainDiagnosis, messages: Messages
         ? checks.address.viaCatchAll
         : checks.address.ok
       : route.kind === 'none'
-        ? checks.address.noRule(address)
-        : checks.address.diverted(describeRoute(route), isCatchAll);
-    add(`address:${address}`, isOurs ? 'ok' : 'problem', address, detail);
+        ? checks.address.noRule
+        : checks.address.diverted(describe(route), isCatchAll);
+    add(
+      `address:${address}`,
+      isOurs ? 'ok' : 'problem',
+      address,
+      detail,
+      isOurs ? undefined : { kind: 'route', address, from: route, today: describe(route) },
+    );
   }
   for (const address of unknownAddresses) {
     add(`unknown:${address}`, 'warning', address, checks.unknownAddress);
   }
-  add('catch-all', 'info', checks.catchAll, describeRoute(catchAll));
+  add(
+    'catch-all',
+    'info',
+    checks.catchAll,
+    describe(catchAll),
+    catchAll.kind === 'andoriko'
+      ? undefined
+      : { kind: 'route', address: null, from: catchAll, today: describe(catchAll) },
+  );
   add(
     'subaddressing',
     'info',
     checks.subaddressing.title(domain),
     diagnosis.subaddressing ? checks.subaddressing.on : checks.subaddressing.off,
+    { kind: 'subaddressing', isOn: !diagnosis.subaddressing },
   );
   add(
     'rules',

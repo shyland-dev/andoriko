@@ -1,5 +1,6 @@
 import * as z from 'zod';
 
+import { mailboxAddressSchema } from './managed-mailbox';
 import { domainNameSchema, sendProviderKindSchema } from './send-provider';
 import './zod-config';
 
@@ -140,3 +141,15 @@ export const receivingRequestSchema = z.strictObject({
   version: z.string().max(100),
 });
 export type ReceivingRequest = z.infer<typeof receivingRequestSchema>;
+
+/** `POST /api/domains/:domain/route`: leva ao Andoriko um endereço de uma caixa ou a regra geral. */
+export const routeRequestSchema = z.strictObject({
+  /** Vazio para a regra geral. */
+  address: mailboxAddressSchema.nullable(),
+  /** Para onde vai hoje, como a pessoa viu. Se já for outro lugar, nada muda. */
+  from: mailRouteSchema,
+});
+export type RouteRequest = z.infer<typeof routeRequestSchema>;
+
+/** `PUT /api/domains/:domain/subaddressing` */
+export const subaddressingRequestSchema = z.strictObject({ isOn: z.boolean() });

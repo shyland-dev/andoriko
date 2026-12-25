@@ -1,8 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import {
+  addressAddedSchema,
   mailboxCreatedSchema,
   managedMailboxListSchema,
+  type AddressRoute,
   type MailboxId,
   type MailboxStatus,
   type ManagedMailbox,
@@ -35,8 +37,12 @@ export class ManagedMailboxesApi {
     await firstValueFrom(this.http.put(`${URL}/${id}/status`, { status }));
   }
 
-  async addAddress(id: MailboxId, address: string): Promise<void> {
-    await firstValueFrom(this.http.post(`${URL}/${id}/addresses`, { address }));
+  /** Diz se o endereço já recebe. */
+  async addAddress(id: MailboxId, address: string): Promise<AddressRoute> {
+    const body = await firstValueFrom(
+      this.http.post<unknown>(`${URL}/${id}/addresses`, { address }),
+    );
+    return addressAddedSchema.parse(body).route;
   }
 
   async removeAddress(id: MailboxId, address: string): Promise<void> {

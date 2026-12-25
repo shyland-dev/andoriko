@@ -10,6 +10,9 @@
       <p class="description" role="status">{{ summary() }}</p>
     }
   </header>
+  @if (request.error(); as text) {
+    <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
+  }
   @if (error(); as text) {
     <shy-alert intent="danger">
       {{ text }}
@@ -39,18 +42,35 @@
             }
           </span>
           <p slot="secondary" class="detail">{{ check.detail }}</p>
-          @if (check.connects; as host) {
-            <a
-              slot="end"
-              shyButton
-              size="sm"
-              variant="outline"
-              [routerLink]="['/settings/domains', domain(), 'receiving']"
-              [queryParams]="{ host }"
-              [attr.aria-label]="messages().domains.resolveLabel(check.title)"
-            >
-              {{ messages().domains.resolve }}
-            </a>
+          @if (check.repair; as repair) {
+            <!-- Um elemento só: a lista não acha o que fica dentro de outro bloco. -->
+            <span slot="end">
+              @if (repair.kind === 'connect') {
+                <a
+                  shyButton
+                  size="sm"
+                  variant="outline"
+                  [routerLink]="['/settings/domains', domain(), 'receiving']"
+                  [queryParams]="{ host: repair.host }"
+                  [attr.aria-label]="labelOf(repair) + ': ' + check.title"
+                >
+                  {{ labelOf(repair) }}
+                </a>
+              } @else {
+                <button
+                  shyButton
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  [intent]="check.level === 'problem' ? 'primary' : 'neutral'"
+                  [attr.aria-label]="labelOf(repair) + ': ' + check.title"
+                  [disabled]="request.sending() || diagnosis.isLoading()"
+                  (click)="apply(repair)"
+                >
+                  {{ labelOf(repair) }}
+                </button>
+              }
+            </span>
           }
         </shy-list-item>
       }

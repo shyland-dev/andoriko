@@ -127,10 +127,27 @@ describe('ManagedMailboxPage', () => {
     input()
       ?.closest('form')
       ?.dispatchEvent(new Event('submit', { cancelable: true }));
-    app.http.expectOne(`${URL}/${ID}/addresses`).flush(null, OK);
+    app.http.expectOne(`${URL}/${ID}/addresses`).flush({ route: 'ready' });
     await app.answer();
     expect(input()?.value).toBe('');
+    expect(app.element.textContent).toContain('já recebe nesta caixa');
     expect(app.element.textContent).not.toContain('Digite um endereço completo');
+  });
+
+  it('se o endereço ainda não recebe, diz por que e leva a Domínios', async () => {
+    const app = await openOne();
+    app.type('input[type="email"]', ' Oi@example.com ');
+    app.element
+      .querySelector('input[type="email"]')
+      ?.closest('form')
+      ?.dispatchEvent(new Event('submit', { cancelable: true }));
+    const request = app.http.expectOne(`${URL}/${ID}/addresses`);
+    expect(request.request.body).toEqual({ address: 'oi@example.com' });
+    request.flush({ route: 'elsewhere' });
+    await app.answer();
+    const alert = app.element.querySelector('app-managed-mailbox shy-alert');
+    expect(alert?.textContent).toContain('oi@example.com está na caixa, mas hoje');
+    expect(alert?.querySelector('a')?.getAttribute('href')).toBe('/settings/domains');
   });
 
   it('em exclusão, só oferece trazer de volta', async () => {
