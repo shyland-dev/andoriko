@@ -172,6 +172,8 @@ O provedor é uma interface com `send()` e uma classificação de erro em tempor
 - **Privados:** só quem escreve vê o rascunho, mesmo em uma caixa compartilhada.
 - **Duas abas:** cada gravação diz qual revisão leu. Se outra aba salvou depois, a API responde `draft_changed` e não grava nada.
 - **Sem duplicar:** o id nasce na interface, e repetir uma gravação cuja resposta se perdeu dá o mesmo resultado.
+- **Corpo estruturado:** o editor manda uma lista fechada de elementos, e não HTML. O Worker monta dela o HTML e o texto da mensagem, então nada que venha do navegador vai direto para quem recebe.
+- **Enviar** (`POST /api/drafts/:id/send`) cria a mensagem e esconde o rascunho. Desfazer apaga a mensagem, e o rascunho volta sozinho. Ele só é apagado quando o provedor aceita o envio. Repetir o pedido devolve a mesma mensagem.
 - **Anexos** ficam em `drafts/<rascunho>/<anexo>` no R2, até 18 MiB somados. O arquivo é guardado antes do registro, então um anexo listado sempre existe.
 
 ## Modelo de dados

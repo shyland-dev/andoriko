@@ -1,5 +1,7 @@
 import * as z from 'zod';
 
+import { messageIdSchema } from './message';
+import { writtenBodySchema } from './written-body';
 import './zod-config';
 
 /** Criado pela interface: repetir uma gravação sem resposta não cria outro rascunho. */
@@ -35,7 +37,7 @@ export const draftContentSchema = z.strictObject({
     )
     .max(200),
   subject: headerText(998),
-  text: z.string().max(400_000),
+  body: writtenBodySchema,
 });
 export type DraftContent = z.infer<typeof draftContentSchema>;
 
@@ -75,6 +77,20 @@ export const draftSchema = z.strictObject({
   attachments: z.array(draftAttachmentSchema),
 });
 export type Draft = z.infer<typeof draftSchema>;
+
+/** O provedor aceita até este número, somando cópias. */
+export const MAX_RECIPIENTS = 50;
+
+/** O que falta para o endereço valer no envio. */
+export const recipientAddressSchema = z.email().max(254);
+
+/** `POST /api/drafts/:id/send`. Só sai a revisão que a pessoa está vendo. */
+export const draftSendRequestSchema = z.strictObject({ revision: z.int().min(1) });
+export type DraftSendRequest = z.infer<typeof draftSendRequestSchema>;
+
+/** Com o id, `DELETE /api/outbox/:id` desfaz, e o rascunho volta. */
+export const draftSendResultSchema = z.strictObject({ messageId: messageIdSchema });
+export type DraftSendResult = z.infer<typeof draftSendResultSchema>;
 
 /** `GET /api/drafts`: do mais recente ao mais antigo. */
 export const draftListSchema = z.strictObject({

@@ -3,13 +3,15 @@ import {
   draftListSchema,
   draftSaveResultSchema,
   draftSchema,
+  draftSendResultSchema,
   FILE_NAME_HEADER,
   MAX_ATTACHMENTS_SIZE,
   MAX_DRAFTS,
   type DraftContent,
+  type WrittenBody,
 } from '@andoriko/contracts';
 import { env, exports } from 'cloudflare:workers';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   call,
@@ -22,6 +24,11 @@ import {
   signIn,
 } from '../../../test/api';
 import { newId } from '../../ids';
+import worker from '../../index';
+import { UNDO_DELAY } from '../outbound/outbound.service';
+
+const say = (...lines: string[]): WrittenBody =>
+  lines.map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] }));
 
 const CONTENT: DraftContent = {
   from: 'contato@example.com',
@@ -30,7 +37,7 @@ const CONTENT: DraftContent = {
     { kind: 'bcc', name: '', address: 'incompleto' },
   ],
   subject: 'Orçamento',
-  text: 'Segue o\nvalor.',
+  body: say('Segue o', 'valor.'),
 };
 
 let cookie: string;
@@ -113,16 +120,18 @@ describe('salvar', () => {
 
   it('duas abas não se sobrescrevem em silêncio', async () => {
     await save(0);
-    expect(await saved(save(1, { text: 'primeira aba' }))).toBe(2);
-    const response = await save(1, { text: 'segunda aba' });
+    expect(await saved(save(1, { body: say('primeira aba') }))).toBe(2);
+    const response = await save(1, { body: say('segunda aba') });
     expect(response.status).toBe(409);
     expect(await errorCode(response)).toBe('draft_changed');
-    expect((await read()).content.text).toBe('primeira aba');
+    expect((await read()).content.body).toEqual(say('primeira aba'));
   });
 
   it('ao mesmo tempo, só uma gravação vale', async () => {
     await save(0);
-    const responses = await Promise.all(['a', 'b', 'c'].map((text) => save(1, { text })));
+    const responses = await Promise.all(
+      ['a', 'b', 'c'].map((text) => save(1, { body: say(text) })),
+    );
     expect(responses.map(({ status }) => status).toSorted()).toEqual([200, 409, 409]);
     expect((await read()).revision).toBe(2);
   });
@@ -130,8 +139,8 @@ describe('salvar', () => {
   it('repetir uma gravação sem resposta dá o mesmo resultado', async () => {
     expect(await saved(save(0))).toBe(1);
     expect(await saved(save(0))).toBe(1);
-    expect(await saved(save(1, { text: 'novo' }))).toBe(2);
-    expect(await saved(save(1, { text: 'novo' }))).toBe(2);
+    expect(await saved(save(1, { body: say('novo') }))).toBe(2);
+    expect(await saved(save(1, { body: say('novo') }))).toBe(2);
     expect(await list()).toHaveLength(1);
   });
 
@@ -145,7 +154,28 @@ describe('salvar', () => {
   it.each([
     ['quebra de linha no assunto', { subject: 'a\r\nBcc: x@example.org' }],
     ['quebra de linha no nome', { recipients: [{ kind: 'to', name: 'a\nb', address: 'a@b.co' }] }],
-    ['texto grande demais', { text: 'a'.repeat(400_001) }],
+    ['texto grande demais', { body: say('a'.repeat(500_001)) }],
+    [
+      'elemento fora da lista',
+      { body: [{ type: 'script', content: [] }] as unknown as WrittenBody },
+    ],
+    [
+      'link perigoso',
+      {
+        body: [
+          {
+            type: 'paragraph',
+            content: [
+              {
+                type: 'text',
+                text: 'a',
+                marks: [{ type: 'link', attrs: { href: 'javascript:1' } }],
+              },
+            ],
+          },
+        ],
+      },
+    ],
   ] as [string, Partial<DraftContent>][])('recusa %s', async (_, content) => {
     expect((await save(0, content)).status).toBe(400);
   });
@@ -153,7 +183,8 @@ describe('salvar', () => {
   it('para no limite de rascunhos', async () => {
     await env.DB.prepare(
       `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?)
-       INSERT INTO drafts SELECT 'r' || i, (SELECT id FROM users), '', '[]', '', '', 1, 0 FROM n`,
+       INSERT INTO drafts (id, user_id, from_address, recipients, subject, text, updated_at)
+       SELECT 'r' || i, (SELECT id FROM users), '', '[]', '', '', 0 FROM n`,
     )
       .bind(MAX_DRAFTS)
       .run();
@@ -212,6 +243,137 @@ describe('anexos', () => {
   });
 });
 
+describe('enviar', () => {
+  const RECIPIENTS: DraftContent['recipients'] = [
+    { kind: 'cc', name: '', address: 'BIA@example.org' },
+    { kind: 'to', name: 'Bia', address: ' bia@example.org' },
+    { kind: 'bcc', name: '', address: 'oculta@example.org' },
+  ];
+
+  const send = (revision = 1, as = cookie) =>
+    call('POST', `/api/drafts/${id}/send`, { cookie: as, body: { revision } });
+
+  async function sent(response: Promise<Response>): Promise<string> {
+    const result = await response;
+    expect(result.status).toBe(202);
+    return draftSendResultSchema.parse(await result.json()).messageId;
+  }
+
+  /** Entrega o aviso da fila depois do prazo de desfazer. Devolve o que o provedor recebeu. */
+  async function deliver(messageId: string) {
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(now + UNDO_DELAY);
+    const email = vi.fn((message: unknown) =>
+      Promise.resolve({ messageId: '<id@example.com>', message }),
+    );
+    const job = { id: 'aviso', timestamp: new Date(), attempts: 1, body: { messageId } };
+    const messages = [{ ...job, ack: vi.fn(), retry: vi.fn() }];
+    const batch = { queue: 'teste-outbound', messages } as unknown as MessageBatch;
+    await worker.queue(batch, { ...env, EMAIL: { send: email } });
+    return email;
+  }
+
+  beforeEach(async () => {
+    const mailbox = newId();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO mailboxes (id, name, created_at) VALUES (?, 'C', 0)").bind(
+        mailbox,
+      ),
+      env.DB.prepare('INSERT INTO mailbox_members SELECT ?, id FROM users').bind(mailbox),
+      env.DB.prepare("INSERT INTO addresses VALUES ('contato@example.com', ?)").bind(mailbox),
+    ]);
+    await save(0, { recipients: RECIPIENTS });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('sai com HTML e texto, uma vez por endereço, e o rascunho some', async () => {
+    const messageId = await sent(send());
+    expect(await list()).toEqual([]);
+    expect((await save(1)).status).toBe(404);
+    const email = await deliver(messageId);
+    expect(email).toHaveBeenCalledExactlyOnceWith({
+      from: { name: 'Ana', email: 'contato@example.com' },
+      to: [{ name: 'Bia', email: 'bia@example.org' }],
+      bcc: ['oculta@example.org'],
+      subject: 'Orçamento',
+      text: 'Segue o\nvalor.',
+      html: '<div>Segue o</div><div>valor.</div>',
+    });
+    expect(await env.DB.prepare('SELECT count(*) AS n FROM drafts').first('n')).toBe(0);
+    const body = await call('GET', `/api/messages/${messageId}/body`, { cookie });
+    expect(await body.json()).toMatchObject({ html: '<div>Segue o</div><div>valor.</div>' });
+  });
+
+  it('desfazer devolve o rascunho inteiro, que pode sair de novo', async () => {
+    const messageId = await sent(send());
+    const undo = await call('DELETE', `/api/outbox/${messageId}`, { cookie });
+    expect(undo.status).toBe(204);
+    expect(await read()).toMatchObject({ revision: 1, content: { body: CONTENT.body } });
+    expect(await env.RAW.head(`messages/${messageId}/body.html`)).toBeNull();
+    expect(await sent(send())).not.toBe(messageId);
+  });
+
+  it('repetir o pedido, mesmo ao mesmo tempo, dá uma mensagem só', async () => {
+    const ids = await Promise.all([sent(send()), sent(send()), sent(send())]);
+    expect(new Set(ids).size).toBe(1);
+    expect(await sent(send())).toBe(ids[0]);
+    expect(await env.DB.prepare('SELECT count(*) AS n FROM messages').first('n')).toBe(1);
+  });
+
+  it.each<[string, Partial<DraftContent>, string]>([
+    ['sem destinatário', { recipients: [] }, 'no_recipients'],
+    [
+      'endereço incompleto',
+      { recipients: [{ kind: 'to', name: '', address: 'bia@' }] },
+      'invalid_recipients',
+    ],
+    [
+      'destinatários demais',
+      {
+        recipients: Array.from({ length: 51 }, (_, index) => ({
+          kind: 'to' as const,
+          name: '',
+          address: `p${index.toString()}@example.org`,
+        })),
+      },
+      'too_many_recipients',
+    ],
+    ['endereço de outra pessoa', { from: 'alheia@example.com' }, 'sender_not_allowed'],
+  ])('recusa %s e mantém o rascunho', async (_, content, code) => {
+    await save(1, { recipients: RECIPIENTS, ...content });
+    expect(await errorCode(await send(2))).toBe(code);
+    expect((await read()).revision).toBe(2);
+  });
+
+  it('só envia a revisão que a pessoa está vendo', async () => {
+    await save(1, { recipients: RECIPIENTS, subject: 'Mudou em outra aba' });
+    expect(await errorCode(await send(1))).toBe('draft_changed');
+  });
+
+  it('não envia deixando os anexos para trás', async () => {
+    await upload(new Uint8Array(1));
+    expect(await errorCode(await send())).toBe('attachments_not_supported');
+  });
+
+  it('ninguém mais envia', async () => {
+    expect((await send(1, await addPerson())).status).toBe(404);
+    expect((await send(1, '')).status).toBe(401);
+    expect(await list()).toHaveLength(1);
+  });
+
+  it('sem o corpo guardado, tenta de novo em vez de mandar só o texto', async () => {
+    vi.spyOn(console, 'error').mockReturnValue();
+    const messageId = await sent(send());
+    await env.RAW.delete(`messages/${messageId}/body.html`);
+    expect(await deliver(messageId)).not.toHaveBeenCalled();
+    const status = env.DB.prepare('SELECT status FROM outbox').first('status');
+    expect(await status).toBe('scheduled');
+  });
+});
+
 describe('acesso', () => {
   it('ninguém mais lê, altera, apaga nem anexa', async () => {
     await save(0);
@@ -222,13 +384,13 @@ describe('acesso', () => {
     expect(await list(other)).toEqual([]);
     const refused = [
       await call('GET', `/api/drafts/${id}`, { cookie: other }),
-      await save(1, { text: 'invadido' }, other),
+      await save(1, { body: say('invadido') }, other),
       await call('DELETE', `/api/drafts/${id}`, { cookie: other }),
       await upload(new Uint8Array(1), {}, other),
       await call('DELETE', `/api/drafts/${id}/attachments/${attachmentId}`, { cookie: other }),
     ];
     expect(refused.map(({ status }) => status)).toEqual([404, 404, 404, 404, 404]);
-    expect((await save(0, { text: 'invadido' }, other)).ok).toBe(false);
+    expect((await save(0, { body: say('invadido') }, other)).ok).toBe(false);
     expect(await read()).toMatchObject({ revision: 1, content: CONTENT });
     expect(await files()).toBe(1);
   });

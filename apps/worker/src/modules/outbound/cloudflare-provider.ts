@@ -40,7 +40,7 @@ const toAddress = ({ name, address }: Person) => (name === '' ? address : { name
 
 export function createCloudflareProvider(binding: SendEmail): SendProvider {
   return {
-    async send({ from, to, cc, bcc, subject, text }) {
+    async send({ from, to, cc, bcc, subject, text, html }) {
       try {
         const { messageId } = await binding.send({
           from: toAddress(from),
@@ -49,6 +49,7 @@ export function createCloudflareProvider(binding: SendEmail): SendProvider {
           ...(bcc.length > 0 && { bcc: bcc.map(toAddress) }),
           subject,
           text,
+          ...(html !== null && { html }),
         });
         return { status: 'sent', rfcId: parseMessageIds(messageId)[0] ?? null };
       } catch (error) {

@@ -20,13 +20,15 @@ Recursos: E01 a E10 de [02-funcionalidades.md](../02-funcionalidades.md) e a par
 
 A ordem é a da tabela. O PR 3 pode andar em paralelo com o 2, e o 9 com o 7 e o 8.
 
+O PR 4 saiu em duas partes: a rota de enviar (`feature/f3-enviar-rascunho`) e a tela (`feature/f3-editor`).
+
 ## Decisões da fase
 
 - **Uma vez só, mesmo com a fila repetindo.** A fila entrega pelo menos uma vez. O Worker marca a mensagem como `sending` em um comando condicional antes de chamar o provedor. Se cair entre o envio e a resposta, ela vira `unknown` e só sai de novo se a pessoa pedir.
 - **Desfazer é um atraso.** A mensagem espera 10 segundos na fila antes de sair. Desfazer a devolve ao rascunho, e a tela só confirma depois que o servidor confirmar.
 - **Agendar não depende só da fila,** que adia no máximo 24 horas. O horário fica no banco, e o cron de 15 minutos põe na fila, com o atraso exato, o que vence até a próxima passada.
 - **Limite somado.** São 25 MiB por mensagem, já codificada, então cerca de 18 MiB de arquivos. A conta é feita antes de enviar.
-- **HTML próprio também é limpo.** O que sai passa por uma lista fechada de elementos no servidor, porque o rascunho vem do navegador. Toda mensagem leva também a versão em texto.
+- **O HTML do que sai é montado no servidor,** a partir de uma lista fechada de elementos, porque o rascunho vem do navegador. Toda mensagem leva também a versão em texto.
 - **Cópia oculta** só aparece para quem enviou. Nunca vai em cabeçalho nem em link.
 - **SMTP só em 465 e 587, com TLS obrigatório.** O Workers não abre conexão na porta 25.
 - **Domínio por comando.** Ativar o envio ganha tela na F4, como os endereços na F2.

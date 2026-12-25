@@ -118,6 +118,12 @@ export {
   draftAttachmentIdSchema,
   type DraftAttachmentId,
   MAX_DRAFTS,
+  MAX_RECIPIENTS,
+  recipientAddressSchema,
+  draftSendRequestSchema,
+  type DraftSendRequest,
+  draftSendResultSchema,
+  type DraftSendResult,
   MAX_DRAFT_ATTACHMENTS,
   MAX_ATTACHMENTS_SIZE,
   draftContentSchema,
@@ -134,3 +140,10 @@ export {
   draftListSchema,
   type DraftList,
 } from './draft';
+export {
+  writtenBodySchema,
+  writtenLinkSchema,
+  type WrittenBlock,
+  type WrittenBody,
+  type WrittenInline,
+} from './written-body';
