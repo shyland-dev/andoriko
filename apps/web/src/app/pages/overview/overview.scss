@@ -1,0 +1,84 @@
+.page {
+  --shy-stack-gap: var(--shy-space-8);
+}
+
+.page header,
+.usage {
+  --shy-stack-gap: var(--shy-space-4);
+}
+
+.description,
+.line {
+  margin-block-start: 0;
+  margin-block-end: 0;
+}
+
+.description,
+.figure dt {
+  color: var(--shy-color-text-muted);
+}
+
+.address {
+  overflow-wrap: anywhere;
+}
+
+.note {
+  display: block;
+  color: var(--shy-color-warning-text);
+}
+
+.charts,
+.figures {
+  display: grid;
+  column-gap: var(--shy-space-8);
+  row-gap: var(--shy-space-6);
+  margin-block-start: 0;
+  margin-block-end: 0;
+}
+
+.charts {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, calc(var(--shy-responsive-unit) * 170)), 1fr)
+  );
+}
+
+.figures {
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--shy-responsive-unit) * 60), 1fr));
+}
+
+.figure dd {
+  margin-inline-start: 0;
+  font-size: var(--shy-text-2xl);
+  font-weight: 600;
+}
+
+.table summary {
+  inline-size: fit-content;
+  cursor: pointer;
+}
+
+.table table {
+  inline-size: 100%;
+  margin-block-start: var(--shy-space-4);
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding-block-start: var(--shy-space-2);
+  padding-block-end: var(--shy-space-2);
+  border-block-end-width: var(--shy-border-width);
+  border-block-end-style: solid;
+  border-block-end-color: var(--shy-color-line);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th:first-child {
+  text-align: start;
+}
+
+.table tbody th {
+  font-weight: 400;
+}

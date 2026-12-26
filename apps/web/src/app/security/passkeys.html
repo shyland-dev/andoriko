@@ -1,0 +1,82 @@
+<app-settings-section
+  [heading]="messages().passkeys.title"
+  [description]="messages().passkeys.description"
+  [error]="request.error()"
+>
+  @if (passkeys.error()) {
+    <shy-alert intent="danger">
+      {{ messages().requestErrors.unknown }}
+      <button
+        shyButton
+        slot="action"
+        type="button"
+        size="sm"
+        variant="outline"
+        intent="neutral"
+        (click)="passkeys.reload()"
+      >
+        {{ messages().common.retry }}
+      </button>
+    </shy-alert>
+  } @else if (passkeys.value(); as items) {
+    @if (items.length > 0) {
+      <shy-list [attr.aria-label]="messages().passkeys.title">
+        @for (passkey of items; track passkey.id) {
+          <shy-list-item>
+            {{ passkey.name }}
+            <span slot="secondary">{{ describe(passkey) }}</span>
+            <button
+              shyButton
+              slot="end"
+              type="button"
+              size="sm"
+              variant="outline"
+              intent="danger"
+              [attr.aria-label]="messages().passkeys.removeTitle(passkey.name)"
+              [disabled]="request.sending()"
+              (click)="remove(passkey)"
+            >
+              {{ messages().passkeys.remove }}
+            </button>
+          </shy-list-item>
+        }
+      </shy-list>
+    }
+  } @else {
+    <shy-skeleton [lines]="2" />
+  }
+  @if (!supported) {
+    <shy-alert intent="info">{{ messages().passkeys.unsupported }}</shy-alert>
+  } @else if (adding()) {
+    <form class="shy-stack" [formGroup]="form" (ngSubmit)="add()">
+      <shy-form-field
+        [label]="messages().passkeys.name"
+        [hint]="messages().passkeys.nameHint"
+        [error]="messages().passkeys.nameInvalid"
+      >
+        <input shyInput required autocomplete="off" [formControl]="form.controls.name" />
+      </shy-form-field>
+      <div class="shy-cluster">
+        <button shyButton type="submit" [loading]="request.sending()">
+          {{ messages().passkeys.create }}
+        </button>
+        <button
+          shyButton
+          type="button"
+          variant="ghost"
+          intent="neutral"
+          [disabled]="request.sending()"
+          (click)="showForm(false)"
+        >
+          {{ messages().common.cancel }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <div class="shy-cluster">
+      <button shyButton type="button" [disabled]="request.sending()" (click)="showForm(true)">
+        {{ messages().passkeys.add }}
+      </button>
+    </div>
+  }
+</app-settings-section>

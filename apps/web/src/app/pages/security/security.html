@@ -1,0 +1,141 @@
+@let current = view();
+@switch (current.name) {
+  @case ('enrolling') {
+    <app-access-form
+      [form]="form"
+      [heading]="messages().totp.title"
+      [description]="messages().totp.description"
+      [action]="messages().totp.action"
+      [sending]="request.sending()"
+      [error]="request.error()"
+      (submitted)="confirmTotp()"
+    >
+      <app-qr-code class="qr" [value]="current.enrollment.uri" [label]="messages().totp.qrLabel" />
+      <p class="text">
+        {{ messages().totp.manual }} <code>{{ current.enrollment.secret }}</code>
+      </p>
+      <shy-form-field [label]="messages().totp.code" [error]="messages().totp.codeInvalid">
+        <input
+          shyInput
+          required
+          autocomplete="one-time-code"
+          inputmode="numeric"
+          [formControl]="form.controls.code"
+        />
+      </shy-form-field>
+      <button
+        shyButton
+        slot="secondary"
+        type="button"
+        variant="ghost"
+        intent="neutral"
+        (click)="showOverview()"
+      >
+        {{ messages().common.cancel }}
+      </button>
+    </app-access-form>
+  }
+  @case ('codes') {
+    <app-saved-values
+      fileName="andoriko-recovery-codes.txt"
+      [heading]="messages().recoveryCodes.title"
+      [description]="messages().recoveryCodes.description"
+      [values]="current.values"
+      (done)="showOverview()"
+    />
+  }
+  @case ('key') {
+    <app-saved-values
+      fileName="andoriko-recovery-key.txt"
+      [heading]="messages().recoveryKey.title"
+      [description]="messages().recoveryKey.description"
+      [values]="current.values"
+      (done)="showOverview()"
+    />
+  }
+  @default {
+    <div class="shy-container shy-stack page">
+      <h1 class="shy-h2">{{ messages().security.title }}</h1>
+      @if (request.error(); as text) {
+        <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
+      }
+      @if (state.isLoading()) {
+        <shy-skeleton [lines]="3" />
+      } @else if (state.error()) {
+        <shy-alert intent="danger">
+          {{ messages().requestErrors.unknown }}
+          <button
+            shyButton
+            slot="action"
+            type="button"
+            size="sm"
+            variant="outline"
+            intent="neutral"
+            (click)="state.reload()"
+          >
+            {{ messages().common.retry }}
+          </button>
+        </shy-alert>
+      } @else if (state.value(); as security) {
+        <app-passkeys />
+        <section class="shy-stack">
+          <div class="shy-cluster">
+            <h2 class="shy-h4">{{ messages().security.totp }}</h2>
+            <shy-badge [intent]="security.totpEnabled ? 'success' : 'neutral'">
+              {{ security.totpEnabled ? messages().security.on : messages().security.off }}
+            </shy-badge>
+          </div>
+          <p class="text">{{ messages().security.totpDescription }}</p>
+          @if (security.totpEnabled) {
+            <p class="text">{{ messages().security.codesLeft(security.recoveryCodesLeft) }}</p>
+            <div class="shy-cluster">
+              <button
+                shyButton
+                type="button"
+                variant="outline"
+                intent="neutral"
+                [disabled]="request.sending()"
+                (click)="renewCodes()"
+              >
+                {{ messages().security.renewCodes }}
+              </button>
+              <button
+                shyButton
+                type="button"
+                variant="outline"
+                intent="danger"
+                [disabled]="request.sending()"
+                (click)="disableTotp()"
+              >
+                {{ messages().security.disableTotp }}
+              </button>
+            </div>
+          } @else {
+            <div class="shy-cluster">
+              <button shyButton type="button" [loading]="request.sending()" (click)="beginTotp()">
+                {{ messages().security.enableTotp }}
+              </button>
+            </div>
+          }
+        </section>
+        <app-recovery-email [security]="security" (changed)="state.reload()" />
+        <section class="shy-stack">
+          <h2 class="shy-h4">{{ messages().recoveryKey.label }}</h2>
+          <p class="text">{{ messages().security.keyDescription }}</p>
+          <div class="shy-cluster">
+            <button
+              shyButton
+              type="button"
+              variant="outline"
+              intent="neutral"
+              [disabled]="request.sending()"
+              (click)="renewKey()"
+            >
+              {{ messages().security.renewKey }}
+            </button>
+          </div>
+        </section>
+      }
+    </div>
+  }
+}

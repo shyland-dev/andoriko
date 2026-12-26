@@ -1,0 +1,70 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "andoriko",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  // A interface sai do mesmo Worker, então a API tem a mesma origem.
+  "assets": {
+    "directory": "../web/dist/web/browser",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  "observability": { "enabled": true },
+  // Só o Workers Paid aceita: a publicação falha cedo em uma conta no plano Free.
+  "limits": {
+    "cpu_ms": 30000,
+    // Baixar um backup lê um arquivo por vez, e o padrão pararia nos 10 mil.
+    "subrequests": 1000000,
+  },
+  // Os ids reais são de cada instalação e não entram no repositório.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "andoriko", "migrations_dir": "migrations" },
+  ],
+  "r2_buckets": [
+    { "binding": "RAW", "bucket_name": "andoriko-raw" },
+    { "binding": "BACKUP", "bucket_name": "andoriko-backup" },
+  ],
+  "send_email": [{ "name": "EMAIL" }],
+  // Avisa as telas abertas, uma instância por pessoa.
+  "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "LiveUpdates" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveUpdates"] }],
+  // Devolve para a fila o que ficou parado.
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "queues": {
+    "producers": [
+      { "binding": "INBOUND", "queue": "andoriko-inbound" },
+      { "binding": "OUTBOUND", "queue": "andoriko-outbound" },
+      { "binding": "BACKUPS", "queue": "andoriko-backup" },
+    ],
+    "consumers": [
+      {
+        "queue": "andoriko-inbound",
+        "max_batch_timeout": 1,
+        "max_retries": 5,
+        "retry_delay": 60,
+        "dead_letter_queue": "andoriko-inbound-failed",
+      },
+      // Só anota a falha. Insiste por horas, porque depois disso o aviso se perde.
+      { "queue": "andoriko-inbound-failed", "max_retries": 100, "retry_delay": 600 },
+      // Sem fila de falhas: o estado está no banco, e o cron devolve o que parou.
+      {
+        "queue": "andoriko-outbound",
+        "max_batch_timeout": 1,
+        "max_retries": 10,
+        "retry_delay": 60,
+      },
+      // Avisos de entrega do Cloudflare. A assinatura é criada por domínio, pela CLI.
+      { "queue": "andoriko-outbound-events", "max_retries": 20, "retry_delay": 60 },
+      // Um passo de cada vez. O Worker desiste antes da fila, para registrar a falha.
+      {
+        "queue": "andoriko-backup",
+        "max_batch_size": 1,
+        "max_batch_timeout": 0,
+        "max_concurrency": 1,
+        "max_retries": 10,
+        "retry_delay": 60,
+      },
+    ],
+  },
+}

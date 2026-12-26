@@ -1,0 +1,15 @@
+<div class="shy-container shy-stack page">
+  <header class="shy-stack">
+    <h1 class="shy-h2">{{ messages().signatures.title }}</h1>
+    <p class="description">{{ messages().signatures.description }}</p>
+  </header>
+  @for (mailbox of mailboxes(); track mailbox.id) {
+    <app-signature-form [mailbox]="mailbox" />
+  } @empty {
+    @if (mailboxes()) {
+      <p class="description">{{ messages().mailboxes.noneDescription }}</p>
+    } @else {
+      <shy-skeleton />
+    }
+  }
+</div>

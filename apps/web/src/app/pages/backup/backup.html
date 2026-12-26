@@ -1,0 +1,99 @@
+<div class="shy-container shy-stack page">
+  <header class="shy-stack">
+    <h1 class="shy-h2">{{ messages().backup.title }}</h1>
+    <p class="text">{{ messages().backup.description(days) }}</p>
+    <p class="text">{{ messages().backup.scope }}</p>
+    <p class="text">{{ messages().backup.secrets }}</p>
+  </header>
+  @if (starting.error() ?? downloading.error(); as text) {
+    <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
+  }
+  <button
+    shyButton
+    type="button"
+    class="start"
+    [disabled]="starting.sending() || !data.hasValue() || running() !== undefined"
+    (click)="start()"
+  >
+    <shy-icon slot="start" name="database-check" />{{ messages().backup.start }}
+  </button>
+  <app-settings-section
+    [heading]="messages().backup.listHeading"
+    [description]="isOwner() ? messages().backup.downloadHint : undefined"
+  >
+    @if (items(); as list) {
+      @if (list.length === 0) {
+        <shy-empty-state [heading]="messages().backup.emptyHeading">
+          {{ messages().backup.emptyDescription }}
+        </shy-empty-state>
+      } @else {
+        <div aria-live="polite">
+          <shy-list [attr.aria-label]="messages().backup.listHeading">
+            @for (backup of list; track backup.id) {
+              <shy-list-item>
+                <span slot="start" class="state" [class]="backup.status">
+                  @switch (backup.status) {
+                    @case ('running') {
+                      <shy-spinner size="sm" />
+                    }
+                    @case ('complete') {
+                      <shy-icon name="check-circle" />
+                    }
+                    @case ('failed') {
+                      <shy-icon name="exclamation-triangle" />
+                    }
+                  }
+                </span>
+                {{ backup.outcome }}
+                <span slot="secondary">
+                  <span class="line">{{ backup.moment }}</span>
+                  @if (backup.counts) {
+                    <span class="line">{{ backup.counts }}</span>
+                  }
+                </span>
+                <span slot="end">
+                  @if (backup.status === 'complete' && isOwner()) {
+                    <button
+                      shyButton
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      intent="neutral"
+                      [attr.aria-label]="messages().backup.downloadOne(backup.date)"
+                      [title]="messages().backup.download"
+                      [disabled]="downloading.sending()"
+                      (click)="download(backup.id)"
+                    >
+                      @if (isCompact()) {
+                        <shy-icon name="download" />
+                      } @else {
+                        {{ messages().backup.download }}
+                      }
+                    </button>
+                  }
+                </span>
+              </shy-list-item>
+            }
+          </shy-list>
+        </div>
+      }
+    } @else if (data.error()) {
+      <shy-alert intent="danger">
+        {{ messages().requestErrors.unknown }}
+        <button
+          shyButton
+          slot="action"
+          type="button"
+          size="sm"
+          variant="outline"
+          intent="neutral"
+          (click)="data.reload()"
+        >
+          {{ messages().common.retry }}
+        </button>
+      </shy-alert>
+    } @else {
+      <shy-skeleton [lines]="4" />
+    }
+  </app-settings-section>
+</div>

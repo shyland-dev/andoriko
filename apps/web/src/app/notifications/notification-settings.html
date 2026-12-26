@@ -1,0 +1,51 @@
+@let texts = messages().notifications;
+<app-settings-section
+  [heading]="texts.title"
+  [description]="texts.description"
+  [error]="wasRefused() ? texts.refused : request.error()"
+>
+  @if (!notifications.isSupported) {
+    <p>{{ install.needsSteps ? texts.needsInstall : texts.unsupported }}</p>
+    @if (install.needsSteps) {
+      <div class="shy-cluster">
+        <button shyButton type="button" variant="outline" (click)="install.start()">
+          <shy-icon slot="start" name="download" />{{ messages().install.action }}
+        </button>
+      </div>
+    }
+  } @else if (notifications.device(); as device) {
+    <shy-switch
+      [checked]="device.showsContent"
+      [disabled]="request.sending()"
+      (checkedChange)="setShowsContent($event)"
+    >
+      {{ texts.showContent }}
+    </shy-switch>
+    <div class="shy-cluster">
+      <button
+        shyButton
+        type="button"
+        variant="outline"
+        intent="neutral"
+        [disabled]="request.sending()"
+        (click)="disable()"
+      >
+        <shy-icon slot="start" name="bell-slash" />{{ texts.disable }}
+      </button>
+    </div>
+  } @else if (notifications.permission() === 'denied') {
+    <p>{{ texts.blocked }}</p>
+  } @else {
+    <div class="shy-cluster">
+      @if (isReady() || request.sending()) {
+        <button shyButton type="button" [disabled]="request.sending()" (click)="enable()">
+          <shy-icon slot="start" name="bell" />{{ texts.enable }}
+        </button>
+      } @else {
+        <button shyButton type="button" variant="outline" intent="neutral" (click)="load()">
+          {{ messages().common.retry }}
+        </button>
+      }
+    </div>
+  }
+</app-settings-section>

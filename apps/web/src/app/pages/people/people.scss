@@ -1,0 +1,32 @@
+.page {
+  --shy-stack-gap: var(--shy-space-8);
+}
+
+.page header {
+  --shy-stack-gap: var(--shy-space-4);
+}
+
+.description {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--shy-space-2);
+  row-gap: var(--shy-space-1);
+}
+
+// Um e-mail é uma palavra só, e pode ser maior que a tela.
+.name,
+.detail {
+  overflow-wrap: anywhere;
+}
+
+.leaving {
+  display: block;
+  color: var(--shy-color-danger-text);
+}

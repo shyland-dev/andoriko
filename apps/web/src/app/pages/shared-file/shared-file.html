@@ -1,0 +1,25 @@
+@if (file(); as file) {
+  <shy-empty-state class="file" icon="file-earmark" [heading]="file.name">
+    {{ file.details }}
+    <form slot="action" method="post" [action]="address() + '/download'">
+      <input type="hidden" name="token" [value]="token" />
+      <button shyButton type="submit">{{ messages().sharedFile.download }}</button>
+    </form>
+  </shy-empty-state>
+} @else if (state() === 'invalid') {
+  <shy-empty-state icon="link-45deg" [heading]="messages().sharedFile.invalidHeading">
+    {{ messages().sharedFile.invalidDescription }}
+  </shy-empty-state>
+} @else if (state() === 'failed') {
+  <shy-empty-state icon="cloud-slash" [heading]="messages().sharedFile.failedHeading">
+    {{ messages().sharedFile.failedDescription }}
+    <button shyButton slot="action" type="button" (click)="load()">
+      {{ messages().common.retry }}
+    </button>
+  </shy-empty-state>
+} @else {
+  <div class="shy-container shy-stack">
+    <p class="shy-sr-only" role="status">{{ messages().sharedFile.loading }}</p>
+    <shy-skeleton />
+  </div>
+}

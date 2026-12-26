@@ -1,0 +1,30 @@
+<div class="shy-container shy-stack page">
+  <header class="shy-stack">
+    <h1 class="shy-h2">{{ messages().spamSettings.title }}</h1>
+    <p class="text">{{ messages().spamSettings.description }}</p>
+    <p class="text">{{ messages().spamSettings.learning }}</p>
+    <p class="text">{{ messages().spamSettings.shared }}</p>
+  </header>
+  @if (request.error(); as text) {
+    <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
+  }
+  @for (mailbox of mailboxes(); track mailbox.id) {
+    <shy-form-field
+      [label]="messages().spamSettings.level(mailbox.name)"
+      [hint]="messages().spamSettings.hints[mailbox.spamLevel]"
+    >
+      <shy-select
+        [options]="levels()"
+        [value]="mailbox.spamLevel"
+        [disabled]="request.sending()"
+        (valueChange)="save(mailbox, $event)"
+      />
+    </shy-form-field>
+  } @empty {
+    @if (mailboxes()) {
+      <p class="text">{{ messages().mailboxes.noneDescription }}</p>
+    } @else {
+      <shy-skeleton [lines]="4" />
+    }
+  }
+</div>

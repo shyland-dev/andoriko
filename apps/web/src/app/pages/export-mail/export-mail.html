@@ -1,0 +1,45 @@
+<div class="shy-container shy-stack page">
+  <header class="shy-stack">
+    <h1 class="shy-h2">{{ messages().exportMail.title }}</h1>
+    <p class="text">{{ messages().exportMail.description }}</p>
+    <p class="text">{{ messages().exportMail.limits }}</p>
+  </header>
+  @if (request.error(); as text) {
+    <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
+  }
+  @if (mailboxes(); as list) {
+    @if (list.length === 0) {
+      <p class="text">{{ messages().mailboxes.noneDescription }}</p>
+    } @else {
+      <shy-list [attr.aria-label]="messages().exportMail.title">
+        @for (mailbox of list; track mailbox.id) {
+          <shy-list-item>
+            <shy-icon slot="start" name="mailbox" />
+            {{ mailbox.name }}
+            <span slot="secondary">{{ mailbox.addresses.join(', ') }}</span>
+            <button
+              shyButton
+              slot="end"
+              type="button"
+              size="sm"
+              variant="outline"
+              intent="neutral"
+              [attr.aria-label]="messages().exportMail.downloadOne(mailbox.name)"
+              [title]="messages().exportMail.download"
+              [disabled]="request.sending()"
+              (click)="download(mailbox.id)"
+            >
+              @if (isCompact()) {
+                <shy-icon name="download" />
+              } @else {
+                {{ messages().exportMail.download }}
+              }
+            </button>
+          </shy-list-item>
+        }
+      </shy-list>
+    }
+  } @else {
+    <shy-skeleton [lines]="4" />
+  }
+</div>

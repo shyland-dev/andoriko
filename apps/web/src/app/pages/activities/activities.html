@@ -1,0 +1,59 @@
+<div class="shy-container shy-stack page">
+  <header class="shy-stack">
+    <h1 class="shy-h2">{{ messages().activities.title }}</h1>
+    <p class="description">{{ messages().activities.description }}</p>
+  </header>
+  @if (rows(); as items) {
+    @if (items.length === 0) {
+      <shy-empty-state icon="clock-history" [heading]="messages().activities.emptyHeading">
+        {{ messages().activities.emptyDescription }}
+      </shy-empty-state>
+    } @else {
+      <shy-list [attr.aria-label]="messages().activities.title">
+        @for (item of items; track item.id) {
+          <shy-list-item>
+            <shy-icon slot="start" [name]="item.icon" />
+            {{ item.text }}
+            <span slot="secondary">
+              {{ item.actorName }} ·
+              <time [attr.datetime]="item.date.iso" [title]="item.date.full">{{
+                item.date.short
+              }}</time>
+            </span>
+          </shy-list-item>
+        }
+      </shy-list>
+    }
+  } @else if (!hasFailed()) {
+    <shy-skeleton [lines]="6" />
+  }
+  @if (hasFailed()) {
+    <shy-alert intent="danger" urgent>
+      {{ messages().requestErrors.unknown }}
+      <button
+        shyButton
+        slot="action"
+        type="button"
+        size="sm"
+        variant="outline"
+        intent="neutral"
+        (click)="load()"
+      >
+        {{ messages().common.retry }}
+      </button>
+    </shy-alert>
+  } @else if (hasMore()) {
+    <div class="shy-cluster">
+      <button
+        shyButton
+        type="button"
+        variant="outline"
+        intent="neutral"
+        [loading]="isLoading()"
+        (click)="load()"
+      >
+        {{ messages().activities.older }}
+      </button>
+    </div>
+  }
+</div>

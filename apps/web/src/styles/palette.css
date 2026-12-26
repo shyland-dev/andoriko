@@ -1,0 +1,36 @@
+/*
+ * Paleta do Andoriko: andorinha e correio aéreo (docs/adr/0004-identidade-visual.md).
+ * Único arquivo com cor literal. O contraste é conferido em scripts/palette.test.ts.
+ */
+:root {
+  /* Azul do dorso da andorinha */
+  --shy-primary-50: #f1f5fc;
+  --shy-primary-100: #dfe8f7;
+  --shy-primary-200: #c2d3ef;
+  --shy-primary-300: #98b5e3;
+  --shy-primary-400: #7299da;
+  --shy-primary-500: #4a74c4;
+  --shy-primary-600: #3a65ba;
+  --shy-primary-700: #2b4d94;
+  --shy-primary-800: #1f386c;
+  --shy-primary-900: #182b52;
+  --shy-primary-950: #0f1c38;
+
+  /* Neutros com um pouco do mesmo azul */
+  --shy-neutral-50: #f7f9fc;
+  --shy-neutral-100: #ecf0f6;
+  --shy-neutral-200: #dbe1ea;
+  --shy-neutral-300: #c2cad6;
+  --shy-neutral-400: #9aa5b5;
+  --shy-neutral-500: #748093;
+  --shy-neutral-600: #566174;
+  --shy-neutral-700: #404a5c;
+  --shy-neutral-800: #263041;
+  --shy-neutral-850: #1c2533;
+  --shy-neutral-900: #131b28;
+  --shy-neutral-950: #0a101a;
+
+  /* Terracota da garganta da andorinha */
+  --andoriko-terracotta-400: #e5825c;
+  --andoriko-terracotta-600: #b14a27;
+}

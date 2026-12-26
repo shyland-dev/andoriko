@@ -1,0 +1,78 @@
+import {
+  recoveryRequestSchema,
+  setupRequestSchema,
+  signInRequestSchema,
+  type SessionState,
+} from '@andoriko/contracts';
+import { Hono } from 'hono';
+
+import type { AppEnv } from '../../app';
+import { HttpError } from '../../http/errors';
+import { readJson, smallBody } from '../../http/json';
+import {
+  getSessionState,
+  recoverAccount,
+  SESSION_LIFETIME,
+  setUpOwner,
+  signIn,
+  signOut,
+} from './auth.service';
+import {
+  accountDisabled,
+  clientOf,
+  rejectIdentity,
+  rejectTooManyAttempts,
+  respondOpened,
+} from './responses';
+import { clearSessionCookie, readSessionCookie, writeSessionCookie } from './session-cookie';
+
+export const setupRoutes = new Hono<AppEnv>().post('/', smallBody, async (context) => {
+  const request = await readJson(context, setupRequestSchema);
+  const { setupCode } = context.get('config');
+  const result = await setUpOwner(context.env.DB, request, setupCode, clientOf(context));
+  switch (result.outcome) {
+    case 'signed_in':
+      return respondOpened(context, result);
+    case 'too_many_attempts':
+      return rejectTooManyAttempts(context, result);
+    case 'invalid_code':
+      throw new HttpError(403, 'invalid_setup_code', 'Código de configuração inválido');
+    case 'closed':
+      throw new HttpError(409, 'setup_closed', 'A instalação já foi configurada');
+  }
+});
+
+export const recoveryRoutes = new Hono<AppEnv>().post('/', smallBody, async (context) => {
+  const request = await readJson(context, recoveryRequestSchema);
+  const result = await recoverAccount(context.env.DB, request, clientOf(context));
+  switch (result.outcome) {
+    case 'signed_in':
+      return respondOpened(context, result);
+    case 'too_many_attempts':
+      return rejectTooManyAttempts(context, result);
+    case 'account_disabled':
+      throw accountDisabled();
+    case 'invalid_recovery_key':
+      throw new HttpError(401, 'invalid_recovery_key', 'E-mail ou chave incorretos');
+  }
+});
+
+export const sessionRoutes = new Hono<AppEnv>()
+  .get('/', async (context) =>
+    context.json(await getSessionState(context.env.DB, readSessionCookie(context))),
+  )
+  .post('/', smallBody, async (context) => {
+    const request = await readJson(context, signInRequestSchema);
+    const { encryptionKey } = context.get('config');
+    const store = { database: context.env.DB, encryptionKey };
+    const result = await signIn(store, request, clientOf(context));
+    if (result.outcome !== 'signed_in') return rejectIdentity(context, result);
+    writeSessionCookie(context, result.token, SESSION_LIFETIME);
+    return context.json({ status: 'signed_in', user: result.user } satisfies SessionState);
+  })
+  .delete('/', async (context) => {
+    const token = readSessionCookie(context);
+    if (token !== undefined) await signOut(context.env.DB, token);
+    clearSessionCookie(context);
+    return context.body(null, 204);
+  });

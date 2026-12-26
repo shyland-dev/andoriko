@@ -1,0 +1,69 @@
+<button
+  shyIconButton
+  type="button"
+  role="checkbox"
+  size="sm"
+  [attr.aria-checked]="selected()"
+  [label]="messages().mailList.select(subject())"
+  [tabindex]="active() ? 0 : -1"
+  (click)="selectToggled.emit($event)"
+>
+  <shy-icon [name]="selected() ? 'check-square' : 'square'" />
+</button>
+
+<div class="content">
+  <div class="summary">
+    @if (row().unreadCount > 0) {
+      <span class="dot"
+        ><span class="shy-sr-only">{{ messages().mailList.unread }}</span></span
+      >
+    }
+    <span class="people">{{ people() }}</span>
+    @if (row().messageCount > 1) {
+      <span class="count">
+        <span aria-hidden="true">{{ row().messageCount }}</span>
+        <span class="shy-sr-only">{{ messages().mailList.messages(row().messageCount) }}</span>
+      </span>
+    }
+    <span class="details">
+      @for (origin of origins(); track $index) {
+        <shy-badge class="origin" size="sm">{{ origin }}</shy-badge>
+      }
+      @if (row().hasAttachments) {
+        <shy-icon name="paperclip" />
+        <span class="shy-sr-only">{{ messages().mailList.attachments }}</span>
+      }
+      <time class="date" [attr.datetime]="received().iso" [title]="received().full">{{
+        received().short
+      }}</time>
+    </span>
+  </div>
+  <div class="message">
+    @if (row().problem; as problem) {
+      <shy-badge
+        class="problem"
+        size="sm"
+        [intent]="problem === 'unknown' ? 'warning' : 'danger'"
+        >{{ messages().mailList.problem[problem] }}</shy-badge
+      >
+    }
+    <span class="subject">{{ subject() }}</span>
+    <span class="snippet">{{
+      row().isUnreadable ? messages().mailList.unreadable : row().snippet
+    }}</span>
+  </div>
+</div>
+
+<button
+  shyIconButton
+  type="button"
+  size="sm"
+  class="star"
+  [class.starred]="row().isStarred"
+  [attr.aria-pressed]="row().isStarred"
+  [label]="messages().mailList.star"
+  [tabindex]="active() ? 0 : -1"
+  (click)="starToggled.emit()"
+>
+  <shy-icon [name]="row().isStarred ? 'star-fill' : 'star'" />
+</button>

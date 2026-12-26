@@ -1,0 +1,93 @@
+<div class="shy-container shy-stack page">
+  <div class="shy-cluster">
+    <a shyButton size="sm" variant="ghost" intent="neutral" routerLink="/settings/domains">
+      <shy-icon slot="start" name="arrow-left" />{{ messages().domains.title }}
+    </a>
+  </div>
+  <header class="shy-stack">
+    <h1 class="shy-h2 title">{{ domain() }}</h1>
+    @if (checks()) {
+      <p class="description" role="status">{{ summary() }}</p>
+    }
+  </header>
+  @if (request.error(); as text) {
+    <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
+  }
+  @if (error(); as text) {
+    <shy-alert intent="danger">
+      {{ text }}
+      <button
+        shyButton
+        slot="action"
+        type="button"
+        size="sm"
+        variant="outline"
+        intent="neutral"
+        (click)="diagnosis.reload()"
+      >
+        {{ messages().common.retry }}
+      </button>
+    </shy-alert>
+  } @else if (checks(); as items) {
+    <shy-list [attr.aria-label]="messages().domains.checksLabel">
+      @for (check of items; track check.id) {
+        <shy-list-item>
+          <shy-icon slot="start" [name]="looks[check.level].icon" />
+          <span class="name">
+            {{ check.title }}
+            @if (check.level !== 'info') {
+              <shy-badge size="sm" [intent]="looks[check.level].intent">{{
+                messages().domains.levels[check.level]
+              }}</shy-badge>
+            }
+          </span>
+          <p slot="secondary" class="detail">{{ check.detail }}</p>
+          @if (check.repair; as repair) {
+            <!-- Um elemento só: a lista não acha o que fica dentro de outro bloco. -->
+            <span slot="end">
+              @if (repair.kind === 'connect') {
+                <a
+                  shyButton
+                  size="sm"
+                  variant="outline"
+                  [routerLink]="['/settings/domains', domain(), 'receiving']"
+                  [queryParams]="{ host: repair.host }"
+                  [attr.aria-label]="labelOf(repair) + ': ' + check.title"
+                >
+                  {{ labelOf(repair) }}
+                </a>
+              } @else {
+                <button
+                  shyButton
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  [intent]="check.level === 'problem' ? 'primary' : 'neutral'"
+                  [attr.aria-label]="labelOf(repair) + ': ' + check.title"
+                  [disabled]="request.sending() || diagnosis.isLoading()"
+                  (click)="apply(repair)"
+                >
+                  {{ labelOf(repair) }}
+                </button>
+              }
+            </span>
+          }
+        </shy-list-item>
+      }
+    </shy-list>
+    <div class="shy-cluster">
+      <button
+        shyButton
+        type="button"
+        variant="outline"
+        intent="neutral"
+        [loading]="diagnosis.isLoading()"
+        (click)="diagnosis.reload()"
+      >
+        <shy-icon slot="start" name="arrow-clockwise" />{{ messages().domains.checkAgain }}
+      </button>
+    </div>
+  } @else {
+    <shy-skeleton [lines]="8" />
+  }
+</div>

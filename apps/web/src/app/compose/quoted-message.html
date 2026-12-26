@@ -1,0 +1,34 @@
+<p class="heading">{{ source().heading }}</p>
+@if (state() === 'loading') {
+  <p class="shy-sr-only" role="status">{{ messages().message.loading }}</p>
+  <shy-skeleton [lines]="3" />
+} @else if (state() === 'failed') {
+  <shy-alert intent="danger">
+    {{ messages().message.failed }}
+    <button
+      shyButton
+      slot="action"
+      type="button"
+      size="sm"
+      variant="outline"
+      intent="neutral"
+      (click)="load()"
+    >
+      {{ messages().common.retry }}
+    </button>
+  </shy-alert>
+} @else {
+  @if (hasRemoteImages()) {
+    <p class="note">{{ messages().compose.quote.remoteImages }}</p>
+  }
+  @if (html(); as clean) {
+    <app-message-frame
+      showsQuote
+      [message]="clean"
+      [label]="messages().compose.quote.label"
+      [images]="images()"
+    />
+  } @else {
+    <p class="text">{{ text() }}</p>
+  }
+}

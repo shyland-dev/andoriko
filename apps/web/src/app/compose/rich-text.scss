@@ -1,0 +1,113 @@
+@use '@shyland-dev/ui/styles' as *;
+
+.rich-text {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  // O texto rola com o painel: encolher poria o que vem depois por cima dele.
+  flex-shrink: 0;
+  min-block-size: calc(var(--shy-responsive-unit) * 60);
+}
+
+.rich-text-tools,
+.rich-text-link {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: var(--shy-space-1);
+  column-gap: var(--shy-space-1);
+  padding-block-start: var(--shy-space-2);
+  padding-block-end: var(--shy-space-2);
+}
+
+.rich-text-link {
+  column-gap: var(--shy-space-2);
+}
+
+.rich-text-link input {
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0%;
+  min-inline-size: 0;
+}
+
+.rich-text-error {
+  flex-basis: 100%;
+  color: var(--shy-color-danger-text);
+  font-size: var(--shy-text-sm);
+}
+
+.rich-text-surface {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.rich-text-body {
+  position: relative;
+  flex-grow: 1;
+  padding-block-start: var(--shy-space-2);
+  padding-block-end: var(--shy-space-4);
+  outline-style: none;
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+  font-variant-ligatures: none;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  // As margens são as do HTML que sai: a pessoa vê o que vai chegar.
+  p,
+  ul,
+  ol,
+  blockquote {
+    margin-block-start: 0;
+    margin-block-end: 0;
+  }
+
+  ul,
+  ol {
+    padding-inline-start: calc(var(--shy-responsive-unit) * 24);
+  }
+
+  ul {
+    list-style-type: disc;
+  }
+
+  ol {
+    list-style-type: decimal;
+  }
+
+  blockquote {
+    margin-inline-start: var(--shy-space-2);
+    margin-inline-end: 0;
+    padding-inline-start: var(--shy-space-3);
+    border-inline-start-width: calc(var(--shy-responsive-unit) * 1.5);
+    border-inline-start-style: solid;
+    border-inline-start-color: var(--shy-color-line);
+  }
+
+  img {
+    max-inline-size: 100%;
+    block-size: auto;
+    vertical-align: bottom;
+  }
+
+  // O ProseMirror cria esta depois de uma imagem, para o cursor caber no fim da linha.
+  img.ProseMirror-separator {
+    display: inline;
+    inline-size: 0;
+    block-size: 0;
+  }
+
+  img.ProseMirror-selectednode {
+    @include focus-ring;
+  }
+
+  a {
+    color: var(--shy-color-primary-text);
+    text-decoration-line: underline;
+  }
+}

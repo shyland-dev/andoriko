@@ -1,0 +1,26 @@
+{
+  // Prova descartável da F0. Endereços e ids reais ficam em wrangler.local.jsonc, fora do Git.
+  "name": "andoriko-f0-envio",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": { "SENDER": "f0@example.com" },
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "allowed_sender_addresses": ["f0@example.com"],
+      "allowed_destination_addresses": ["destino@example.com"],
+    },
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "andoriko-f0",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+    },
+  ],
+  "queues": {
+    "consumers": [{ "queue": "andoriko-f0-eventos", "max_batch_size": 1, "max_retries": 2 }],
+  },
+}

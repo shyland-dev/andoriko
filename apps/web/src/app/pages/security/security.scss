@@ -1,0 +1,22 @@
+.page {
+  --shy-stack-gap: var(--shy-space-12);
+}
+
+.page section {
+  --shy-stack-gap: var(--shy-space-4);
+}
+
+.text {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+}
+
+.text code {
+  overflow-wrap: anywhere;
+}
+
+.qr {
+  margin-inline-start: auto;
+  margin-inline-end: auto;
+}

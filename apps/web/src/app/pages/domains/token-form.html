@@ -1,0 +1,52 @@
+<app-settings-section
+  [heading]="messages().domains.token.title"
+  [description]="messages().domains.token[state()]"
+  [error]="request.error()"
+>
+  @if (state() !== 'active' && state() !== 'unreachable') {
+    <ol class="steps">
+      @for (step of messages().domains.token.steps; track step) {
+        <li>{{ step }}</li>
+      }
+    </ol>
+    <div class="shy-cluster">
+      <a
+        shyButton
+        variant="outline"
+        intent="neutral"
+        target="_blank"
+        rel="noopener noreferrer"
+        [href]="link"
+      >
+        {{ messages().domains.token.create }}<shy-icon slot="end" name="box-arrow-up-right" />
+      </a>
+    </div>
+    <form class="shy-stack" [formGroup]="form" (ngSubmit)="save()">
+      <app-password-field
+        purpose="external"
+        [label]="messages().domains.token.label"
+        [control]="form.controls.token"
+        [error]="messages().domains.token.invalid"
+      />
+      <div class="shy-cluster">
+        <button shyButton type="submit" [loading]="request.sending()">
+          {{ messages().domains.token.save }}
+        </button>
+      </div>
+    </form>
+  }
+  @if (isStored()) {
+    <div class="shy-cluster">
+      <button
+        shyButton
+        type="button"
+        variant="outline"
+        intent="danger"
+        [disabled]="request.sending()"
+        (click)="remove()"
+      >
+        {{ messages().domains.token.remove }}
+      </button>
+    </div>
+  }
+</app-settings-section>

@@ -1,0 +1,10 @@
+<section class="shy-stack section">
+  <h2 class="shy-h4">{{ heading() }}</h2>
+  @if (description(); as text) {
+    <p class="description">{{ text }}</p>
+  }
+  @if (error(); as text) {
+    <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
+  }
+  <ng-content />
+</section>

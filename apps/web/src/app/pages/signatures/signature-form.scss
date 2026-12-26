@@ -1,0 +1,21 @@
+.editor {
+  padding-block-start: var(--shy-space-1);
+  padding-inline-start: var(--shy-space-3);
+  padding-inline-end: var(--shy-space-3);
+  border-block-start-width: var(--shy-border-width);
+  border-block-start-style: solid;
+  border-block-start-color: var(--shy-color-border-strong);
+  border-block-end-width: var(--shy-border-width);
+  border-block-end-style: solid;
+  border-block-end-color: var(--shy-color-border-strong);
+  border-inline-start-width: var(--shy-border-width);
+  border-inline-start-style: solid;
+  border-inline-start-color: var(--shy-color-border-strong);
+  border-inline-end-width: var(--shy-border-width);
+  border-inline-end-style: solid;
+  border-inline-end-color: var(--shy-color-border-strong);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+}

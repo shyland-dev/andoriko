@@ -1,0 +1,369 @@
+<shy-app-shell
+  [inert]="composer.coversPage()"
+  [sidebarLabel]="messages().shell.navigation"
+  [menuLabel]="messages().shell.openNavigation"
+  [closeLabel]="messages().shell.closeNavigation"
+  [skipLabel]="messages().shell.skipToContent"
+>
+  <a slot="header" class="brand" routerLink="/">
+    <img class="logo" src="logo.svg" alt="" />Andoriko
+  </a>
+  <span slot="header" class="connection" role="status">
+    @if (!isOnline()) {
+      <shy-badge intent="warning">
+        <shy-icon name="cloud-slash" />{{ messages().connection.offline }}
+      </shy-badge>
+    }
+  </span>
+
+  @if (user()) {
+    <div slot="sidebar" class="sidebar">
+      @if (!isCompact()) {
+        <button shyButton block type="button" (click)="composer.write()">
+          <shy-icon slot="start" name="pencil-square" />{{ messages().compose.write }}
+        </button>
+      }
+      <app-mail-navigation />
+      <shy-divider />
+      <ul class="navigation">
+        <li>
+          <button
+            shyButton
+            block
+            class="link"
+            type="button"
+            intent="neutral"
+            variant="ghost"
+            aria-keyshortcuts="Control+K Meta+K"
+            (click)="openCommands()"
+          >
+            <shy-icon slot="start" name="command" />{{ messages().commands.title }}
+          </button>
+        </li>
+        <li>
+          <a
+            #account="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/account"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="account.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="person" />{{ messages().account.title }}
+          </a>
+        </li>
+        <li>
+          <a
+            #signatures="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/signatures"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="signatures.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="pen" />{{ messages().signatures.title }}
+          </a>
+        </li>
+        <li>
+          <a
+            #filtersLink="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/filters"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="filtersLink.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="funnel" />{{ messages().filters.title }}
+          </a>
+        </li>
+        <li>
+          <a
+            #spamSettings="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/spam"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="spamSettings.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="exclamation-octagon" />{{ messages().spamSettings.title }}
+          </a>
+        </li>
+        <li>
+          <a
+            #retention="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/retention"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="retention.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="hourglass-split" />{{ messages().retention.title }}
+          </a>
+        </li>
+        <li>
+          <a
+            #importMail="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/import"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="importMail.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="upload" />{{ messages().importMail.title }}
+          </a>
+        </li>
+        <li>
+          <a
+            #exportMail="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/export"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="exportMail.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="download" />{{ messages().exportMail.title }}
+          </a>
+        </li>
+        @if (can('owner')) {
+          <li>
+            <a
+              #domains="routerLinkActive"
+              shyButton
+              block
+              class="link"
+              intent="neutral"
+              routerLink="/settings/domains"
+              routerLinkActive
+              ariaCurrentWhenActive="page"
+              [variant]="domains.isActive ? 'soft' : 'ghost'"
+            >
+              <shy-icon slot="start" name="globe" />{{ messages().domains.title }}
+            </a>
+          </li>
+          <li>
+            <a
+              #sending="routerLinkActive"
+              shyButton
+              block
+              class="link"
+              intent="neutral"
+              routerLink="/settings/sending"
+              routerLinkActive
+              ariaCurrentWhenActive="page"
+              [variant]="sending.isActive ? 'soft' : 'ghost'"
+            >
+              <shy-icon slot="start" name="send" />{{ messages().sendingDomains.title }}
+            </a>
+          </li>
+        }
+        <li>
+          <a
+            #appearance="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/appearance"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="appearance.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="palette" />{{ messages().appearance.title }}
+          </a>
+        </li>
+        <li>
+          <a
+            #security="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/security"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="security.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="shield-lock" />{{ messages().security.title }}
+          </a>
+        </li>
+        @if (can('admin')) {
+          <li>
+            <a
+              #overview="routerLinkActive"
+              shyButton
+              block
+              class="link"
+              intent="neutral"
+              routerLink="/settings/overview"
+              routerLinkActive
+              ariaCurrentWhenActive="page"
+              [variant]="overview.isActive ? 'soft' : 'ghost'"
+            >
+              <shy-icon slot="start" name="bar-chart" />{{ messages().overview.title }}
+            </a>
+          </li>
+          <li>
+            <a
+              #managedMailboxes="routerLinkActive"
+              shyButton
+              block
+              class="link"
+              intent="neutral"
+              routerLink="/settings/mailboxes"
+              routerLinkActive
+              ariaCurrentWhenActive="page"
+              [variant]="managedMailboxes.isActive ? 'soft' : 'ghost'"
+            >
+              <shy-icon slot="start" name="mailbox" />{{ messages().managedMailboxes.title }}
+            </a>
+          </li>
+          <li>
+            <a
+              #people="routerLinkActive"
+              shyButton
+              block
+              class="link"
+              intent="neutral"
+              routerLink="/settings/people"
+              routerLinkActive
+              ariaCurrentWhenActive="page"
+              [variant]="people.isActive ? 'soft' : 'ghost'"
+            >
+              <shy-icon slot="start" name="people" />{{ messages().people.title }}
+            </a>
+          </li>
+          <li>
+            <a
+              #activities="routerLinkActive"
+              shyButton
+              block
+              class="link"
+              intent="neutral"
+              routerLink="/settings/activities"
+              routerLinkActive
+              ariaCurrentWhenActive="page"
+              [variant]="activities.isActive ? 'soft' : 'ghost'"
+            >
+              <shy-icon slot="start" name="clock-history" />{{ messages().activities.title }}
+            </a>
+          </li>
+          <li>
+            <a
+              #backup="routerLinkActive"
+              shyButton
+              block
+              class="link"
+              intent="neutral"
+              routerLink="/settings/backup"
+              routerLinkActive
+              ariaCurrentWhenActive="page"
+              [variant]="backup.isActive ? 'soft' : 'ghost'"
+            >
+              <shy-icon slot="start" name="database-check" />{{ messages().backup.title }}
+            </a>
+          </li>
+        }
+        <li>
+          <a
+            #installation="routerLinkActive"
+            shyButton
+            block
+            class="link"
+            intent="neutral"
+            routerLink="/settings/installation"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [variant]="installation.isActive ? 'soft' : 'ghost'"
+          >
+            <shy-icon slot="start" name="activity" />{{ messages().health.title }}
+          </a>
+        </li>
+        @if (updates.isReady()) {
+          <li>
+            <button
+              shyButton
+              block
+              class="link"
+              type="button"
+              intent="neutral"
+              variant="ghost"
+              (click)="updates.apply()"
+            >
+              <shy-icon slot="start" name="arrow-clockwise" />{{ messages().updates.action }}
+            </button>
+          </li>
+        }
+        @if (install.isAvailable()) {
+          <li>
+            <button
+              shyButton
+              block
+              class="link"
+              type="button"
+              intent="neutral"
+              variant="ghost"
+              (click)="install.start()"
+            >
+              <shy-icon slot="start" name="download" />{{ messages().install.action }}
+            </button>
+          </li>
+        }
+        <li>
+          <button
+            shyButton
+            block
+            class="link"
+            type="button"
+            intent="neutral"
+            variant="ghost"
+            [loading]="signingOut()"
+            (click)="signOut()"
+          >
+            <shy-icon slot="start" name="box-arrow-right" />{{ messages().signOut.action }}
+          </button>
+          @if (signOutFailed()) {
+            <shy-alert intent="danger" urgent>{{ messages().signOut.failed }}</shy-alert>
+          }
+        </li>
+      </ul>
+    </div>
+  }
+
+  <router-outlet />
+  @if (updates.isOffering()) {
+    <div class="notice-space"></div>
+  }
+</shy-app-shell>
+@if (user() && composer.isOpen()) {
+  @for (session of [composer.session()]; track session) {
+    @defer (on immediate) {
+      <app-composer-panel />
+    } @error {
+      <shy-alert class="composer-failed" intent="danger" urgent>{{
+        messages().compose.loadFailed
+      }}</shy-alert>
+    }
+  }
+}
+<shy-scrollbar />
