@@ -6,7 +6,7 @@ Your installation of [Andoriko](https://github.com/shyland-dev/andoriko) on Clou
 
 ## First access
 
-In Cloudflare, open **Workers & Pages**, your Worker, **Deployments** and the last build. The end of the log has the address and the setup code for the first account. If you lost the code, retry the build: while there is no account, each build shows a new one.
+In Cloudflare, open **Workers & Pages**, your Worker, **Deployments** and the last build. The end of the log has the address and the setup code for the first account. If you lost the code, [start a new build](#update): while there is no account, each one shows a new code.
 
 ## Your own address
 
@@ -14,4 +14,6 @@ Set `APP_DOMAIN` in `wrangler.jsonc` to a free subdomain of a domain in the same
 
 ## Update
 
-In Cloudflare, open the last build and select **Retry build**. Nothing changes until you do.
+Change the date below and commit. This starts a build in Cloudflare, which installs the latest published version. Nothing changes until you do.
+
+Last update: never

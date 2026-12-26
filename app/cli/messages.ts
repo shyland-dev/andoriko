@@ -142,14 +142,14 @@ Para encerrar e apagar tudo, aperte Ctrl+C.`,
     invalidConfig: (field: string) =>
       `Confira ${field} no wrangler.jsonc. Nada foi alterado. O final do nome de cada fila tem de ser o original.`,
     domainTaken: (domain: string) =>
-      `${domain} já é usado por outro serviço. Nada foi alterado. Escolha outro endereço em APP_DOMAIN ou, se ele estiver livre, adicione-o a este Worker no painel, em Settings > Domains & Routes, e repita o build.`,
+      `${domain} já é usado por outro serviço. Nada foi alterado. Escolha outro endereço em APP_DOMAIN ou, se ele estiver livre, adicione-o a este Worker no painel, em Settings > Domains & Routes, e faça um commit no repositório para iniciar outro build.`,
     databaseInUse: (name: string) =>
       `O banco ${name} já é de outra instalação do Andoriko. Nada foi alterado. Use nomes novos para o banco, os arquivos e as filas.`,
     setupCode: (code: string) => `Código para criar a primeira conta:
 
   ${code}
 
-Ele vale até a próxima publicação. Se o perder, repita o build.`,
+Ele vale até a próxima publicação. Se o perder, faça um commit no repositório para iniciar outro build.`,
   },
   failed: (detail: string) => `O Cloudflare recusou a operação:\n${detail}`,
 };
@@ -300,14 +300,14 @@ To stop and delete everything, press Ctrl+C.`,
     invalidConfig: (field) =>
       `Check ${field} in wrangler.jsonc. Nothing was changed. The end of each queue name must stay as it was.`,
     domainTaken: (domain) =>
-      `${domain} is already used by another service. Nothing was changed. Choose another address in APP_DOMAIN or, if it is free, add it to this Worker in the dashboard, in Settings > Domains & Routes, and retry the build.`,
+      `${domain} is already used by another service. Nothing was changed. Choose another address in APP_DOMAIN or, if it is free, add it to this Worker in the dashboard, in Settings > Domains & Routes, and commit to the repository to start another build.`,
     databaseInUse: (name) =>
       `The database ${name} already belongs to another Andoriko installation. Nothing was changed. Use new names for the database, the buckets and the queues.`,
     setupCode: (code) => `Code to create the first account:
 
   ${code}
 
-It works until the next deployment. If you lose it, retry the build.`,
+It works until the next deployment. If you lose it, commit to the repository to start another build.`,
   },
   failed: (detail) => `Cloudflare refused the operation:\n${detail}`,
 };
