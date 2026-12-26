@@ -36,7 +36,7 @@ O endereço escolhido fica ligado às passkeys. Trocá-lo depois exige cadastrar
 3. Em `APP_DOMAIN`, digite um subdomínio livre, como `mail.example.com`. Com `workers.dev`, a instalação ganha um endereço gratuito do Cloudflare.
 4. Aperte **Deploy** e espere o build, que leva cerca de um minuto.
 
-**O fim do registro do build tem o endereço e o código de configuração.** O código é pedido para criar a primeira conta. Se o perder, aperte **Retry build**: enquanto não há conta, cada build mostra um novo.
+**O fim do registro do build tem o endereço e o código de configuração.** O código é pedido para criar a primeira conta. Se o perder, [inicie outro build](#atualizar): enquanto não há conta, cada um mostra um código novo.
 
 Se o endereço já estiver em uso, ou se o banco for de outra instalação, o build para sem alterar nada e diz o que corrigir.
 
@@ -110,7 +110,7 @@ Para conferir tudo, envie uma mensagem do Andoriko a um endereço seu em outro s
 
 ## Atualizar
 
-**Pelo botão:** no painel do Cloudflare, abra **Workers & Pages**, o seu Worker, **Deployments** e o último build, e aperte **Retry build**. Ele baixa a última versão publicada.
+**Pelo botão:** abra o repositório que o botão criou, troque a data no fim do `README.md` e faça o commit na branch principal. Isso inicia um build, que instala a última versão publicada. Acompanhe no painel do Cloudflare, em **Workers & Pages**, o seu Worker, **Deployments**.
 
 **Pelo terminal:**
 
@@ -126,19 +126,19 @@ Os dois jeitos repetem a instalação. O que já existe é reaproveitado, e os s
 
 ## Se algo falhar
 
-Corrija a causa e rode o comando ou o build de novo: ele continua de onde parou.
+Corrija a causa e rode o comando de novo ou inicie outro build: ele continua de onde parou.
 
-| Problema                                  | O que fazer                                                                                               |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| A publicação fala em limite de CPU        | Ative o plano Workers Paid                                                                                |
-| O bucket não é criado                     | Ative o R2 no painel do Cloudflare                                                                        |
-| O domínio não é encontrado                | Confira se ele está na conta escolhida                                                                    |
-| O endereço abre no 4G, mas não em casa    | O DNS da sua rede guardou um "não existe". Reinicie o DNS do roteador ou do Pi-hole, ou espere 30 minutos |
-| Perdi o código de configuração            | Repita o build ou, no terminal, rode com `--new-setup-code`. Só serve enquanto não existe nenhuma conta   |
-| O botão mostra "internal error"           | Recarregue a página e preencha de novo                                                                    |
-| O botão não consegue criar o repositório  | Uma organização que exige pull request impede. Escolha a sua conta pessoal                                |
-| Esqueci a senha                           | Na entrada, use **Não consigo entrar**. O link vai ao e-mail de recuperação confirmado em **Segurança**   |
-| Perdi a senha, a passkey e o autenticador | Na entrada, use **Não consigo entrar** e escolha **Usar a chave de recuperação**                          |
+| Problema                                  | O que fazer                                                                                                 |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| A publicação fala em limite de CPU        | Ative o plano Workers Paid                                                                                  |
+| O bucket não é criado                     | Ative o R2 no painel do Cloudflare                                                                          |
+| O domínio não é encontrado                | Confira se ele está na conta escolhida                                                                      |
+| O endereço abre no 4G, mas não em casa    | O DNS da sua rede guardou um "não existe". Reinicie o DNS do roteador ou do Pi-hole, ou espere 30 minutos   |
+| Perdi o código de configuração            | Inicie outro build ou, no terminal, rode com `--new-setup-code`. Só serve enquanto não existe nenhuma conta |
+| O botão mostra "internal error"           | Recarregue a página e preencha de novo                                                                      |
+| O botão não consegue criar o repositório  | Uma organização que exige pull request impede. Escolha a sua conta pessoal                                  |
+| Esqueci a senha                           | Na entrada, use **Não consigo entrar**. O link vai ao e-mail de recuperação confirmado em **Segurança**     |
+| Perdi a senha, a passkey e o autenticador | Na entrada, use **Não consigo entrar** e escolha **Usar a chave de recuperação**                            |
 
 ## Usar um token
 

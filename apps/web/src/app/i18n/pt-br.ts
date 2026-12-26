@@ -911,7 +911,7 @@ export const ptBr = {
       notes: 'Ver o que mudou',
       howTo: 'Nada muda sozinho. Para atualizar, rode na pasta em que você instalou:',
       howToByButton:
-        'Nada muda sozinho. Para atualizar, abra o seu Worker no Cloudflare, vá ao último build e escolha Retry build.',
+        'Nada muda sozinho. Para atualizar, abra o repositório que o botão criou, troque a data no fim do README.md e faça o commit.',
     },
   },
   backup: {

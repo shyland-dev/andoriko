@@ -36,7 +36,7 @@ Passkeys are tied to the address you choose. Changing it later means registering
 3. In `APP_DOMAIN`, type a free subdomain, such as `mail.example.com`. With `workers.dev`, the installation gets a free Cloudflare address.
 4. Select **Deploy** and wait for the build, which takes about a minute.
 
-**The end of the build log has the address and the setup code.** You need the code to create the first account. If you lose it, select **Retry build**: while there is no account, each build shows a new one.
+**The end of the build log has the address and the setup code.** You need the code to create the first account. If you lose it, [start a new build](#update): while there is no account, each one shows a new code.
 
 If the address is already in use, or the database belongs to another installation, the build stops without changing anything and says what to fix.
 
@@ -110,7 +110,7 @@ To check everything, send a message from Andoriko to an address of yours at anot
 
 ## Update
 
-**With the button:** in the Cloudflare dashboard, open **Workers & Pages**, your Worker, **Deployments** and the last build, and select **Retry build**. It downloads the latest published version.
+**With the button:** open the repository that the button created, change the date at the end of `README.md` and commit to the main branch. This starts a build, which installs the latest published version. Follow it in the Cloudflare dashboard, in **Workers & Pages**, your Worker, **Deployments**.
 
 **From a terminal:**
 
@@ -126,7 +126,7 @@ Both ways repeat the installation. Whatever exists is reused, and the secrets do
 
 ## If something fails
 
-Fix the cause and run the command or the build again: it continues from where it stopped.
+Fix the cause and run the command again or start a new build: it continues from where it stopped.
 
 | Problem                                                | What to do                                                                                                   |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
@@ -134,7 +134,7 @@ Fix the cause and run the command or the build again: it continues from where it
 | The bucket is not created                              | Turn on R2 in the Cloudflare dashboard                                                                       |
 | The domain is not found                                | Check that it is on the chosen account                                                                       |
 | The address opens on mobile data but not at home       | Your network's DNS stored a "does not exist". Restart the DNS of the router or Pi-hole, or wait 30 minutes   |
-| I lost the setup code                                  | Retry the build or, in a terminal, run with `--new-setup-code`. It only works while there is no account      |
+| I lost the setup code                                  | Start a new build or, in a terminal, run with `--new-setup-code`. It only works while there is no account    |
 | The button shows "internal error"                      | Reload the page and fill in the form again                                                                   |
 | The button cannot create the repository                | An organization that requires pull requests blocks it. Choose your personal account                          |
 | I forgot my password                                   | On the sign-in page, use **I cannot sign in**. The link goes to the recovery email confirmed in **Security** |

@@ -11,7 +11,7 @@ O [0013](0013-sem-botao-de-deploy.md) descartou o botão "Deploy to Cloudflare",
 
 - Cada publicação na `prod` grava o pacote na branch `deploy`, que só a automação altera. Ela não guarda código-fonte nem se mistura com o histórico das outras.
 - O botão copia só a pasta `andoriko/` dessa branch: a configuração da instalação e um script. A cópia não muda depois.
-- A cada build, o script baixa a pasta `app/` da branch `deploy` e a publica. **Atualizar é repetir o build** no painel. Se não der para baixar, o build para: uma versão antiga não combinaria com o banco já atualizado.
+- A cada build, o script baixa a pasta `app/` da branch `deploy` e a publica. **Atualizar é iniciar outro build**, com um commit na cópia: a pessoa troca a data no fim do `README.md`. O "Retry build" do painel não serve, porque o Cloudflare recusa repetir o primeiro build. Se não der para baixar, o build para: uma versão antiga não combinaria com o banco já atualizado.
 - O script usa os mesmos módulos da CLI. Ele gera as chaves que faltam, nunca troca as que existem e mostra um código de configuração novo a cada build enquanto não há conta.
 - Sem perguntas possíveis no build, ele para antes de alterar algo se o endereço já for usado, se o banco for de outra instalação ou se não souber quais chaves existem.
 - Um Worker instalado pelo botão tem a variável `INSTALLED_BY`, para a tela explicar a atualização certa.

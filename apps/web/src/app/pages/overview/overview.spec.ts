@@ -115,7 +115,7 @@ describe('OverviewPage', () => {
       { ...VERSION, latest: '0.2.0', isOutdated: true, installedBy: 'button' },
     );
     const section = element.querySelector('app-version-section');
-    expect(section?.textContent).toContain('Retry build');
+    expect(section?.textContent).toContain('README.md');
     expect(section?.querySelector('pre')).toBeNull();
   });
 

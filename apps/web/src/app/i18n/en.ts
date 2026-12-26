@@ -894,7 +894,7 @@ export const en: Messages = {
       notes: 'See what changed',
       howTo: 'Nothing changes by itself. To update, run in the folder you installed from:',
       howToByButton:
-        'Nothing changes by itself. To update, open your Worker in Cloudflare, go to the last build and select Retry build.',
+        'Nothing changes by itself. To update, open the repository that the button created, change the date at the end of README.md and commit.',
     },
   },
   backup: {
