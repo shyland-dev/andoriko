@@ -1,0 +1,46 @@
+<div class="shy-container shy-stack page">
+  <header class="shy-stack">
+    <h1 class="shy-h2">{{ messages().domains.title }}</h1>
+    <p class="description">{{ messages().domains.description }}</p>
+  </header>
+  @if (data.error()) {
+    <shy-alert intent="danger">
+      {{ messages().requestErrors.unknown }}
+      <button
+        shyButton
+        slot="action"
+        type="button"
+        size="sm"
+        variant="outline"
+        intent="neutral"
+        (click)="data.reload()"
+      >
+        {{ messages().common.retry }}
+      </button>
+    </shy-alert>
+  } @else if (data.value(); as value) {
+    @if (value.domains.length > 0) {
+      <shy-list [attr.aria-label]="messages().domains.title">
+        @for (item of value.domains; track item.domain) {
+          <shy-list-item [interactive]="item.status !== 'out_of_reach'" (activated)="open(item)">
+            <shy-icon slot="start" name="globe" />
+            <span class="name">
+              {{ item.domain }}
+              @if (item.status === 'inactive') {
+                <shy-badge size="sm" intent="warning">{{ messages().domains.inactive }}</shy-badge>
+              } @else if (item.status === 'out_of_reach' && value.token === 'active') {
+                <shy-badge size="sm" intent="warning">{{
+                  messages().domains.outOfReach
+                }}</shy-badge>
+              }
+            </span>
+            <span slot="secondary">{{ messages().domains.addresses(item.addresses) }}</span>
+          </shy-list-item>
+        }
+      </shy-list>
+    }
+    <app-token-form [state]="value.token" (changed)="data.reload()" />
+  } @else {
+    <shy-skeleton [lines]="4" />
+  }
+</div>

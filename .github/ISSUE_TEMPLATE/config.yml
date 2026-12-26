@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Falha de segurança / Security problem
+    url: https://github.com/shyland-dev/andoriko/security/advisories/new
+    about: Avise em particular, sem abrir issue. / Report it privately, without an issue.

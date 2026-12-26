@@ -1,0 +1,38 @@
+<div class="shy-container shy-stack page">
+  <h1 class="shy-h2">{{ messages().appearance.title }}</h1>
+
+  <section class="shy-stack">
+    <h2 class="shy-h4">{{ messages().appearance.theme }}</h2>
+    <shy-theme-toggle
+      [labels]="{
+        group: messages().appearance.theme,
+        light: messages().appearance.light,
+        system: messages().appearance.system,
+        dark: messages().appearance.dark,
+      }"
+    />
+  </section>
+
+  <section class="shy-stack">
+    <h2 class="shy-h4">{{ messages().appearance.language }}</h2>
+    <shy-segmented
+      [label]="messages().appearance.language"
+      [value]="locale()"
+      (valueChange)="selectLocale($event)"
+    >
+      @for (option of locales; track option.value) {
+        <shy-segmented-item [value]="option.value">
+          <span [attr.lang]="option.value">{{ option.name }}</span>
+        </shy-segmented-item>
+      }
+    </shy-segmented>
+  </section>
+
+  <section class="shy-stack">
+    <h2 class="shy-h4">{{ messages().appearance.keyboard }}</h2>
+    <shy-switch [checked]="commands.hasKeys()" (checkedChange)="commands.setKeys($event)">
+      {{ messages().appearance.shortcuts }}
+    </shy-switch>
+    <p class="hint">{{ messages().appearance.shortcutsHint }}</p>
+  </section>
+</div>

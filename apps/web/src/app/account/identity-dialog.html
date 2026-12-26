@@ -1,0 +1,57 @@
+<shy-dialog size="sm" [heading]="messages().identity.title" [dismissible]="false">
+  <form
+    id="identity-form"
+    class="shy-stack"
+    [formGroup]="needsCode() ? codeForm : form"
+    (ngSubmit)="submit()"
+  >
+    <span>{{ messages().identity.description }}</span>
+    @if (needsCode()) {
+      <shy-form-field
+        [label]="messages().secondFactor.code"
+        [hint]="messages().secondFactor.codeHint"
+        [error]="messages().secondFactor.codeInvalid"
+      >
+        <input
+          shyInput
+          required
+          autocomplete="one-time-code"
+          autocapitalize="characters"
+          spellcheck="false"
+          [formControl]="codeForm.controls.code"
+        />
+      </shy-form-field>
+    } @else {
+      <!-- Só para o gerenciador de senhas saber de qual conta é a senha. -->
+      <input hidden readonly type="text" autocomplete="username" [value]="user()?.email ?? ''" />
+      <app-password-field
+        purpose="current"
+        [control]="form.controls.password"
+        [error]="messages().password.required"
+      />
+    }
+    @if (request.error(); as text) {
+      <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
+    }
+    @if (passkeySupported && passkeys.hasValue() && passkeys.value().length > 0) {
+      <button
+        shyButton
+        block
+        type="button"
+        variant="outline"
+        [disabled]="request.sending()"
+        (click)="usePasskey()"
+      >
+        {{ messages().identity.passkey }}
+      </button>
+    }
+  </form>
+  <div slot="footer">
+    <button shyButton type="button" variant="ghost" intent="neutral" (click)="close(false)">
+      {{ messages().common.cancel }}
+    </button>
+    <button shyButton type="submit" form="identity-form" [loading]="request.sending()">
+      {{ messages().identity.action }}
+    </button>
+  </div>
+</shy-dialog>

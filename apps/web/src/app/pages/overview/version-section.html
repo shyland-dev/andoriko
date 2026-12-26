@@ -1,0 +1,32 @@
+<app-settings-section [heading]="messages().overview.version.title">
+  @if (view(); as version) {
+    <p class="line">{{ version.installed }}</p>
+    @if (version.outdated; as outdated) {
+      <shy-alert intent="info">
+        {{ outdated.text }}
+        <a
+          shyButton
+          slot="action"
+          size="sm"
+          variant="outline"
+          intent="neutral"
+          target="_blank"
+          rel="noopener noreferrer"
+          [href]="outdated.notes"
+        >
+          {{ messages().overview.version.notes }}
+        </a>
+      </shy-alert>
+      <p class="line">{{ outdated.howTo }}</p>
+      @if (outdated.commands; as commands) {
+        <pre class="commands"><code>{{ commands }}</code></pre>
+      }
+    } @else {
+      <p class="line status">{{ version.status }}</p>
+    }
+  } @else if (info.error()) {
+    <p class="line status">{{ messages().overview.version.unknown }}</p>
+  } @else {
+    <shy-skeleton [lines]="2" />
+  }
+</app-settings-section>

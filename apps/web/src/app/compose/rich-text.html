@@ -1,0 +1,92 @@
+<div class="rich-text-tools" role="group" [attr.aria-label]="messages().editor.tools">
+  @for (format of formats; track format.id) {
+    <button
+      shyIconButton
+      type="button"
+      size="sm"
+      [variant]="active().has(format.id) ? 'soft' : 'ghost'"
+      [attr.aria-pressed]="active().has(format.id)"
+      [label]="messages().editor[format.id]"
+      (mousedown)="keepFocus($event)"
+      (click)="apply(format.id)"
+    >
+      <shy-icon [name]="format.icon" />
+    </button>
+  }
+  <button
+    shyIconButton
+    type="button"
+    size="sm"
+    [variant]="active().has('link') || isLinking() ? 'soft' : 'ghost'"
+    [attr.aria-pressed]="active().has('link')"
+    [label]="active().has('link') ? messages().editor.unlink : messages().editor.link"
+    (mousedown)="keepFocus($event)"
+    (click)="toggleLink()"
+  >
+    <shy-icon name="link-45deg" />
+  </button>
+  @if (addImage()) {
+    <button
+      shyIconButton
+      type="button"
+      size="sm"
+      variant="ghost"
+      [label]="messages().editor.image"
+      (mousedown)="keepFocus($event)"
+      (click)="picker.click()"
+    >
+      <shy-icon name="image" />
+    </button>
+    <input
+      #picker
+      hidden
+      type="file"
+      multiple
+      [accept]="imageTypes"
+      (change)="pickImages($event)"
+    />
+  }
+</div>
+
+@if (image(); as image) {
+  <div class="rich-text-link">
+    <input
+      shyInput="sm"
+      type="text"
+      autocomplete="off"
+      [maxlength]="1000"
+      [attr.aria-label]="messages().editor.imageDescription"
+      [placeholder]="messages().editor.imageDescription"
+      [value]="image.alt"
+      (input)="describeImage($event)"
+      (keydown.enter)="leaveImage($event)"
+      (keydown.escape)="leaveImage($event)"
+    />
+  </div>
+}
+
+@if (isLinking()) {
+  <div class="rich-text-link">
+    <input
+      #linkField
+      shyInput="sm"
+      type="text"
+      inputmode="url"
+      autocomplete="off"
+      autocapitalize="off"
+      [attr.aria-label]="messages().editor.linkAddress"
+      [placeholder]="messages().editor.linkAddress"
+      [invalid]="linkFailed()"
+      (keydown.enter)="addLink($event)"
+      (keydown.escape)="closeLink($event)"
+    />
+    <button shyButton type="button" size="sm" (click)="addLink($event)">
+      {{ messages().editor.addLink }}
+    </button>
+    @if (linkFailed()) {
+      <span class="rich-text-error" role="alert">{{ messages().editor.linkInvalid }}</span>
+    }
+  </div>
+}
+
+<div #surface class="rich-text-surface"></div>

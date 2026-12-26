@@ -1,0 +1,44 @@
+@for (action of visible(); track action.icon) {
+  @if (narrow()) {
+    <button
+      shyIconButton
+      type="button"
+      size="sm"
+      [label]="action.label"
+      (click)="chosen.emit(action.change)"
+    >
+      <shy-icon [name]="action.icon" />
+    </button>
+  } @else {
+    <button
+      shyButton
+      type="button"
+      size="sm"
+      variant="ghost"
+      intent="neutral"
+      (click)="chosen.emit(action.change)"
+    >
+      <shy-icon slot="start" [name]="action.icon" />{{ action.label }}
+    </button>
+  }
+}
+@if (hidden().length > 0) {
+  <button
+    shyIconButton
+    type="button"
+    size="sm"
+    [label]="messages().mailActions.more"
+    [shyMenu]="more"
+  >
+    <shy-icon name="three-dots" />
+  </button>
+  <ng-template #more>
+    <shy-menu>
+      @for (action of hidden(); track action.icon) {
+        <button shyMenuItem (click)="chosen.emit(action.change)">
+          <shy-icon slot="start" [name]="action.icon" />{{ action.label }}
+        </button>
+      }
+    </shy-menu>
+  </ng-template>
+}

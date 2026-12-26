@@ -1,0 +1,19 @@
+.page {
+  --shy-stack-gap: var(--shy-space-8);
+}
+
+.page header,
+.mailbox {
+  --shy-stack-gap: var(--shy-space-4);
+}
+
+.mailbox h2 {
+  margin-block-start: 0;
+  margin-block-end: 0;
+}
+
+.text {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+}

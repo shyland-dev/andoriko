@@ -1,0 +1,51 @@
+<app-settings-section
+  [heading]="messages().recoveryEmail.title"
+  [description]="messages().recoveryEmail.description"
+  [error]="request.error()"
+>
+  @if (security().recoveryEmail; as email) {
+    <div class="shy-cluster">
+      <strong>{{ email }}</strong>
+      <button
+        shyButton
+        type="button"
+        size="sm"
+        variant="outline"
+        intent="danger"
+        [disabled]="request.sending()"
+        (click)="remove()"
+      >
+        {{ messages().recoveryEmail.remove }}
+      </button>
+    </div>
+  }
+  @if (security().pendingRecoveryEmail; as email) {
+    <shy-alert intent="info">{{ messages().recoveryEmail.pending(email) }}</shy-alert>
+  }
+  <form class="shy-stack" [formGroup]="form" (ngSubmit)="send()">
+    <shy-form-field
+      [label]="
+        security().recoveryEmail === null
+          ? messages().recoveryEmail.label
+          : messages().recoveryEmail.newLabel
+      "
+      [hint]="messages().recoveryEmail.hint"
+      [error]="messages().email.invalid"
+    >
+      <input
+        shyInput
+        required
+        type="email"
+        autocomplete="email"
+        autocapitalize="none"
+        spellcheck="false"
+        [formControl]="form.controls.email"
+      />
+    </shy-form-field>
+    <div class="shy-cluster">
+      <button shyButton type="submit" variant="outline" [loading]="request.sending()">
+        {{ messages().recoveryEmail.send }}
+      </button>
+    </div>
+  </form>
+</app-settings-section>

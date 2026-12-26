@@ -1,0 +1,206 @@
+<div class="shy-container shy-stack page">
+  <div class="shy-cluster">
+    <a shyButton size="sm" variant="ghost" intent="neutral" routerLink="/settings/mailboxes">
+      <shy-icon slot="start" name="arrow-left" />{{ messages().managedMailboxes.title }}
+    </a>
+  </div>
+  @if (data.error()) {
+    <shy-alert intent="danger">
+      {{ messages().requestErrors.unknown }}
+      <button
+        shyButton
+        slot="action"
+        type="button"
+        size="sm"
+        variant="outline"
+        intent="neutral"
+        (click)="data.reload()"
+      >
+        {{ messages().common.retry }}
+      </button>
+    </shy-alert>
+  } @else if (mailbox(); as mailbox) {
+    <h1 class="shy-h2 title">{{ mailbox.name }}</h1>
+    @if (leavesOn(); as date) {
+      <app-settings-section
+        [heading]="messages().people.leavesOn(date)"
+        [description]="messages().managedMailboxes.closed"
+        [error]="leaving.error()"
+      >
+        <div class="shy-cluster">
+          <button shyButton type="button" [loading]="leaving.sending()" (click)="reopen(mailbox)">
+            {{ messages().managedMailboxes.reopen }}
+          </button>
+        </div>
+      </app-settings-section>
+    } @else {
+      <app-settings-section [heading]="messages().setup.name" [error]="naming.error()">
+        <form class="shy-stack" [formGroup]="nameForm" (ngSubmit)="rename(mailbox)">
+          <shy-form-field
+            [label]="messages().managedMailboxes.name"
+            [error]="messages().people.nameInvalid"
+          >
+            <input shyInput required autocomplete="off" [formControl]="nameForm.controls.name" />
+          </shy-form-field>
+          <div class="shy-cluster">
+            <button
+              shyButton
+              type="submit"
+              variant="outline"
+              intent="neutral"
+              [loading]="naming.sending()"
+            >
+              {{ messages().managedMailboxes.rename }}
+            </button>
+          </div>
+        </form>
+      </app-settings-section>
+      <app-settings-section
+        [heading]="messages().managedMailboxes.addresses"
+        [description]="messages().managedMailboxes.addressesDescription"
+        [error]="addressing.error()"
+      >
+        @if (mailbox.addresses.length > 0) {
+          <shy-list [attr.aria-label]="messages().managedMailboxes.addresses">
+            @for (address of mailbox.addresses; track address) {
+              <shy-list-item>
+                <shy-icon slot="start" name="envelope" />
+                <span class="name">{{ address }}</span>
+                <button
+                  shyIconButton
+                  slot="end"
+                  type="button"
+                  size="sm"
+                  [label]="messages().managedMailboxes.removeAddress.label(address)"
+                  [disabled]="addressing.sending()"
+                  (click)="removeAddress(mailbox, address)"
+                >
+                  <shy-icon name="trash" />
+                </button>
+              </shy-list-item>
+            }
+          </shy-list>
+        }
+        @if (added(); as item) {
+          <shy-alert class="title" [intent]="item.route === 'ready' ? 'success' : 'warning'">
+            {{ messages().managedMailboxes.added[item.route](item.address) }}
+            @if (item.route !== 'ready' && isOwner()) {
+              <a
+                shyButton
+                slot="action"
+                size="sm"
+                variant="outline"
+                intent="neutral"
+                routerLink="/settings/domains"
+              >
+                {{ messages().domains.title }}
+              </a>
+            }
+          </shy-alert>
+        }
+        <form
+          class="shy-stack"
+          #sent="ngForm"
+          [formGroup]="addressForm"
+          (ngSubmit)="addAddress(mailbox, sent)"
+        >
+          <shy-form-field
+            [label]="messages().managedMailboxes.newAddress"
+            [error]="messages().managedMailboxes.addressInvalid"
+          >
+            <input
+              shyInput
+              required
+              type="email"
+              placeholder="contato@example.com"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              [formControl]="addressForm.controls.address"
+            />
+          </shy-form-field>
+          <div class="shy-cluster">
+            <button shyButton type="submit" [loading]="addressing.sending()">
+              {{ messages().managedMailboxes.addAddress }}
+            </button>
+          </div>
+        </form>
+      </app-settings-section>
+      <app-settings-section
+        [heading]="messages().managedMailboxes.access"
+        [description]="messages().managedMailboxes.accessDescription"
+        [error]="sharing.error()"
+      >
+        <shy-list [attr.aria-label]="messages().managedMailboxes.access">
+          @for (person of people(); track person.id) {
+            <shy-list-item>
+              <shy-icon slot="start" [name]="person.isMember ? 'person-check' : 'person'" />
+              <span class="name">
+                {{ person.name }}
+                @if (person.isMember) {
+                  <shy-badge size="sm" intent="success">{{
+                    messages().managedMailboxes.hasAccess
+                  }}</shy-badge>
+                }
+              </span>
+              <span slot="secondary" class="detail">{{ person.email }}</span>
+              @if (person.isMember) {
+                <button
+                  shyButton
+                  slot="end"
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  intent="danger"
+                  [attr.aria-label]="messages().managedMailboxes.excludeOne(person.name)"
+                  [disabled]="sharing.sending()"
+                  (click)="exclude(mailbox, person)"
+                >
+                  {{ messages().managedMailboxes.exclude }}
+                </button>
+              } @else {
+                <button
+                  shyButton
+                  slot="end"
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  intent="neutral"
+                  [attr.aria-label]="messages().managedMailboxes.includeOne(person.name)"
+                  [disabled]="sharing.sending()"
+                  (click)="include(mailbox, person, person.isSelf)"
+                >
+                  {{ messages().managedMailboxes.include }}
+                </button>
+              }
+            </shy-list-item>
+          }
+        </shy-list>
+      </app-settings-section>
+      <app-settings-section
+        [heading]="messages().managedMailboxes.close.heading"
+        [description]="messages().managedMailboxes.close.warning"
+        [error]="leaving.error()"
+      >
+        <div class="shy-cluster">
+          <button
+            shyButton
+            type="button"
+            variant="outline"
+            intent="danger"
+            [loading]="leaving.sending()"
+            (click)="close(mailbox)"
+          >
+            {{ messages().managedMailboxes.close.action }}
+          </button>
+        </div>
+      </app-settings-section>
+    }
+  } @else if (data.hasValue()) {
+    <shy-empty-state icon="mailbox" [heading]="messages().managedMailboxes.missingHeading">
+      {{ messages().managedMailboxes.missingDescription }}
+    </shy-empty-state>
+  } @else {
+    <shy-skeleton [lines]="6" />
+  }
+</div>

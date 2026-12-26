@@ -1,0 +1,30 @@
+<div class="shy-container shy-stack page">
+  <header class="shy-stack">
+    <h1 class="shy-h2">{{ messages().sendingDomains.title }}</h1>
+    <p class="description">{{ messages().sendingDomains.description }}</p>
+  </header>
+  @if (domains.error()) {
+    <shy-alert intent="danger">
+      {{ messages().requestErrors.unknown }}
+      <button
+        shyButton
+        slot="action"
+        type="button"
+        size="sm"
+        variant="outline"
+        intent="neutral"
+        (click)="domains.reload()"
+      >
+        {{ messages().common.retry }}
+      </button>
+    </shy-alert>
+  } @else if (domains.value(); as items) {
+    @for (item of items; track item.domain) {
+      <app-provider-form [domain]="item" />
+    } @empty {
+      <p class="description">{{ messages().sendingDomains.none }}</p>
+    }
+  } @else {
+    <shy-skeleton [lines]="3" />
+  }
+</div>

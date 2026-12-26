@@ -1,0 +1,23 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Só estes pacotes podem rodar script de instalação.
+allowBuilds:
+  esbuild: true
+  workerd: true
+  # Módulos nativos opcionais do build do Angular: já trazem binário pronto.
+  '@parcel/watcher': false
+  lmdb: false
+  msgpackr-extract: false
+
+# Pacotes próprios não precisam esperar a idade mínima de publicação.
+minimumReleaseAgeExclude:
+  - '@shyland-dev/ui'
+  - '@shyland-dev/utils'
+
+overrides:
+  # O drizzle-kit ainda puxa um esbuild com vulnerabilidade conhecida.
+  '@esbuild-kit/core-utils>esbuild': ^0.25.4
+  # Binários de imagem do ambiente local do Workers: são LGPL e o projeto não usa.
+  '@img/sharp-*:optional': '-'

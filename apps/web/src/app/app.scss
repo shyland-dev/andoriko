@@ -1,0 +1,102 @@
+@use '@shyland-dev/ui/styles' as *;
+
+:host {
+  --shy-app-shell-header-height: var(--shy-size-control-lg);
+  --shy-app-shell-sidebar-width: calc(var(--shy-responsive-unit) * 128);
+
+  position: relative;
+  display: block;
+}
+
+// A lista de mensagens vai até as bordas.
+:host:has(app-mail) {
+  --shy-app-shell-main-pad: 0;
+}
+
+// Faixa de envelope aéreo no topo da página.
+:host::before {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
+  z-index: var(--shy-z-raised);
+  block-size: calc(var(--shy-responsive-unit) * 2);
+  background-image: var(--andoriko-airmail);
+  content: '';
+  pointer-events: none;
+}
+
+// Deixa rolar o fim da página para fora do aviso de versão nova, que não fecha sozinho.
+.notice-space {
+  block-size: calc(var(--shy-responsive-unit) * 48);
+}
+
+:host:has(app-mail) .notice-space {
+  display: none;
+}
+
+.composer-failed {
+  position: fixed;
+  inset-block-end: var(--shy-space-6);
+  inset-inline-end: var(--shy-space-6);
+  z-index: var(--shy-z-sticky);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--shy-space-3);
+  color: var(--shy-color-text);
+  font-size: var(--shy-text-lg);
+  font-weight: var(--shy-weight-semibold);
+  text-decoration-line: none;
+
+  @include shy-state(focus) {
+    @include focus-ring;
+  }
+}
+
+.logo {
+  inline-size: calc(var(--shy-responsive-unit) * 16);
+  block-size: calc(var(--shy-responsive-unit) * 16);
+}
+
+.connection {
+  margin-inline-start: auto;
+
+  shy-icon {
+    margin-inline-end: calc(var(--shy-responsive-unit) * 6);
+  }
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-4);
+
+  // Rola por dentro: com muitas caixas, o menu não aumenta a página.
+  @include landscape {
+    max-block-size: calc(
+      var(--shy-dynamic-height) - var(--shy-app-shell-header-height) - var(
+          --shy-safe-area-top
+        ) - var(--shy-space-6) *
+        2
+    );
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+}
+
+.navigation {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-1);
+  margin-block-start: 0;
+  margin-block-end: 0;
+  padding-inline-start: 0;
+  list-style-type: none;
+}
+
+.navigation .link {
+  justify-content: flex-start;
+}

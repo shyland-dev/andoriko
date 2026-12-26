@@ -1,0 +1,52 @@
+<app-settings-section
+  [heading]="messages().people.invite"
+  [description]="messages().people.inviteDescription(days)"
+  [error]="request.error()"
+>
+  <form class="shy-stack" [formGroup]="form" (ngSubmit)="submit()">
+    <shy-form-field [label]="messages().setup.name" [error]="messages().people.nameInvalid">
+      <input shyInput required autocomplete="off" [formControl]="form.controls.name" />
+    </shy-form-field>
+    @if (roles().length > 1) {
+      <shy-form-field
+        [label]="messages().people.role"
+        [hint]="messages().people.roleHints[form.controls.role.value]"
+      >
+        <shy-segmented [formControl]="form.controls.role">
+          @for (role of roles(); track role) {
+            <shy-segmented-item [value]="role">{{
+              messages().people.roles[role]
+            }}</shy-segmented-item>
+          }
+        </shy-segmented>
+      </shy-form-field>
+    }
+    <div class="shy-cluster">
+      <button shyButton type="submit" [loading]="request.sending()">
+        <shy-icon slot="start" name="person-plus" />{{ messages().people.createLink }}
+      </button>
+    </div>
+  </form>
+  @if (link(); as created) {
+    <shy-alert intent="success">{{ messages().people.linkReady(created.name) }}</shy-alert>
+    <shy-form-field [label]="messages().people.link">
+      <input shyInput readonly [value]="created.url" (focus)="$any($event.target).select()" />
+    </shy-form-field>
+    <div class="shy-cluster">
+      <button
+        shyButton
+        type="button"
+        variant="outline"
+        intent="neutral"
+        (click)="copy(created.url)"
+      >
+        <shy-icon slot="start" name="copy" />{{ messages().people.copyLink }}
+      </button>
+    </div>
+    @if (copyState() === 'copied') {
+      <shy-alert intent="success">{{ messages().savedValues.copied }}</shy-alert>
+    } @else if (copyState() === 'failed') {
+      <shy-alert intent="danger">{{ messages().people.copyFailed }}</shy-alert>
+    }
+  }
+</app-settings-section>

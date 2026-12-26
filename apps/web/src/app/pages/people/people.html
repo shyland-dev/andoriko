@@ -1,0 +1,132 @@
+<div class="shy-container shy-stack page">
+  <header class="shy-stack">
+    <h1 class="shy-h2">{{ messages().people.title }}</h1>
+    <p class="description">{{ messages().people.description }}</p>
+  </header>
+  @if (request.error(); as text) {
+    <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
+  }
+  @if (data.error()) {
+    <shy-alert intent="danger">
+      {{ messages().requestErrors.unknown }}
+      <button
+        shyButton
+        slot="action"
+        type="button"
+        size="sm"
+        variant="outline"
+        intent="neutral"
+        (click)="data.reload()"
+      >
+        {{ messages().common.retry }}
+      </button>
+    </shy-alert>
+  } @else if (people(); as items) {
+    <shy-list [attr.aria-label]="messages().people.title">
+      @for (person of items; track person.id) {
+        <shy-list-item>
+          <shy-icon slot="start" [name]="person.status === 'active' ? 'person' : 'person-x'" />
+          <span class="name">
+            {{ person.name }}
+            <shy-badge size="sm" [intent]="person.role === 'member' ? 'neutral' : 'primary'">{{
+              messages().people.roles[person.role]
+            }}</shy-badge>
+            @if (person.isSelf) {
+              <shy-badge size="sm" intent="success">{{ messages().people.self }}</shy-badge>
+            }
+            @if (person.status === 'disabled') {
+              <shy-badge size="sm" intent="warning">{{ messages().people.disabled }}</shy-badge>
+            }
+          </span>
+          <span slot="secondary" class="detail">
+            {{ person.email }}
+            @if (person.leavesOn; as date) {
+              <span class="leaving">{{ messages().people.leavesOn(date) }}</span>
+            }
+          </span>
+          <ng-template #actions>
+            <shy-menu>
+              @if (person.status === 'active') {
+                @for (role of person.roles; track role) {
+                  <button shyMenuItem (click)="changeRole(person, role)">
+                    <shy-icon slot="start" name="person-gear" />{{
+                      messages().people.makeRole[role]
+                    }}
+                  </button>
+                }
+                @if (person.roles.length > 0) {
+                  <shy-divider />
+                }
+                <button shyMenuItem (click)="leave(person, 'disabled')">
+                  <shy-icon slot="start" name="person-x" />{{
+                    messages().people.leaving.disabled.action
+                  }}
+                </button>
+              } @else {
+                <button shyMenuItem (click)="restore(person)">
+                  <shy-icon slot="start" name="person-check" />{{ messages().people.restore }}
+                </button>
+              }
+              @if (person.status !== 'deleting') {
+                <button shyMenuItem (click)="leave(person, 'deleting')">
+                  <shy-icon slot="start" name="trash" />{{
+                    messages().people.leaving.deleting.action
+                  }}
+                </button>
+              }
+            </shy-menu>
+          </ng-template>
+          @if (person.canManage) {
+            <button
+              shyIconButton
+              slot="end"
+              type="button"
+              size="sm"
+              [label]="messages().people.actions(person.name)"
+              [disabled]="request.sending()"
+              [shyMenu]="actions"
+            >
+              <shy-icon name="three-dots" />
+            </button>
+          }
+        </shy-list-item>
+      }
+    </shy-list>
+  } @else {
+    <shy-skeleton [lines]="3" />
+  }
+  <app-invite-form (created)="data.reload()" />
+  @if (invites().length > 0) {
+    <app-settings-section [heading]="messages().people.pending">
+      <shy-list [attr.aria-label]="messages().people.pending">
+        @for (invite of invites(); track invite.id) {
+          <shy-list-item>
+            <shy-icon slot="start" name="envelope" />
+            <span class="name">
+              {{ invite.name }}
+              <shy-badge size="sm" [intent]="invite.role === 'member' ? 'neutral' : 'primary'">{{
+                messages().people.roles[invite.role]
+              }}</shy-badge>
+            </span>
+            <span slot="secondary">{{ messages().people.expiresOn(invite.expiresOn) }}</span>
+            @if (invite.canManage) {
+              <button
+                shyButton
+                slot="end"
+                type="button"
+                size="sm"
+                variant="outline"
+                intent="danger"
+                [attr.aria-label]="messages().people.cancelInviteOf(invite.name)"
+                [disabled]="request.sending()"
+                (click)="cancelInvite(invite)"
+              >
+                {{ messages().common.cancel }}
+              </button>
+            }
+          </shy-list-item>
+        }
+      </shy-list>
+    </app-settings-section>
+  }
+</div>

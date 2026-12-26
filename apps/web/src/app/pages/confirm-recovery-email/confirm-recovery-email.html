@@ -1,0 +1,30 @@
+@switch (state()) {
+  @case ('open') {
+    <shy-empty-state icon="envelope" [heading]="messages().confirmRecoveryEmail.title">
+      {{ messages().confirmRecoveryEmail.description }}
+      @if (request.error(); as text) {
+        <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
+      }
+      <button
+        shyButton
+        slot="action"
+        type="button"
+        [loading]="request.sending()"
+        (click)="confirm()"
+      >
+        {{ messages().confirmRecoveryEmail.action }}
+      </button>
+    </shy-empty-state>
+  }
+  @case ('done') {
+    <shy-empty-state icon="check-circle" [heading]="messages().confirmRecoveryEmail.doneHeading">
+      {{ messages().confirmRecoveryEmail.doneDescription }}
+      <a shyButton slot="action" routerLink="/">{{ messages().confirmRecoveryEmail.open }}</a>
+    </shy-empty-state>
+  }
+  @case ('invalid') {
+    <shy-empty-state icon="link-45deg" [heading]="messages().emailLink.invalidHeading">
+      {{ messages().confirmRecoveryEmail.invalidDescription }}
+    </shy-empty-state>
+  }
+}

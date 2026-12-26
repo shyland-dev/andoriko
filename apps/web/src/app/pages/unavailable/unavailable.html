@@ -1,0 +1,14 @@
+<div class="shy-container shy-stack">
+  <shy-empty-state
+    icon="cloud-slash"
+    [heading]="isOnline() ? messages().unavailable.title : messages().connection.offline"
+  >
+    {{ isOnline() ? messages().unavailable.description : messages().connection.description }}
+    <button shyButton slot="action" type="button" (click)="retry()">
+      {{ messages().common.retry }}
+    </button>
+  </shy-empty-state>
+  @if (isOnline()) {
+    <app-health-status />
+  }
+</div>

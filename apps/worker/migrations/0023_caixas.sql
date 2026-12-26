@@ -1,0 +1,1 @@
+ALTER TABLE `mailboxes` ADD `deletes_at` integer;

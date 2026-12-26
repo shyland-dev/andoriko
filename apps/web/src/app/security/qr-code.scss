@@ -1,0 +1,16 @@
+:host {
+  display: block;
+  inline-size: calc(var(--shy-responsive-unit) * 90);
+  max-inline-size: 100%;
+}
+
+svg {
+  display: block;
+  inline-size: 100%;
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  background-color: var(--shy-neutral-50);
+  fill: var(--shy-neutral-950);
+}

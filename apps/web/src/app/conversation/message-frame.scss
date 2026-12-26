@@ -1,0 +1,24 @@
+:host {
+  display: block;
+  color: var(--shy-color-text);
+  font-size: var(--shy-text-md);
+  // Só para ler a cor calculada dos links e passar ao iframe.
+  outline-color: var(--shy-color-primary-text);
+}
+
+.frame {
+  display: block;
+  inline-size: 100%;
+  border-block-start-width: 0;
+  border-inline-end-width: 0;
+  border-block-end-width: 0;
+  border-inline-start-width: 0;
+  background-color: transparent;
+}
+
+:host(.paper) .frame {
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+}

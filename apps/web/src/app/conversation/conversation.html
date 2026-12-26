@@ -1,0 +1,54 @@
+<div class="toolbar" role="group" [attr.aria-label]="messages().mailActions.label">
+  <button
+    shyIconButton
+    type="button"
+    size="sm"
+    [label]="messages().conversation.close"
+    (click)="closed.emit()"
+  >
+    <shy-icon [name]="isCompact() ? 'arrow-left' : 'x-lg'" />
+  </button>
+  @if (state() === 'ready') {
+    <app-action-bar folded [actions]="changes()" [narrow]="isCompact()" (chosen)="change($event)" />
+  }
+</div>
+
+<div class="content">
+  @switch (state()) {
+    @case ('loading') {
+      <p class="shy-sr-only" role="status">{{ messages().conversation.loading }}</p>
+      <div class="loading"><shy-skeleton [lines]="6" /></div>
+    }
+    @case ('ready') {
+      <h2 #heading class="shy-h4 subject" tabindex="-1">{{ subject() }}</h2>
+      @if (isTruncated()) {
+        <shy-alert class="truncated">{{ messages().conversation.truncated }}</shy-alert>
+      }
+      @for (message of items(); track message.id) {
+        <app-message-view
+          [message]="message"
+          [startsOpen]="startsOpen().has(message.id)"
+          (opened)="markRead(message)"
+          [hasOthers]="canReplyAll(message)"
+          (answered)="composer.answer($event, message)"
+          (sendRequested)="sendNow(message)"
+          (editRequested)="edit(message)"
+          (trustChanged)="setTrusted(message, $event)"
+        />
+      }
+    }
+    @case ('missing') {
+      <shy-empty-state icon="envelope" [heading]="messages().conversation.missingHeading">
+        {{ messages().conversation.missingDescription }}
+      </shy-empty-state>
+    }
+    @case ('failed') {
+      <shy-empty-state icon="cloud-slash" [heading]="messages().conversation.failedHeading">
+        {{ messages().conversation.failedDescription }}
+        <button shyButton slot="action" type="button" (click)="retry()">
+          {{ messages().common.retry }}
+        </button>
+      </shy-empty-state>
+    }
+  }
+</div>

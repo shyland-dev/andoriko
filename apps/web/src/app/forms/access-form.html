@@ -1,0 +1,14 @@
+<shy-card class="card">
+  <form class="shy-stack form" [formGroup]="form()" (ngSubmit)="submit()">
+    <h1 class="shy-h3">{{ heading() }}</h1>
+    @if (description(); as text) {
+      <p class="description">{{ text }}</p>
+    }
+    <ng-content />
+    @if (error(); as text) {
+      <shy-alert intent="danger" urgent>{{ text }}</shy-alert>
+    }
+    <button shyButton block type="submit" [loading]="sending()">{{ action() }}</button>
+    <ng-content select="[slot=secondary]" />
+  </form>
+</shy-card>
