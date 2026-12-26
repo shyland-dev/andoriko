@@ -7,4 +7,4 @@ import { getVersion } from './version.service';
 export const versionRoutes = new Hono<UserEnv>()
   .use(requireUser)
   .use(requireRole('admin'))
-  .get('/', async (context) => context.json(await getVersion()));
+  .get('/', async (context) => context.json(await getVersion(context.env)));

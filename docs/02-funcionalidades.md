@@ -143,7 +143,7 @@
 | ID  | Recurso                                                          | Fase    |
 | --- | ---------------------------------------------------------------- | ------- |
 | P01 | Instalação guiada por CLI, com token mínimo                      | F1      |
-| P02 | Botão de deploy (descartado: ADR 0013)                           | Não     |
+| P02 | Botão de deploy, com um pacote por versão (ADR 0014)             | v0.1    |
 | P03 | Atualização escolhida pelo admin, com aviso de versão nova       | v0.1    |
 | P04 | Migrations seguras: a versão nova funciona com o schema anterior | F1      |
 | P05 | App web instalável                                               | F2      |

@@ -893,6 +893,8 @@ export const en: Messages = {
       available: (version: string) => `Version ${version} is available.`,
       notes: 'See what changed',
       howTo: 'Nothing changes by itself. To update, run in the folder you installed from:',
+      howToByButton:
+        'Nothing changes by itself. To update, open the repository that the button created, change the date at the end of README.md and commit.',
     },
   },
   backup: {

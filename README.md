@@ -24,6 +24,10 @@ A Cloudflare account on the Workers Paid plan and at least one domain on Cloudfl
 
 ## Installation
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/shyland-dev/andoriko/tree/deploy/andoriko)
+
+The button installs the latest published version on your account. See the [installation guide](docs/installation.md) first: it has what you need and how to install from a terminal.
+
 Try it on your own computer, with made-up messages and no Cloudflare account. You need Git, Node 26.1 or newer and pnpm 12:
 
 ```bash
@@ -32,8 +36,6 @@ cd andoriko
 pnpm install
 pnpm andoriko demo
 ```
-
-To receive real email, follow the [installation guide](docs/installation.md).
 
 ## Documentation
 

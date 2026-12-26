@@ -19,7 +19,12 @@ const OVERVIEW: Overview = {
   sentThisMonth: 12,
 };
 
-const VERSION: VersionInfo = { installed: '0.1.0', latest: '0.1.0', isOutdated: false };
+const VERSION: VersionInfo = {
+  installed: '0.1.0',
+  latest: '0.1.0',
+  isOutdated: false,
+  installedBy: 'cli',
+};
 
 async function open(changes: Partial<Overview> = {}, version: VersionInfo | 'error' = VERSION) {
   const app = await openApp('/settings/appearance', SIGNED_IN);
@@ -95,13 +100,23 @@ describe('OverviewPage', () => {
   });
 
   it('mostra a versão nova, com o que mudou e como atualizar', async () => {
-    const { element } = await open({}, { installed: '0.1.0', latest: '0.2.0', isOutdated: true });
+    const { element } = await open({}, { ...VERSION, latest: '0.2.0', isOutdated: true });
     const section = element.querySelector('app-version-section');
     expect(section?.textContent).toContain('A versão 0.2.0 está disponível.');
     expect(section?.textContent).toContain('pnpm andoriko install');
     expect(section?.querySelector('a')?.getAttribute('href')).toBe(
       'https://github.com/shyland-dev/andoriko/releases/tag/v0.2.0',
     );
+  });
+
+  it('explica a atualização de quem instalou pelo botão, sem comandos', async () => {
+    const { element } = await open(
+      {},
+      { ...VERSION, latest: '0.2.0', isOutdated: true, installedBy: 'button' },
+    );
+    const section = element.querySelector('app-version-section');
+    expect(section?.textContent).toContain('README.md');
+    expect(section?.querySelector('pre')).toBeNull();
   });
 
   it('sem versão nova, ou sem saber, não avisa nem mostra comandos', async () => {

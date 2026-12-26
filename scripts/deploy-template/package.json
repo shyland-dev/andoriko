@@ -1,0 +1,43 @@
+{
+  "name": "andoriko",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "deploy": "node deploy.mjs"
+  },
+  "cloudflare": {
+    "bindings": {
+      "APP_DOMAIN": {
+        "description": "A free subdomain of a domain in this account, such as `mail.example.com`. Keep `workers.dev` to start without one."
+      },
+      "DB": {
+        "description": "People, mailboxes and message index."
+      },
+      "RAW": {
+        "description": "Original messages and attachments."
+      },
+      "BACKUP": {
+        "description": "Daily backups."
+      },
+      "INBOUND": {
+        "description": "Queue for messages received. Keep `-inbound` at the end of the name."
+      },
+      "OUTBOUND": {
+        "description": "Queue for messages to send. Keep `-outbound` at the end of the name."
+      },
+      "BACKUPS": {
+        "description": "Queue for backup steps. Keep `-backup` at the end of the name."
+      },
+      "INBOUND_FAILED": {
+        "description": "Queue for messages that failed to process. Keep `-inbound-failed` at the end of the name."
+      },
+      "OUTBOUND_EVENTS": {
+        "description": "Queue for delivery events. Keep `-outbound-events` at the end of the name."
+      }
+    }
+  }
+}

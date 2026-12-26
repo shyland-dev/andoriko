@@ -23,11 +23,24 @@ The command shows the address, the email and the password to sign in. People and
 
 - A Cloudflare account on the **Workers Paid** plan with **R2 turned on** (both ask for a card).
 - A domain already on that account. Andoriko uses a free subdomain, such as `mail.example.com`.
-- Git, Node 26.1 or newer and pnpm 12.
+- A GitHub or GitLab account, for the button. To install [from a terminal](#install-from-a-terminal) instead: Git, Node 26.1 or newer and pnpm 12.
 
 Passkeys are tied to the address you choose. Changing it later means registering all of them again.
 
-## Install
+## Install with the button
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/shyland-dev/andoriko/tree/deploy/andoriko)
+
+1. Choose the Git account and turn on **Create private Git repository**. Cloudflare creates a small repository there, with only the settings of your installation.
+2. Keep the suggested names. If this Cloudflare account already has an Andoriko, choose **Create new** for the database, the buckets and the queues, and use new names. The end of each queue name must stay the same, such as `-inbound`.
+3. In `APP_DOMAIN`, type a free subdomain, such as `mail.example.com`. With `workers.dev`, the installation gets a free Cloudflare address.
+4. Select **Deploy** and wait for the build, which takes about a minute.
+
+**The end of the build log has the address and the setup code.** You need the code to create the first account. If you lose it, [start a new build](#update): while there is no account, each one shows a new code.
+
+If the address is already in use, or the database belongs to another installation, the build stops without changing anything and says what to fix.
+
+## Install from a terminal
 
 ```bash
 git clone --branch prod https://github.com/shyland-dev/andoriko.git
@@ -59,7 +72,9 @@ If the address already has a DNS record or another Worker, Wrangler asks before 
 
 ## Receive at an address
 
-The domain needs **Email Routing** turned on at Cloudflare. With the account created:
+The domain needs **Email Routing** turned on at Cloudflare. With the account created, save a token in **Domains** and add the address in **Manage mailboxes**: it gets its rule at Cloudflare, and the screen says if anything is missing.
+
+From a terminal:
 
 ```bash
 pnpm andoriko address add contact@example.com --mailbox "Contact"
@@ -67,11 +82,16 @@ pnpm andoriko address add contact@example.com --mailbox "Contact"
 
 The command shows what it will create and asks for confirmation. The other rules and the catch-all of the domain do not change. If the address already has a rule, it stops without changing anything.
 
-Mailboxes, addresses and who can open them can also be changed in **Manage mailboxes**. With a token saved in **Domains**, a new address already gets its rule at Cloudflare, and the screen says if anything is missing. Without the token, the rule comes from the command above.
-
 ## Turn on sending for a domain
 
 The domain must be on Cloudflare with Email Routing on, and sending to any recipient requires the paid Workers plan.
+
+In the Cloudflare dashboard:
+
+1. in **Compute > Email Service > Email Sending**, select **Onboard Domain**, choose the domain and check the DNS records before confirming;
+2. in **Queues**, open the queue that ends in `-outbound-events` and select **Subscriptions > Subscribe to events**. Choose **Email Sending**, the domain and all the events. Without this, Andoriko sends but does not show what happened to each recipient.
+
+From a terminal, one command does both:
 
 ```bash
 pnpm andoriko domain enable example.com
@@ -90,6 +110,10 @@ To check everything, send a message from Andoriko to an address of yours at anot
 
 ## Update
 
+**With the button:** open the repository that the button created, change the date at the end of `README.md` and commit to the main branch. This starts a build, which installs the latest published version. Follow it in the Cloudflare dashboard, in **Workers & Pages**, your Worker, **Deployments**.
+
+**From a terminal:**
+
 ```bash
 git pull
 pnpm install
@@ -98,11 +122,11 @@ pnpm andoriko install
 
 In **Overview**, the owner and admins see the installed version and whether there is a new one. To find out, the Worker reads a public file on GitHub, at most once a day, without sending anything about the installation. Nothing is updated by itself.
 
-It is the same command as the installation. Whatever exists is reused, and the secrets do not change. If the new version needs a secret that does not exist yet, it is created. On another computer, pass `--domain` again.
+Both ways repeat the installation. Whatever exists is reused, and the secrets do not change. If the new version needs a secret that does not exist yet, it is created. In a terminal on another computer, pass `--domain` again.
 
 ## If something fails
 
-Fix the cause and run the command again: it continues from where it stopped.
+Fix the cause and run the command again or start a new build: it continues from where it stopped.
 
 | Problem                                                | What to do                                                                                                   |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
@@ -110,7 +134,9 @@ Fix the cause and run the command again: it continues from where it stopped.
 | The bucket is not created                              | Turn on R2 in the Cloudflare dashboard                                                                       |
 | The domain is not found                                | Check that it is on the chosen account                                                                       |
 | The address opens on mobile data but not at home       | Your network's DNS stored a "does not exist". Restart the DNS of the router or Pi-hole, or wait 30 minutes   |
-| I lost the setup code                                  | Run with `--new-setup-code`. It only works while there is no account                                         |
+| I lost the setup code                                  | Start a new build or, in a terminal, run with `--new-setup-code`. It only works while there is no account    |
+| The button shows "internal error"                      | Reload the page and fill in the form again                                                                   |
+| The button cannot create the repository                | An organization that requires pull requests blocks it. Choose your personal account                          |
 | I forgot my password                                   | On the sign-in page, use **I cannot sign in**. The link goes to the recovery email confirmed in **Security** |
 | I lost the password, the passkey and the authenticator | On the sign-in page, use **I cannot sign in** and choose **Use the recovery key**                            |
 
@@ -125,12 +151,13 @@ Set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` before installing, instea
 
 ## Remove
 
-The CLI deletes nothing. In the Cloudflare dashboard, in this order:
+Nothing is deleted by itself. In the Cloudflare dashboard, in this order (if you chose other names, use them):
 
 1. delete the email rules that point to the Worker, or change their destination;
 2. delete the `andoriko` Worker, which takes the address with it;
 3. delete the five queues that start with `andoriko-`;
 4. empty and delete the `andoriko-raw` and `andoriko-backup` buckets;
-5. delete the `andoriko` database.
+5. delete the `andoriko` database;
+6. if you used the button, delete the repository it created.
 
 This deletes every message and cannot be undone. Before that, download a [backup](usage.md#backup) or export the mailboxes.

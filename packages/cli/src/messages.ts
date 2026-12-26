@@ -136,6 +136,21 @@ Para encerrar e apagar tudo, aperte Ctrl+C.`,
     ended: 'Demonstração encerrada. Os dados dela foram apagados.',
     failed: (detail: string) => `A demonstração não abriu:\n${detail}`,
   },
+  package: {
+    outsideBuild:
+      'Este comando só roda no build do Cloudflare. Para instalar por este computador, use "pnpm andoriko install" no repositório do Andoriko.',
+    invalidConfig: (field: string) =>
+      `Confira ${field} no wrangler.jsonc. Nada foi alterado. O final do nome de cada fila tem de ser o original.`,
+    domainTaken: (domain: string) =>
+      `${domain} já é usado por outro serviço. Nada foi alterado. Escolha outro endereço em APP_DOMAIN ou, se ele estiver livre, adicione-o a este Worker no painel, em Settings > Domains & Routes, e faça um commit no repositório para iniciar outro build.`,
+    databaseInUse: (name: string) =>
+      `O banco ${name} já é de outra instalação do Andoriko. Nada foi alterado. Use nomes novos para o banco, os arquivos e as filas.`,
+    setupCode: (code: string) => `Código para criar a primeira conta:
+
+  ${code}
+
+Ele vale até a próxima publicação. Se o perder, faça um commit no repositório para iniciar outro build.`,
+  },
   failed: (detail: string) => `O Cloudflare recusou a operação:\n${detail}`,
 };
 
@@ -278,6 +293,21 @@ People and messages are made up, and no email leaves this computer.
 To stop and delete everything, press Ctrl+C.`,
     ended: 'Demo stopped. Its data was deleted.',
     failed: (detail) => `The demo did not open:\n${detail}`,
+  },
+  package: {
+    outsideBuild:
+      'This command only runs in a Cloudflare build. To install from this computer, use "pnpm andoriko install" in the Andoriko repository.',
+    invalidConfig: (field) =>
+      `Check ${field} in wrangler.jsonc. Nothing was changed. The end of each queue name must stay as it was.`,
+    domainTaken: (domain) =>
+      `${domain} is already used by another service. Nothing was changed. Choose another address in APP_DOMAIN or, if it is free, add it to this Worker in the dashboard, in Settings > Domains & Routes, and commit to the repository to start another build.`,
+    databaseInUse: (name) =>
+      `The database ${name} already belongs to another Andoriko installation. Nothing was changed. Use new names for the database, the buckets and the queues.`,
+    setupCode: (code) => `Code to create the first account:
+
+  ${code}
+
+It works until the next deployment. If you lose it, commit to the repository to start another build.`,
   },
   failed: (detail) => `Cloudflare refused the operation:\n${detail}`,
 };

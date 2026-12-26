@@ -1,6 +1,6 @@
 # 0013: Instalar pela CLI, sem botão de deploy
 
-- **Status:** aceito
+- **Status:** substituído pelo [0014](0014-botao-de-deploy.md)
 - **Data:** 2026-12-25
 
 ## Contexto

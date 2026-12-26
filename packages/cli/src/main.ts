@@ -1,6 +1,5 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
 
@@ -15,6 +14,7 @@ import { install, InstallError, type Environment } from './install.ts';
 import { messagesFor } from './messages.ts';
 import { readCommand, UsageError } from './options.ts';
 import { restoreBackup } from './restore.ts';
+import { withSecretsFile } from './secrets-file.ts';
 import { createWrangler } from './wrangler.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
@@ -60,16 +60,7 @@ const environment: Environment = {
     writeFileSync(INSTALLED_CONFIG, content);
     return INSTALLED_CONFIG;
   },
-  withSecretsFile: async (content, action) => {
-    const directory = mkdtempSync(path.join(tmpdir(), 'andoriko-'));
-    try {
-      const file = path.join(directory, 'secrets.json');
-      writeFileSync(file, content, { mode: 0o600 });
-      return await action(file);
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
-  },
+  withSecretsFile,
   waitUntilHealthy,
   readDmarc,
 };

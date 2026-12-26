@@ -17,8 +17,10 @@
           {{ messages().overview.version.notes }}
         </a>
       </shy-alert>
-      <p class="line">{{ messages().overview.version.howTo }}</p>
-      <pre class="commands"><code>{{ commands }}</code></pre>
+      <p class="line">{{ outdated.howTo }}</p>
+      @if (outdated.commands; as commands) {
+        <pre class="commands"><code>{{ commands }}</code></pre>
+      }
     } @else {
       <p class="line status">{{ version.status }}</p>
     }

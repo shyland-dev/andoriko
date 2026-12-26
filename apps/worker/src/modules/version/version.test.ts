@@ -1,9 +1,10 @@
 import { versionInfoSchema } from '@andoriko/contracts';
+import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { call, cookieOf, resetDatabase, SETUP } from '../../../test/api';
 import { version as installed } from '../../../../../package.json';
-import { isNewer } from './version.service';
+import { getVersion, isNewer } from './version.service';
 
 let owner: string;
 async function read(answer: () => Response) {
@@ -24,7 +25,7 @@ afterEach(() => {
 describe('versão', () => {
   it('avisa da versão nova sem contar nada sobre a instalação', async () => {
     const { info, fetch } = await read(() => Response.json({ version: '999.0.0' }));
-    expect(info).toEqual({ installed, latest: '999.0.0', isOutdated: true });
+    expect(info).toEqual({ installed, latest: '999.0.0', isOutdated: true, installedBy: 'cli' });
     expect(fetch).toHaveBeenCalledOnce();
     const [url, init] = fetch.mock.calls[0] ?? [];
     expect(url).toBe('https://raw.githubusercontent.com/shyland-dev/andoriko/prod/package.json');
@@ -34,7 +35,15 @@ describe('versão', () => {
 
   it('não avisa quando a instalada é a última', async () => {
     const { info } = await read(() => Response.json({ version: installed }));
-    expect(info).toEqual({ installed, latest: installed, isOutdated: false });
+    expect(info).toEqual({ installed, latest: installed, isOutdated: false, installedBy: 'cli' });
+  });
+
+  it('sabe quando a instalação veio do botão', async () => {
+    const answer = () => Promise.resolve(Response.json({ version: installed }));
+    vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
+    expect(await getVersion({ ...env, INSTALLED_BY: 'button' })).toMatchObject({
+      installedBy: 'button',
+    });
   });
 
   it.each([
@@ -49,7 +58,7 @@ describe('versão', () => {
     ],
   ])('segue sem saber quando %s', async (_, answer) => {
     const { info } = await read(answer);
-    expect(info).toEqual({ installed, latest: null, isOutdated: false });
+    expect(info).toEqual({ installed, latest: null, isOutdated: false, installedBy: 'cli' });
   });
 
   it('compara por número, e não por texto', () => {
