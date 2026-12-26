@@ -22,6 +22,21 @@
       },
       "BACKUP": {
         "description": "Daily backups."
+      },
+      "INBOUND": {
+        "description": "Queue for messages received. Keep `-inbound` at the end of the name."
+      },
+      "OUTBOUND": {
+        "description": "Queue for messages to send. Keep `-outbound` at the end of the name."
+      },
+      "BACKUPS": {
+        "description": "Queue for backup steps. Keep `-backup` at the end of the name."
+      },
+      "INBOUND_FAILED": {
+        "description": "Queue for messages that failed to process. Keep `-inbound-failed` at the end of the name."
+      },
+      "OUTBOUND_EVENTS": {
+        "description": "Queue for delivery events. Keep `-outbound-events` at the end of the name."
       }
     }
   }
