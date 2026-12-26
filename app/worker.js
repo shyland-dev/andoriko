@@ -11325,7 +11325,9 @@ var versionInfoSchema = strictObject({
   installed: string2(),
   /** Última versão publicada. `null`: não deu para saber agora. */
   latest: string2().nullable(),
-  isOutdated: boolean2()
+  isOutdated: boolean2(),
+  /** Quem instalou pelo botão atualiza pelo repositório copiado, e não pela CLI. */
+  installedBy: _enum(["cli", "button"])
 });
 
 // src/config.ts
@@ -50956,14 +50958,19 @@ function isNewer(candidate, current) {
   return candidate.localeCompare(current, "en", { numeric: true }) > 0;
 }
 __name(isNewer, "isNewer");
-async function getVersion() {
+async function getVersion(env) {
   const latest = await readPublished();
-  return { installed: version3, latest, isOutdated: latest !== null && isNewer(latest, version3) };
+  return {
+    installed: version3,
+    latest,
+    isOutdated: latest !== null && isNewer(latest, version3),
+    installedBy: env.INSTALLED_BY === "button" ? "button" : "cli"
+  };
 }
 __name(getVersion, "getVersion");
 
 // src/modules/version/version.routes.ts
-var versionRoutes = new Hono3().use(requireUser).use(requireRole("admin")).get("/", async (context) => context.json(await getVersion()));
+var versionRoutes = new Hono3().use(requireUser).use(requireRole("admin")).get("/", async (context) => context.json(await getVersion(context.env)));
 
 // src/app.ts
 function createApp() {
