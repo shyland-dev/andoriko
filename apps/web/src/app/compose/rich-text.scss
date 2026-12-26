@@ -46,6 +46,7 @@
 
 .rich-text-body {
   position: relative;
+  font-size: var(--andoriko-field-font-size, var(--shy-text-md));
   flex-grow: 1;
   padding-block-start: var(--shy-space-2);
   padding-block-end: var(--shy-space-4);
