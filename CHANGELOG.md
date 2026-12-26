@@ -2,7 +2,7 @@
 
 Cada versão publicada, da mais nova para a mais antiga. / Every published version, newest first.
 
-## Próxima versão / Next version
+## 0.1.1
 
 - No iPhone, tocar em um campo não aproxima mais a página.
 - On iPhone, tapping a field no longer zooms the page.
