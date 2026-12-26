@@ -46,3 +46,25 @@
 :root[data-theme='light'] {
   --andoriko-color-accent: var(--andoriko-terracotta-600);
 }
+
+/*
+ * O Safari do iPhone aproxima a página, e não volta, ao focar um campo com letra menor que 16 pixels.
+ * A raiz também usa a responsive-unit, então a unidade encolhe duas vezes em telas pequenas. Estes
+ * valores passam de 16 pixels desde 320 de largura. Deitado, a altura manda, e a unidade é menor.
+ */
+@media (any-pointer: coarse) {
+  :root {
+    --andoriko-field-font-size: calc(var(--shy-responsive-unit) * 9.2);
+    --shy-input-font-size: var(--andoriko-field-font-size);
+    --shy-select-font-size: var(--andoriko-field-font-size);
+    --shy-combobox-font-size: var(--andoriko-field-font-size);
+    --shy-chip-input-font-size: var(--andoriko-field-font-size);
+  }
+}
+
+/* Celular deitado. Um tablet deitado é menos largo que isto. */
+@media (any-pointer: coarse) and (min-aspect-ratio: 18/10) {
+  :root {
+    --andoriko-field-font-size: calc(var(--shy-responsive-unit) * 10.5);
+  }
+}
