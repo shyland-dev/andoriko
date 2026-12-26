@@ -50,15 +50,16 @@ async function security() {
 }
 
 /** Ativa usando o código do intervalo anterior, para o atual continuar disponível no teste. */
-async function enable(): Promise<{ secret: string; codes: string[] }> {
+async function enable(): Promise<{ secret: string; used: string; codes: string[] }> {
   const { secret } = totpEnrollmentSchema.parse(
     await (await call('POST', '/api/account/totp', { cookie })).json(),
   );
+  const used = codeAt(secret, -1);
   const response = await call('POST', '/api/account/totp/confirm', {
     cookie,
-    body: { code: codeAt(secret, -1) },
+    body: { code: used },
   });
-  return { secret, codes: recoveryCodesSchema.parse(await response.json()).recoveryCodes };
+  return { secret, used, codes: recoveryCodesSchema.parse(await response.json()).recoveryCodes };
 }
 
 beforeEach(async () => {
@@ -85,7 +86,7 @@ describe('verificação em duas etapas', () => {
   });
 
   it('pede o código depois da senha certa e não aceita o mesmo código duas vezes', async () => {
-    const { secret } = await enable();
+    const { secret, used } = await enable();
     expect(await security()).toEqual({
       totpEnabled: true,
       recoveryCodesLeft: 10,
@@ -96,7 +97,7 @@ describe('verificação em duas etapas', () => {
 
     expect(await errorCode(await enter())).toBe('second_factor_required');
     expect(await errorCode(await enter(undefined, 'senha errada'))).toBe('invalid_credentials');
-    expect(await errorCode(await enter(codeAt(secret, -1)))).toBe('invalid_second_factor');
+    expect(await errorCode(await enter(used))).toBe('invalid_second_factor');
 
     const code = codeAt(secret);
     const responses = await Promise.all([enter(code), enter(code)]);
