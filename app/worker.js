@@ -50930,7 +50930,7 @@ var sharedFileRoutes = new Hono3().post("/:id", smallBody, async (context) => {
 });
 
 // ../../package.json
-var version3 = "0.1.0";
+var version3 = "0.1.1";
 
 // src/modules/version/version.service.ts
 var PUBLISHED = "https://raw.githubusercontent.com/shyland-dev/andoriko/prod/package.json";
