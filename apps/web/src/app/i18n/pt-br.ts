@@ -1335,6 +1335,8 @@ export const ptBr = {
     system: 'Sistema',
     dark: 'Escuro',
     language: 'Idioma',
+    languageFailed:
+      'Não foi possível carregar este idioma agora. Ele será usado na próxima vez que você abrir o Andoriko.',
     keyboard: 'Teclado',
     shortcuts: 'Atalhos de uma tecla',
     shortcutsHint:

@@ -1303,6 +1303,8 @@ export const en: Messages = {
     system: 'System',
     dark: 'Dark',
     language: 'Language',
+    languageFailed:
+      'This language could not be loaded right now. It will be used the next time you open Andoriko.',
     keyboard: 'Keyboard',
     shortcuts: 'Single-key shortcuts',
     shortcutsHint:

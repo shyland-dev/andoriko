@@ -16,7 +16,7 @@ describe('HealthStatus', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
-    TestBed.inject(I18n).setLocale('pt-BR');
+    void TestBed.inject(I18n).setLocale('pt-BR');
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(HealthStatus);
     fixture.detectChanges();

@@ -1,5 +1,10 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { inject, provideBrowserGlobalErrorListeners, type ApplicationConfig } from '@angular/core';
+import {
+  inject,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+  type ApplicationConfig,
+} from '@angular/core';
 import { provideRouter, TitleStrategy, withComponentInputBinding } from '@angular/router';
 import {
   provideShyIcons,
@@ -93,6 +98,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideHttpClient(withInterceptors([leaveWhenSessionEnds, skipAppCache])),
     provideAppCache(),
+    provideAppInitializer(() => inject(I18n).start()),
     provideRouter(routes, withComponentInputBinding()),
     // Só os ícones registrados entram no bundle; os demais baixariam o catálogo inteiro.
     provideShyIcons(

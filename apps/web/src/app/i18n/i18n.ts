@@ -1,13 +1,17 @@
 import { computed, DOCUMENT, effect, inject, Injectable, signal } from '@angular/core';
 
-import { en } from './en';
 import { ptBr, type Messages } from './pt-br';
 
-/** Para incluir um idioma: criar o arquivo de textos e acrescentar uma linha aqui. */
+/**
+ * Para incluir um idioma: criar o arquivo de textos e acrescentar uma linha aqui.
+ * Só o português entra na primeira carga; os demais são baixados quando alguém os usa.
+ */
 const LANGUAGES = {
   'pt-BR': { name: 'Português', messages: ptBr },
-  en: { name: 'English', messages: en },
-} as const satisfies Record<string, { name: string; messages: Messages }>;
+  en: { name: 'English', load: async () => (await import('./en')).en },
+} as const satisfies Record<string, Language>;
+
+type Language = { name: string } & ({ messages: Messages } | { load: () => Promise<Messages> });
 
 export type Locale = keyof typeof LANGUAGES;
 
@@ -22,24 +26,41 @@ export function isLocale(value: unknown): value is Locale {
 @Injectable({ providedIn: 'root' })
 export class I18n {
   private readonly document = inject(DOCUMENT);
-  private readonly localeState = signal<Locale>(this.readInitialLocale());
+  private readonly current = signal<{ locale: Locale; messages: Messages }>({
+    locale: 'pt-BR',
+    messages: ptBr,
+  });
+  /** O último idioma pedido: um que termine de baixar depois não desfaz a escolha mais nova. */
+  private wanted: Locale = 'pt-BR';
 
-  readonly locale = this.localeState.asReadonly();
-  readonly messages = computed<Messages>(() => LANGUAGES[this.localeState()].messages);
+  readonly locale = computed(() => this.current().locale);
+  readonly messages = computed(() => this.current().messages);
 
   constructor() {
     effect(() => {
-      this.document.documentElement.lang = this.localeState();
+      this.document.documentElement.lang = this.locale();
     });
   }
 
-  setLocale(locale: Locale): void {
-    this.localeState.set(locale);
+  /** Antes da primeira tela. Se os textos não baixarem, a tela abre em português. */
+  async start(): Promise<void> {
+    await this.show(this.readInitialLocale()).catch(() => undefined);
+  }
+
+  async setLocale(locale: Locale): Promise<void> {
     try {
       localStorage.setItem(STORAGE_KEY, locale);
     } catch {
       // Armazenamento bloqueado: a escolha vale só para esta visita.
     }
+    await this.show(locale);
+  }
+
+  private async show(locale: Locale): Promise<void> {
+    this.wanted = locale;
+    const language: Language = LANGUAGES[locale];
+    const messages = 'load' in language ? await language.load() : language.messages;
+    if (this.wanted === locale) this.current.set({ locale, messages });
   }
 
   private readInitialLocale(): Locale {

@@ -70,7 +70,7 @@ export async function openApp(
       { provide: RELOAD_AT, useValue: reloadAt },
     ],
   });
-  TestBed.inject(I18n).setLocale('pt-BR');
+  void TestBed.inject(I18n).setLocale('pt-BR');
   const http = TestBed.inject(HttpTestingController);
   const router = TestBed.inject(Router);
   const fixture = TestBed.createComponent(App);

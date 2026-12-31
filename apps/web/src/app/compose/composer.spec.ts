@@ -92,7 +92,7 @@ function setUp() {
       { provide: SnackbarService, useValue: snackbar },
     ],
   });
-  TestBed.inject(I18n).setLocale('pt-BR');
+  void TestBed.inject(I18n).setLocale('pt-BR');
   return {
     api,
     snackbar,
