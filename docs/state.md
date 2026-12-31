@@ -22,7 +22,7 @@
 | Importação de um arquivo real do Google Takeout    | F6                                 |
 | Troca de senha com um e-mail de verdade            | F6                                 |
 | Telas do diagnóstico de domínios em uma conta real | F6                                 |
-| Envio real pelo Resend e por SMTP                  | Migrar um domínio que use um deles |
+| Envio real pelo Resend, Amazon SES e SMTP          | Migrar um domínio que use um deles |
 | Zoom dos campos em um iPhone, e o app no Safari    | v1.0                               |
 | Leitor de tela                                     | v1.0                               |
 | Botão de instalar com domínio próprio              | v1.0                               |

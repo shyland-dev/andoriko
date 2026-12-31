@@ -4,5 +4,6 @@ import type { SendProviderKind } from '@andoriko/contracts';
 export const PROVIDER_NAMES: Record<SendProviderKind, string> = {
   cloudflare: 'Cloudflare',
   resend: 'Resend',
+  ses: 'Amazon SES',
   smtp: 'SMTP',
 };

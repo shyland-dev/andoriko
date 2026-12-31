@@ -32,7 +32,7 @@ export const sendingDomainRoutes = new Hono<UserEnv>()
       return context.body(null, 204);
     }
     const { credential, ...settings } = request;
-    const check = await createCredentialProvider(settings, credential).check();
+    const check = await createCredentialProvider(settings, credential, domain).check();
     if (check === 'credential_refused') {
       throw new HttpError(422, 'credential_refused', 'O provedor recusou a credencial');
     }

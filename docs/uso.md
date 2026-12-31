@@ -22,9 +22,18 @@ pnpm andoriko restore andoriko-2026-12-25T12-00.tar --domain mail.example.com
 O comando confere o arquivo inteiro, mostra o que há nele, pede o código de configuração que a instalação mostrou e envia tudo. Se a conexão cair, rode de novo com o mesmo arquivo: ele continua. No fim, entre com o e-mail e a senha de antes.
 
 - **A versão precisa ser a mesma.** Se o Andoriko mudou desde a cópia, instale a versão em que ela foi feita, restaure e só depois atualize.
-- **Não voltam:** a verificação em duas etapas, as credenciais do Resend e do SMTP e o token do Cloudflare. Passkeys só funcionam se o endereço for o mesmo.
+- **Não voltam:** a verificação em duas etapas, as credenciais do Resend, do Amazon SES e do SMTP e o token do Cloudflare. Passkeys só funcionam se o endereço for o mesmo.
 - **Mensagens agendadas voltam como não enviadas**, para não saírem duas vezes. Abra cada uma e envie de novo, se ainda for o caso.
 - **As regras de recebimento não mudam.** Em outra conta do Cloudflare, ative cada domínio e endereço de novo, como na [instalação](instalacao.md#receber-em-um-endereço).
+
+## Enviar pelo Amazon SES
+
+Em **Envio**, o dono escolhe por onde sai o que cada domínio envia. Para o Amazon SES:
+
+1. Na AWS, escolha a região e verifique o domínio no SES.
+2. Peça a saída do ambiente de teste (_sandbox_). Até lá, o SES só entrega a endereços verificados e recusa os outros.
+3. Crie um usuário no IAM só para isso, com as permissões `ses:SendEmail` e `ses:SendRawEmail`, e uma chave de acesso.
+4. No Andoriko, digite a região, o ID da chave e a chave secreta. Ela é conferida antes de salvar e não aparece de novo.
 
 ## Filtro de spam
 
