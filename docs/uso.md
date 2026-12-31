@@ -52,6 +52,8 @@ Em **Exportar mensagens**, cada pessoa baixa as caixas que acessa em um arquivo 
 
 ## Domínios
 
+Para trazer um domínio que já recebe por outro sistema, siga o [guia de migração](migracao.md).
+
 Em **Domínios**, o dono pode guardar um token do Cloudflare. O botão abre a criação dele com as permissões marcadas: troque "All Domains" por "Specified Domains" e escolha só os que o Andoriko vai usar. A tela mostra o que falta em cada um, sem mudar nada.
 
 Se o recebimento está desligado ou falta um registro, o botão **Resolver** mostra o que o Cloudflare vai criar no DNS. Nada muda até apertar **Ligar recebimento**. Se outro serviço recebe hoje pelo domínio, a tela diz qual e para: o token não edita o DNS, então os registros dele saem pelo painel do Cloudflare.

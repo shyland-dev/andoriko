@@ -39,7 +39,7 @@ pnpm andoriko demo
 
 ## Documentação
 
-[Instalação](docs/instalacao.md), [uso](docs/uso.md), [mudanças](CHANGELOG.md), [planejamento](docs/01-planejamento.md), [funcionalidades](docs/02-funcionalidades.md), [arquitetura](docs/03-arquitetura.md) e [interface](docs/04-interface.md).
+[Instalação](docs/instalacao.md), [uso](docs/uso.md), [migrar um domínio](docs/migracao.md), [mudanças](CHANGELOG.md), [planejamento](docs/01-planejamento.md), [funcionalidades](docs/02-funcionalidades.md), [arquitetura](docs/03-arquitetura.md) e [interface](docs/04-interface.md).
 
 ## Licença
 

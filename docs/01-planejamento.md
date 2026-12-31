@@ -73,14 +73,7 @@ A fase tem quatro etapas, nesta ordem:
 3. **Migrar os domínios, um por vez**, com 2 semanas sem perda em cada um. "Sem perda" é a conta do dia, em UTC e por domínio: o que o painel do Cloudflare mostra como encaminhado ao Worker é igual à soma de processadas, duplicadas e falhas.
 4. **`chore/release-v1`:** todos os domínios aprovados e os avisos de "não usar em produção" removidos.
 
-Vale para qualquer domínio que hoje receba e-mail por outro sistema:
-
-1. Exportar os originais `.eml` e fazer backup do sistema atual.
-2. Começar pelo domínio menos crítico.
-3. Recriar caixas e aliases e importar as mensagens.
-4. Trocar as regras de endereço **e** o catch-all: as regras de endereço têm prioridade sobre ele.
-5. Testar recebimento e envio, com SPF, DKIM e DMARC.
-6. Manter o sistema anterior instalado até o fim da F6. A volta atrás é reapontar as regras.
+O passo a passo da troca e da volta atrás está no [guia de migração](migracao.md). Na F6, o sistema anterior fica instalado até o fim da fase, mesmo depois das 2 semanas de cada domínio.
 
 ## Riscos
 
