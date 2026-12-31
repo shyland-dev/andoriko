@@ -52,6 +52,8 @@ In **Export messages**, each person downloads the mailboxes they can open as an 
 
 ## Domains
 
+To bring a domain that already receives through another system, follow the [migration guide](migration.md).
+
 In **Domains**, the owner can save a Cloudflare token. The button opens its creation with the permissions already selected: change "All Domains" to "Specified Domains" and pick only the ones Andoriko will use. The screen shows what each one is missing, without changing anything.
 
 If receiving is off or a record is missing, the **Fix** button shows what Cloudflare will create in the DNS. Nothing changes until you press **Turn on receiving**. If another service receives for the domain today, the screen says which one and stops: the token does not edit the DNS, so its records are removed in the Cloudflare dashboard.

@@ -39,7 +39,7 @@ pnpm andoriko demo
 
 ## Documentation
 
-[Installation](docs/installation.md), [usage](docs/usage.md) and [changelog](CHANGELOG.md).
+[Installation](docs/installation.md), [usage](docs/usage.md), [migrating a domain](docs/migration.md) and [changelog](CHANGELOG.md).
 
 In Portuguese for now: [plan](docs/01-planejamento.md), [features](docs/02-funcionalidades.md), [architecture](docs/03-arquitetura.md) and [interface](docs/04-interface.md).
 
