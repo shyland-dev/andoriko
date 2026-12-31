@@ -280,7 +280,7 @@ Cada caixa pode ter um prazo para cada uma das duas pastas (`trash_days` e `spam
 
 - **O prazo conta de `moved_at`**, a hora em que a mensagem entrou na pasta. Dois gatilhos do banco a preenchem, então vale para qualquer caminho: gesto da pessoa, filtro, spam e importação. O que já estava nas pastas antes da migration 0029 conta a partir dela.
 - **O cron apaga até 500 mensagens por passada** e decide na hora de apagar: a que alguém acabou de tirar da pasta fica. Uma caixa em exclusão não perde nada, porque ainda pode voltar.
-- **A linha sai antes dos arquivos.** No mesmo lote, as chaves dos arquivos vão para `removed_files`, de onde só saem depois de apagadas do R2.
+- **A linha sai antes dos arquivos.** No mesmo lote, as chaves dos arquivos vão para `removed_files`, de onde só saem depois de apagadas do R2. As fotos trocadas, removidas ou de contas e caixas excluídas saem pelo mesmo caminho.
 - **A prévia** (`POST /api/mailboxes/:id/retention-preview`) diz quantas já passaram do prazo, e a tela pergunta antes de salvar.
 
 ## Importar
@@ -319,6 +319,7 @@ O navegador lê o `.mbox` no computador da pessoa e envia cada mensagem em `POST
 - **Autorização:** toda leitura ou escrita de mensagem passa por uma única função de acesso, com teste negativo para cada rota.
 - **Trocar a senha por e-mail:** o link vai a um e-mail de recuperação que a pessoa confirmou, e que não pode ser um endereço da instalação. Vale 30 minutos e uma vez, com só o hash no banco e o token depois do `#`. É montado com a `APP_URL`, nunca com o cabeçalho `Host`. O pedido responde igual exista ou não a conta, e o envio roda depois da resposta. A troca encerra as sessões e mantém o segundo fator e as passkeys. O e-mail sai de `no-reply@`, pelo primeiro domínio que conseguir enviar.
 - **Requisições de saída:** só HTTPS e host público, com limite de tamanho, tempo e redirecionamentos.
+- **Fotos:** cada pessoa muda a sua em `/api/account/picture`, e dono e admin mudam a da caixa em `/api/managed-mailboxes/:id/picture`, com a identidade confirmada e registro em **Atividades**. O navegador recorta e refaz a imagem em um JPEG de 512 pontos. O Worker confere a estrutura e tira os metadados mesmo assim, porque quem chama a API pode não ser a tela. O arquivo fica em `pictures/<id>` no R2, com um id novo a cada troca, e `GET /api/pictures/:id` só o abre para quem está logado. Na conversa, a foto só aparece se a mensagem saiu da instalação ou passou no DMARC: um remetente forjado fica com as iniciais.
 - **Privacidade:** imagens remotas bloqueadas por padrão. Liberadas, são buscadas pelo Worker, sem revelar o IP nem o navegador da pessoa.
 - **Logs:** nunca corpo, assunto, endereço completo, token ou cookie. O erro do Drizzle traz os valores da consulta: usar `toLoggableError` antes de registrar.
 - **Cadeia de suprimentos:** lockfile, Actions fixadas por SHA, checagem de vulnerabilidades e de licenças no CI.

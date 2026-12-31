@@ -1,0 +1,45 @@
+.content,
+.group {
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  row-gap: var(--shy-space-6);
+}
+
+.group {
+  row-gap: var(--shy-space-2);
+}
+
+.preview {
+  --app-avatar-drawing-size: calc(var(--shy-responsive-unit) * 48);
+
+  align-self: center;
+}
+
+.label {
+  font-weight: var(--shy-weight-medium);
+}
+
+.options {
+  --shy-segmented-pad-x: 0;
+
+  display: grid;
+  inline-size: 100%;
+}
+
+.drawings {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.colors {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.swatch {
+  --app-avatar-drawing-size: calc(var(--shy-responsive-unit) * 12);
+
+  // As cores claras somem no tema claro, e as escuras no escuro.
+  box-shadow: 0 0 0 calc(var(--shy-responsive-unit) * 0.5) var(--shy-color-border-strong);
+}

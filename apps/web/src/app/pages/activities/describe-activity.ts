@@ -65,6 +65,10 @@ export function describeActivity(
       return { icon: 'mailbox', text: activities.mailboxCreated(event.mailbox) };
     case 'mailbox_renamed':
       return { icon: 'mailbox', text: activities.mailboxRenamed(event.mailbox, event.name) };
+    case 'mailbox_picture_changed':
+      return { icon: 'camera', text: activities.mailboxPictureChanged(event.mailbox) };
+    case 'mailbox_picture_removed':
+      return { icon: 'camera', text: activities.mailboxPictureRemoved(event.mailbox) };
     case 'mailbox_status_changed':
       return {
         icon: event.status === 'active' ? 'mailbox' : 'trash',

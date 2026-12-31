@@ -24,6 +24,7 @@ export const USER: User = {
   name: 'Ana',
   email: 'ana@example.com',
   role: 'owner',
+  picture: null,
 };
 export const SIGNED_IN: SessionState = { status: 'signed_in', user: USER };
 

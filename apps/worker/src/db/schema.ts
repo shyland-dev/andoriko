@@ -18,6 +18,7 @@ import type {
   InvitedRole,
   MailboxId,
   MessageId,
+  PictureId,
   PushLocale,
   RetentionDays,
   Role,
@@ -65,6 +66,8 @@ export const users = sqliteTable('users', {
   deletesAt: integer('deletes_at'),
   /** Recebe o link para trocar a senha. Só é gravado depois de confirmado. */
   recoveryEmail: text('recovery_email'),
+  /** A foto fica no R2. */
+  picture: text('picture').$type<PictureId>(),
 });
 
 /** `confirm` prova que o e-mail de recuperação é da pessoa. `reset` troca a senha. */
@@ -224,6 +227,8 @@ export const mailboxes = sqliteTable('mailboxes', {
   /** Sem valor, a pasta não se esvazia sozinha. */
   trashDays: integer('trash_days').$type<RetentionDays>(),
   spamDays: integer('spam_days').$type<RetentionDays>(),
+  /** A foto fica no R2. */
+  picture: text('picture').$type<PictureId>(),
 });
 
 /** Quem acessa cada caixa. Toda leitura de mensagem depende desta tabela. */
@@ -341,8 +346,8 @@ export const messages = sqliteTable(
 );
 
 /**
- * Arquivos de mensagens que já saíram do banco. Só somem daqui depois de apagados do R2: uma parada no
- * meio não deixa sobras.
+ * Arquivos de mensagens e fotos que já saíram do banco. Só somem daqui depois de apagados do R2: uma
+ * parada no meio não deixa sobras.
  */
 export const removedFiles = sqliteTable('removed_files', { key: text('key').primaryKey() });
 

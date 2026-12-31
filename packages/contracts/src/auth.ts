@@ -1,5 +1,6 @@
 import * as z from 'zod';
 
+import { pictureIdSchema } from './picture';
 import './zod-config';
 
 export const PASSWORD_MIN_LENGTH = 12;
@@ -19,6 +20,8 @@ export const userSchema = z.strictObject({
   name: z.string(),
   email: z.string(),
   role: roleSchema,
+  /** Vazio: a interface mostra as iniciais. */
+  picture: pictureIdSchema.nullable(),
 });
 export type User = z.infer<typeof userSchema>;
 

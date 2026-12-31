@@ -55,6 +55,13 @@
           </div>
         </form>
       </app-settings-section>
+      <app-picture-field
+        [endpoint]="'/api/managed-mailboxes/' + mailbox.id + '/picture'"
+        [name]="mailbox.name"
+        [picture]="mailbox.picture"
+        [description]="messages().picture.ofMailbox"
+        (changed)="data.reload()"
+      />
       <app-settings-section
         [heading]="messages().managedMailboxes.addresses"
         [description]="messages().managedMailboxes.addressesDescription"

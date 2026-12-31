@@ -11,6 +11,7 @@ import {
   messages,
   outbox,
 } from '../../db/schema';
+import { senderPicture } from '../pictures/pictures.repository';
 import { isAccessibleTo } from './access';
 import { isSenderTrustedBy } from './trusted-senders.repository';
 
@@ -58,7 +59,7 @@ export async function findThread(
 ): Promise<Thread | undefined> {
   const db = drizzle(database);
   const rows = await db
-    .select({ ...summary, isSenderTrusted: isSenderTrustedBy(userId) })
+    .select({ ...summary, senderPicture, isSenderTrusted: isSenderTrustedBy(userId) })
     .from(messages)
     .where(and(eq(messages.threadId, threadId), isAccessibleTo(userId, 'messages')))
     .orderBy(desc(messages.receivedAt), desc(messages.id))

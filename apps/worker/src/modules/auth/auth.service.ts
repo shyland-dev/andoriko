@@ -186,6 +186,7 @@ export async function setUpOwner(
     name: request.name,
     email: request.email,
     role: 'owner',
+    picture: null,
   };
   const recoveryKey = createRecoveryKey();
   const created = await insertFirstUser(database, {

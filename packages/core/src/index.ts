@@ -1,5 +1,6 @@
 export { parseAuthentication, type Authentication, type CheckResult } from './authentication';
 export { encodeBase32 } from './base32';
+export { cleanJpeg } from './clean-jpeg';
 export { clientNetwork } from './client-network';
 export { describeDevice, type Device } from './describe-device';
 export { formatReferences, parseMessageIds } from './message-ids';

@@ -2,6 +2,7 @@ import * as z from 'zod';
 
 import { userIdSchema } from './auth';
 import { mailboxIdSchema } from './mailbox';
+import { pictureIdSchema } from './picture';
 import { domainNameSchema } from './send-provider';
 import './zod-config';
 
@@ -25,6 +26,7 @@ export const mailboxAddressSchema = z
 export const managedMailboxSchema = z.strictObject({
   id: mailboxIdSchema,
   name: z.string(),
+  picture: pictureIdSchema.nullable(),
   addresses: z.array(z.string()),
   members: z.array(z.strictObject({ id: userIdSchema, name: z.string() })),
   /** Com data, a caixa está fechada: ninguém a abre, e ela recusa e-mail. */

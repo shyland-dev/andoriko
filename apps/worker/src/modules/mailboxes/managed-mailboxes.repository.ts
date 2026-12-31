@@ -12,6 +12,7 @@ import { drizzle } from 'drizzle-orm/d1';
 
 import { addresses, mailboxes, mailboxMembers, messages, outbox, users } from '../../db/schema';
 import { activityRecord, activityRecordIfChanged, SYSTEM } from '../audit/audit.repository';
+import { discardPicture } from '../pictures/pictures.repository';
 
 const DAY = 24 * 60 * 60_000;
 
@@ -21,6 +22,7 @@ export async function listManagedMailboxes(database: D1Database): Promise<Manage
     .select({
       id: mailboxes.id,
       name: mailboxes.name,
+      picture: mailboxes.picture,
       deletesAt: mailboxes.deletesAt,
       addresses: sql<string>`(SELECT json_group_array(address) FROM
         (SELECT address FROM ${addresses} a WHERE a.mailbox_id = ${mailboxes}.id ORDER BY address))`,
@@ -245,8 +247,10 @@ export async function deleteMailbox(
   database: D1Database,
   { id, name }: StoredMailbox,
 ): Promise<void> {
+  const where = eq(mailboxes.id, id);
   await drizzle(database).batch([
-    drizzle(database).delete(mailboxes).where(eq(mailboxes.id, id)),
+    discardPicture(database, mailboxes, where),
+    drizzle(database).delete(mailboxes).where(where),
     activityRecordIfChanged(database, SYSTEM, { kind: 'mailbox_deleted', mailbox: name }),
   ]);
 }

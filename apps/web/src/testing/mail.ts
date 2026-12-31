@@ -69,6 +69,7 @@ export function createMessage(number: number, changes: Partial<Message> = {}): M
     mailboxId: MAILBOX.id,
     folder: 'inbox',
     from: { name: 'Bia', address: 'bia@example.org' },
+    senderPicture: null,
     recipients: [{ kind: 'to', name: 'Ana', address: 'ana@example.com', delivery: null }],
     subject: 'Assunto 1',
     snippet: `Começo ${number.toString()}`,

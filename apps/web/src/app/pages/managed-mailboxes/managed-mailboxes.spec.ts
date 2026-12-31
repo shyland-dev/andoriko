@@ -15,6 +15,7 @@ const PEOPLE: Person[] = [
     name: 'Bia',
     email: 'bia@example.com',
     role: 'member',
+    picture: null,
     status: 'active',
     deletesAt: null,
   },
@@ -22,6 +23,7 @@ const PEOPLE: Person[] = [
 const MAILBOX: ManagedMailbox = {
   id: ID,
   name: 'Vendas',
+  picture: null,
   addresses: ['vendas@example.com'],
   members: [{ id: BIA, name: 'Bia' }],
   deletesAt: null,

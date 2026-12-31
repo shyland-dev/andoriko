@@ -1,0 +1,26 @@
+.field,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.field {
+  column-gap: var(--shy-space-6);
+  row-gap: var(--shy-space-4);
+}
+
+.actions {
+  column-gap: var(--shy-space-2);
+  row-gap: var(--shy-space-2);
+}
+
+.status {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+
+  &:empty {
+    display: none;
+  }
+}

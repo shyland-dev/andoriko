@@ -9,6 +9,7 @@ import {
   type MailboxCreated,
   type ManagedMailboxList,
   type Person,
+  type PictureSaved,
 } from '@andoriko/contracts';
 import { Hono, type Context } from 'hono';
 
@@ -24,6 +25,8 @@ import {
 import { routeNewAddress } from '../domains/change-routes';
 import { notifyMailboxes, notifyUser } from '../live/live.service';
 import { findPerson } from '../people/people.repository';
+import { changeMailboxPicture } from '../pictures/pictures.repository';
+import { pictureBody, receivePicture } from '../pictures/pictures.service';
 import {
   changeMember,
   closeMailbox,
@@ -82,6 +85,20 @@ export const managedMailboxRoutes = new Hono<UserEnv>()
     const { name } = await readJson(context, mailboxNameRequestSchema);
     const mailbox = await readMailbox(context);
     await renameMailbox(context.env.DB, context.get('user'), mailbox, name);
+    await notifyMailboxes(context.env, [mailbox.id]);
+    return context.body(null, 204);
+  })
+  .put('/:id/picture', requireConfirmedIdentity, pictureBody, async (context) => {
+    const mailbox = await readMailbox(context);
+    const picture = await receivePicture(context, (next) =>
+      changeMailboxPicture(context.env.DB, context.get('user'), mailbox, next),
+    );
+    await notifyMailboxes(context.env, [mailbox.id]);
+    return context.json({ picture } satisfies PictureSaved);
+  })
+  .delete('/:id/picture', requireConfirmedIdentity, async (context) => {
+    const mailbox = await readMailbox(context);
+    await changeMailboxPicture(context.env.DB, context.get('user'), mailbox, null);
     await notifyMailboxes(context.env, [mailbox.id]);
     return context.body(null, 204);
   })

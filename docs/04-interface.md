@@ -11,7 +11,7 @@
 - Tema escuro por padrão, com opção de claro.
 - O Stylelint confere no CI unidades, shorthands, cores literais, nomes depreciados e `:hover` (que só entra pelo mixin `shy-state(hover)` da lib).
 - Só os ícones registrados em `app.config.ts` entram no bundle. Um ícone não registrado baixa o catálogo inteiro.
-- Todo texto da tela fica em `apps/web/src/app/i18n/`. Falta de tradução é erro de compilação.
+- Todo texto da tela fica em `apps/web/src/app/i18n/`. Falta de tradução é erro de compilação. Só o português entra na primeira carga; os outros idiomas são baixados quando alguém os usa.
 
 ## Identidade
 
@@ -70,6 +70,7 @@ O modo compacto usa os mixins da lib ou `@media (max-aspect-ratio: 3/5)`.
 - Mensagem com cores próprias fica sobre fundo claro, nos dois temas. As demais seguem o tema.
 - Boletim mais largo que a tela é reduzido até 55%. Além disso, rola para o lado.
 - DMARC reprovado mostra um alerta. Aprovado mostra "Verificado", e sem resultado, "Não verificado".
+- Ao lado de cada mensagem fica a foto da caixa que a enviou ou, sem ela, a da pessoa que usa a caixa sozinha. Sem foto, ou com o remetente não verificado, ficam as iniciais.
 - Todo anexo aparece na lista, inclusive a imagem que já está no texto: alguns programas marcam assim o que a pessoa anexou.
 
 ## Escrever
@@ -93,6 +94,12 @@ O modo compacto usa os mixins da lib ou `@media (max-aspect-ratio: 3/5)`.
 - Quem recebe abre o link em uma página com nome, tamanho e validade, sem precisar de conta ([ADR 0006](adr/0006-link-para-arquivo-grande.md)).
 - Tocar em uma imagem abre o campo da descrição, para quem não a vê. Ela sai com até 640 pontos de largura.
 - Uma imagem tirada do texto não sai na mensagem, mas fica guardada para o desfazer, até faltar espaço.
+
+## Fotos
+
+- A da pessoa fica em **Conta**, e a da caixa, na página dela. As duas usam o mesmo campo: enviar, criar um avatar e remover, que pergunta antes.
+- O ajuste mostra em um círculo o que os outros verão. Dá para arrastar, usar as setas e aproximar até 4 vezes. O arquivo guarda o quadrado inteiro.
+- O avatar combina um desenho com uma cor da paleta e é guardado como foto. Não muda com o tema.
 
 ## Assinatura e sugestões
 

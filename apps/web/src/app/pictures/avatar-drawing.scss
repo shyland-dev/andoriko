@@ -1,0 +1,19 @@
+:host {
+  display: block;
+  inline-size: var(--app-avatar-drawing-size, calc(var(--shy-responsive-unit) * 20));
+  block-size: var(--app-avatar-drawing-size, calc(var(--shy-responsive-unit) * 20));
+  border-start-start-radius: var(--shy-radius-full);
+  border-start-end-radius: var(--shy-radius-full);
+  border-end-end-radius: var(--shy-radius-full);
+  border-end-start-radius: var(--shy-radius-full);
+  overflow-x: hidden;
+  overflow-y: hidden;
+  // Sem isto, o modo de cores forçadas pinta todas as opções da mesma cor.
+  forced-color-adjust: none;
+}
+
+.drawing {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
