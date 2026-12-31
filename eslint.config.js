@@ -25,7 +25,7 @@ function restrictImports(files, regex, options = {}) {
 }
 
 export default defineConfig(
-  globalIgnores(['**/dist/', '**/coverage/', '**/.angular/', '**/.wrangler/', 'spikes/']),
+  globalIgnores(['**/dist/', '**/coverage/', '**/.angular/', '**/.wrangler/']),
   js.configs.recommended,
   {
     files: ['**/*.ts'],

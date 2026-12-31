@@ -1,6 +1,6 @@
 # Resultado das provas (F0)
 
-> Concluído em 2026-12-23. As perguntas estão em [F0](fases/F0-provas.md). O código fica em `spikes/` e é descartável.
+> Concluído em 2026-12-23. As perguntas estão em [F0](fases/F0-provas.md). O código era descartável e já foi removido do repositório.
 
 | #                             | Estado              | Resumo                                                                   |
 | ----------------------------- | ------------------- | ------------------------------------------------------------------------ |
