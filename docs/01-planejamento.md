@@ -36,7 +36,7 @@ Envio em massa e marketing, servidor SMTP próprio, hospedagem gerenciada para t
 
 ## Fases
 
-Cada fase termina em um **gate**: o dono testa e aprova antes da próxima.
+Cada fase termina em um **gate**: o dono testa e aprova antes da próxima. Exceção, decidida em 2026-12-31: a F5.5 começa na `dev` enquanto o gate da v0.1 espera outra pessoa, e nenhuma versão é publicada antes dele.
 
 | Fase                                          | Entrega                                                                                   | Gate                                                            | PRs       |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------- | --------- |
@@ -47,9 +47,9 @@ Cada fase termina em um **gate**: o dono testa e aprova antes da próxima.
 | [**F3.5 App**](fases/F3.5-app.md)             | Notificações e abertura sem internet                                                      | Receber no celular o aviso de um e-mail real, com o app fechado | 2         |
 | [**F4 Administrar**](fases/F4-administrar.md) | Domínios, DNS com diagnóstico e reparo, caixas, aliases, usuários, registro de atividades | Conectar um segundo domínio sem abrir o painel do Cloudflare    | 7         |
 | [**F5 Confiar**](fases/F5-confiar.md)         | Backup e restauração, importar e exportar, spam, filtros, supressão                       | Restaurar um backup em instalação vazia                         | 8         |
-| [**v0.1**](fases/v0.1.md)                     | Documentação, aviso de versão nova, demonstração                                          | Outra pessoa instala só pelo guia                               | 3         |
-| [**F5.5 Conforto**](fases/F5.5-conforto.md)   | Fotos de perfil, adiar, pastas, modelos, resposta automática, mais provedores             | Trocar a foto no celular e vê-la na conversa de outra pessoa    | a definir |
-| **F6 Produção**                               | Uso real em domínios de produção, um por vez                                              | 2 semanas sem perda em cada um. Vira **v1.0**                   | 1 a 3     |
+| [**v0.1**](fases/v0.1.md)                     | Documentação, aviso de versão nova, demonstração                                          | Outra pessoa instala só pelo guia                               | 4         |
+| [**F5.5 Conforto**](fases/F5.5-conforto.md)   | Fotos de perfil, adiar, pastas, modelos, resposta automática, mais provedores             | Trocar a foto no celular e vê-la na conversa de outra pessoa    | 15        |
+| **F6 Produção**                               | Uso real em domínios de produção, um por vez                                              | 2 semanas sem perda em cada um. Vira **v1.0**                   | 3         |
 | **F7 Integrar**                               | API com chaves, webhooks, MCP, assistente de IA opcional                                  | Um agente lê e prepara rascunhos com aprovação                  | 6 a 8     |
 | **F8 Equipes**                                | Caixas compartilhadas, atribuição, notas internas, SSO                                    | Duas pessoas na mesma caixa sem conflito                        | 4 a 6     |
 | **F9 Entregabilidade**                        | Relatórios DMARC e TLS, MTA-STS, BIMI, promoções                                          | Painel com dados reais                                          | 4 a 6     |
@@ -65,6 +65,13 @@ O detalhe por PR é escrito só para a fase atual e a próxima. As demais são d
 - Documentação e changelog atualizados.
 
 ## Entrada em produção (F6)
+
+A fase tem quatro etapas, nesta ordem:
+
+1. **`feature/delivery-monitoring`:** uma entrega com falha avisa dono e admin. Hoje ela só aparece em **Visão geral**.
+2. **`docs/migration-guide`:** a troca e a volta atrás, seguidas em um domínio de teste.
+3. **Migrar os domínios, um por vez**, com 2 semanas sem perda em cada um. "Sem perda" é a conta do dia, em UTC e por domínio: o que o painel do Cloudflare mostra como encaminhado ao Worker é igual à soma de processadas, duplicadas e falhas.
+4. **`chore/release-v1`:** todos os domínios aprovados e os avisos de "não usar em produção" removidos.
 
 Vale para qualquer domínio que hoje receba e-mail por outro sistema:
 
