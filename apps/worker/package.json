@@ -16,14 +16,14 @@
     "@andoriko/core": "workspace:*",
     "@simplewebauthn/server": "~14.2.1",
     "drizzle-orm": "^0.45.4",
-    "hono": "^5.0.5",
-    "postal-mime": "^4.3.0",
+    "hono": "^5.0.6",
+    "postal-mime": "^4.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@andoriko/web": "workspace:*",
     "@cloudflare/vitest-plugin": "^1.13.2",
-    "@cloudflare/workers-types": "^5.20261217.1",
+    "@cloudflare/workers-types": "^5.20261223.1",
     "drizzle-kit": "^0.31.11",
     "wrangler": "^4.177.0"
   }
