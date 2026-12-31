@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   ElementRef,
   inject,
   input,
@@ -34,7 +35,7 @@ import { I18n } from '../../i18n/i18n';
 import { PROVIDER_NAMES } from './provider-names';
 import { SendingApi } from './sending-api';
 
-const [, , SMTP] = sendProviderRequestSchema.options;
+const [, , SES, SMTP] = sendProviderRequestSchema.options;
 const PROVIDERS = sendProviderKindSchema.options.map((kind) => ({
   kind,
   name: PROVIDER_NAMES[kind],
@@ -72,7 +73,14 @@ export class ProviderForm implements OnInit {
   /** O que vale agora no servidor. */
   protected readonly current = linkedSignal(() => this.domain().provider.kind);
   protected readonly kind = linkedSignal(() => this.domain().provider.kind);
+  protected readonly credentialLabel = computed(() => {
+    const { apiKey, secretKey, password } = this.messages().sendingDomains;
+    const kind = this.kind();
+    return kind === 'resend' ? apiKey : kind === 'ses' ? secretKey : password;
+  });
   protected readonly form = inject(NonNullableFormBuilder).group({
+    region: ['', matchesSchema(SES.shape.region)],
+    accessKeyId: ['', matchesSchema(SES.shape.accessKeyId)],
     host: ['', matchesSchema(SMTP.shape.host)],
     port: [this.ports[0]],
     username: ['', matchesSchema(SMTP.shape.username)],
@@ -85,6 +93,10 @@ export class ProviderForm implements OnInit {
       const { host, port, username } = provider;
       this.form.patchValue({ host, port, username });
     }
+    if (provider.kind === 'ses') {
+      const { region, accessKeyId } = provider;
+      this.form.patchValue({ region, accessKeyId });
+    }
     this.selectKind(provider.kind);
   }
 
@@ -92,11 +104,16 @@ export class ProviderForm implements OnInit {
     this.kind.set(kind);
     this.saved.set(false);
     this.request.clear();
-    const { host, port, username, credential } = this.form.controls;
+    const { region, accessKeyId, host, port, username, credential } = this.form.controls;
     // Um campo desligado não conta na validação.
-    for (const control of [host, port, username]) {
-      if (kind === 'smtp') control.enable();
-      else control.disable();
+    for (const [owner, controls] of [
+      ['ses', [region, accessKeyId]],
+      ['smtp', [host, port, username]],
+    ] as const) {
+      for (const control of controls) {
+        if (kind === owner) control.enable();
+        else control.disable();
+      }
     }
     if (kind === 'cloudflare') credential.disable();
     else credential.enable();

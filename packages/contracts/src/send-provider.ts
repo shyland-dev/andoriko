@@ -17,14 +17,30 @@ const smtpFields = {
   username: z.string().trim().min(1).max(320),
 };
 
+const sesFields = {
+  /** Entra no endereço do servidor, então não aceita ponto nem barra. */
+  region: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(32)
+    .regex(/^[a-z]{2}(-[a-z]+)+-\d$/),
+  /** Só a chave permanente: a temporária (`ASIA`) vence em horas. */
+  accessKeyId: z
+    .string()
+    .trim()
+    .regex(/^AKIA[A-Z\d]{12,124}$/),
+};
+
 /** Por onde sai a mensagem de um domínio. A credencial nunca volta da API. */
 export const sendProviderSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('cloudflare') }),
   z.strictObject({ kind: z.literal('resend') }),
+  z.strictObject({ kind: z.literal('ses'), ...sesFields }),
   z.strictObject({ kind: z.literal('smtp'), ...smtpFields }),
 ]);
 export type SendProviderSettings = z.infer<typeof sendProviderSchema>;
-export const sendProviderKindSchema = z.enum(['cloudflare', 'resend', 'smtp']);
+export const sendProviderKindSchema = z.enum(['cloudflare', 'resend', 'ses', 'smtp']);
 export type SendProviderKind = SendProviderSettings['kind'];
 
 /** Só espaços nas pontas são tirados: eles vêm da cópia, e uma chave não os tem. */
@@ -37,6 +53,7 @@ const credential = z.string().trim().min(1).max(1_000);
 export const sendProviderRequestSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('cloudflare') }),
   z.strictObject({ kind: z.literal('resend'), credential }),
+  z.strictObject({ kind: z.literal('ses'), ...sesFields, credential }),
   z.strictObject({ kind: z.literal('smtp'), ...smtpFields, credential }),
 ]);
 export type SendProviderRequest = z.infer<typeof sendProviderRequestSchema>;

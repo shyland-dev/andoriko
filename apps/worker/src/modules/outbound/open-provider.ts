@@ -7,6 +7,7 @@ import { createCloudflareProvider } from './cloudflare-provider';
 import { createResendProvider } from './resend-provider';
 import type { CredentialProvider, SendProvider } from './send-provider';
 import { findProvider } from './sending-domains.repository';
+import { createSesProvider } from './ses-provider';
 import { createSmtpProvider } from './smtp-provider';
 
 /** Amarra a credencial ao domínio: copiada para outra linha do banco, ela não abre. */
@@ -23,10 +24,16 @@ export function sealCredential(
 export function createCredentialProvider(
   settings: Exclude<SendProviderSettings, { kind: 'cloudflare' }>,
   credential: string,
+  domain: string,
 ): CredentialProvider {
-  return settings.kind === 'resend'
-    ? createResendProvider(credential)
-    : createSmtpProvider(settings, credential);
+  switch (settings.kind) {
+    case 'resend':
+      return createResendProvider(credential);
+    case 'ses':
+      return createSesProvider(settings, credential, domain);
+    case 'smtp':
+      return createSmtpProvider(settings, credential);
+  }
 }
 
 const REFUSED: SendProvider = {
@@ -49,5 +56,5 @@ export async function openProvider(env: Env, sender: string): Promise<SendProvid
     console.error('A credencial do provedor de envio não abre com a chave atual');
     return REFUSED;
   }
-  return createCredentialProvider(stored.settings, new TextDecoder().decode(credential));
+  return createCredentialProvider(stored.settings, new TextDecoder().decode(credential), domain);
 }

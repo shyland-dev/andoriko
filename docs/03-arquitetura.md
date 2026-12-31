@@ -182,6 +182,7 @@ O provedor é uma interface com `send()`, que classifica o erro em temporário, 
 | ---------- | -------------------------------------------------------------- | ------------------------------- |
 | Cloudflare | Sem resposta, fica em dúvida                                   | Avisos na fila                  |
 | Resend     | O id da mensagem vai como `Idempotency-Key`, e dá para repetir | Só no painel dele               |
+| Amazon SES | Sem resposta depois de mandar tudo, fica em dúvida             | E-mail de devolução do SES      |
 | SMTP       | Sem resposta depois de mandar tudo, fica em dúvida             | E-mail de devolução do servidor |
 
 `GET` e `PUT /api/sending-domains` leem e trocam a escolha, só para o dono. A credencial é conferida antes de ser guardada.

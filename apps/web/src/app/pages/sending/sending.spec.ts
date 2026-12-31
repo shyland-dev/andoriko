@@ -44,6 +44,34 @@ describe('Sending', () => {
     expect(request.body).toEqual({ kind: 'resend', credential: 're_123' });
   });
 
+  it('salva a região e a chave do Amazon SES', async () => {
+    const app = await open([{ domain: 'example.com', provider: { kind: 'cloudflare' } }]);
+    await app.choose('Amazon SES');
+    app.submit();
+    await app.settle();
+    app.http.expectNone(URL);
+    expect(app.element.textContent).toContain('Digite o código da região');
+    app.type('input[placeholder="us-east-1"]', ' SA-East-1 ');
+    app.type('input[placeholder="AKIA…"]', 'AKIAIOSFODNN7EXAMPLE');
+    app.type('input[type="password"]', 'segredo');
+    app.submit();
+    expect(app.http.expectOne(URL).request.body).toEqual({
+      kind: 'ses',
+      region: 'sa-east-1',
+      accessKeyId: 'AKIAIOSFODNN7EXAMPLE',
+      credential: 'segredo',
+    });
+  });
+
+  it('mostra a região e a chave guardadas', async () => {
+    const provider = { kind: 'ses', region: 'sa-east-1', accessKeyId: 'AKIAIOSFODNN7EXAMPLE' };
+    const app = await open([{ domain: 'example.com', provider } as SendingDomain]);
+    const values = [...app.element.querySelectorAll<HTMLInputElement>('input[shyInput]')].map(
+      ({ value }) => value,
+    );
+    expect(values).toEqual(['sa-east-1', 'AKIAIOSFODNN7EXAMPLE', '']);
+  });
+
   it('avisa que salvou e limpa a senha', async () => {
     const app = await open([SMTP]);
     app.type('input[type="password"]', 'segredo');
