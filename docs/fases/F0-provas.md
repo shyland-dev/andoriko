@@ -1,6 +1,6 @@
 # F0: provas
 
-Objetivo: trocar suposições sobre o Cloudflare por medições, antes de escrever o produto. O código desta fase é descartável e fica em `spikes/`, removido ao fim da F1.
+Objetivo: trocar suposições sobre o Cloudflare por medições, antes de escrever o produto. O código desta fase era descartável e já foi removido do repositório.
 
 ## Perguntas
 
