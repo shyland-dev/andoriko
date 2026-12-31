@@ -1,0 +1,43 @@
+<shy-dialog size="sm" [heading]="messages().picture.crop.title" [dismissible]="false">
+  <div class="content">
+    <canvas
+      #frame
+      class="frame"
+      tabindex="0"
+      role="application"
+      aria-describedby="crop-hint"
+      [attr.aria-label]="messages().picture.crop.frame"
+      (pointerdown)="grab($event)"
+      (pointermove)="drag($event)"
+      (pointerup)="release($event)"
+      (pointercancel)="release($event)"
+      (keydown)="press($event)"
+    ></canvas>
+    <p id="crop-hint" class="hint">
+      {{ messages().picture.crop.hint }}
+      <span class="keyboard">{{ messages().picture.crop.keyboardHint }}</span>
+    </p>
+    <shy-form-field [label]="messages().picture.crop.zoom">
+      <shy-slider
+        class="zoom"
+        [min]="1"
+        [max]="maxZoom"
+        [step]="0.05"
+        [value]="zoom()"
+        [displayWith]="formatZoom"
+        (valueChange)="changeZoom($event)"
+      />
+    </shy-form-field>
+    @if (failed()) {
+      <shy-alert intent="danger" urgent>{{ messages().picture.notCreated }}</shy-alert>
+    }
+  </div>
+  <div slot="footer">
+    <button shyButton type="button" variant="ghost" intent="neutral" (click)="close()">
+      {{ messages().common.cancel }}
+    </button>
+    <button shyButton type="button" (click)="confirm()">
+      {{ messages().picture.crop.confirm }}
+    </button>
+  </div>
+</shy-dialog>

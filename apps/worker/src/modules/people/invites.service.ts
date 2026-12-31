@@ -52,7 +52,13 @@ export async function acceptInvitation(
   const invite = await findUsableInvite(database, tokenHash, Date.now());
   if (invite === undefined) return { outcome: 'invalid_invite' };
 
-  const user: User = { id: userIdSchema.parse(newId()), name, email, role: invite.role };
+  const user: User = {
+    id: userIdSchema.parse(newId()),
+    name,
+    email,
+    role: invite.role,
+    picture: null,
+  };
   const recoveryKey = createRecoveryKey();
   const created = await acceptInvite(database, tokenHash, {
     ...user,

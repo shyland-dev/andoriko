@@ -21,6 +21,7 @@ export const publicUser = {
   name: users.name,
   email: users.email,
   role: users.role,
+  picture: users.picture,
 };
 
 export async function hasUsers(database: D1Database): Promise<boolean> {

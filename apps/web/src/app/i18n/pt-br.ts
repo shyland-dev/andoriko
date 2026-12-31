@@ -576,6 +576,57 @@ export const ptBr = {
     changePassword: 'Trocar senha',
     passwordSaved: 'Senha trocada.',
   },
+  picture: {
+    title: 'Foto',
+    ofPerson:
+      'Quem usa esta instalação a vê ao lado das suas mensagens. O local e os outros dados do arquivo não são guardados.',
+    ofMailbox:
+      'Quem usa esta instalação a vê ao lado das mensagens desta caixa. Sem ela, aparece a foto da pessoa, se só uma usa a caixa.',
+    upload: 'Enviar uma foto',
+    avatar: 'Criar um avatar',
+    remove: 'Remover a foto',
+    saving: 'Salvando…',
+    saved: 'Foto salva.',
+    removed: 'Foto removida.',
+    unreadable: 'Não foi possível abrir este arquivo como imagem. Tente uma em JPEG, PNG ou WebP.',
+    notCreated: 'O navegador não conseguiu gerar a imagem. Tente outra.',
+    removal: {
+      title: 'Remover a foto?',
+      warning: 'As iniciais voltam a aparecer no lugar dela.',
+    },
+    crop: {
+      title: 'Ajustar a foto',
+      frame: 'Posição da foto',
+      hint: 'Arraste para posicionar.',
+      keyboardHint: 'No teclado, use as setas.',
+      zoom: 'Aproximação',
+      confirm: 'Salvar',
+    },
+    avatars: {
+      title: 'Criar um avatar',
+      drawing: 'Desenho',
+      drawings: {
+        swallow: 'Andorinha',
+        envelope: 'Envelope',
+        plane: 'Avião de papel',
+        boat: 'Barco',
+        mountain: 'Montanha',
+        leaf: 'Folha',
+        moon: 'Lua',
+        cat: 'Gato',
+      },
+      color: 'Cor',
+      colors: {
+        blue: 'Azul',
+        sky: 'Azul-claro',
+        night: 'Azul-noite',
+        terracotta: 'Terracota',
+        clay: 'Terracota-clara',
+        cloud: 'Cinza',
+      },
+      confirm: 'Salvar',
+    },
+  },
   notifications: {
     title: 'Notificações',
     description: 'Avisa neste aparelho quando chega uma mensagem, mesmo com o app fechado.',
@@ -650,6 +701,7 @@ export const ptBr = {
     addressTaken: 'Este endereço já é de uma caixa.',
     domainUnknown: 'Só o dono pode usar um domínio que a instalação ainda não tem.',
     limitReached: 'Esta caixa chegou ao limite. Remova um para incluir outro.',
+    invalidPicture: 'Esta foto não foi aceita. Escolha outra imagem.',
     mailboxHasScheduled:
       'Há mensagens desta caixa que ainda vão sair. Quem as agendou precisa cancelar, ou espere elas saírem.',
     accountDisabled: 'Esta conta está desativada. Fale com quem administra o Andoriko.',
@@ -1103,6 +1155,8 @@ export const ptBr = {
     },
     mailboxCreated: (mailbox: string) => `Criou a caixa ${mailbox}`,
     mailboxRenamed: (mailbox: string, name: string) => `Renomeou a caixa ${mailbox} para ${name}`,
+    mailboxPictureChanged: (mailbox: string) => `Trocou a foto da caixa ${mailbox}`,
+    mailboxPictureRemoved: (mailbox: string) => `Removeu a foto da caixa ${mailbox}`,
     mailboxStatusChanged: {
       active: (mailbox: string) => `Trouxe de volta a caixa ${mailbox}`,
       deleting: (mailbox: string) => `Marcou a caixa ${mailbox} para exclusão`,
@@ -1335,6 +1389,8 @@ export const ptBr = {
     system: 'Sistema',
     dark: 'Escuro',
     language: 'Idioma',
+    languageFailed:
+      'Não foi possível carregar este idioma agora. Ele será usado na próxima vez que você abrir o Andoriko.',
     keyboard: 'Teclado',
     shortcuts: 'Atalhos de uma tecla',
     shortcutsHint:

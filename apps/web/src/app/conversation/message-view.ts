@@ -39,6 +39,7 @@ import { FiltersApi } from '../mail/filters-api';
 import { formatSize } from '../mail/format-size';
 import { cleanMessage, type ImageSource } from '../mail/message-html';
 import { splitLinks, splitQuote } from '../mail/message-text';
+import { pictureUrl } from '../pictures/picture-url';
 import { ConversationApi } from './conversation-api';
 import { MessageFrame } from './message-frame';
 import { loadImages } from './message-images';
@@ -105,6 +106,7 @@ export class MessageView {
     const { name, address } = this.message().from;
     return name || address || this.messages().mailList.noSender;
   });
+  protected readonly picture = computed(() => pictureUrl(this.message().senderPicture));
   protected readonly address = computed(() => {
     const { name, address } = this.message().from;
     return name === '' || name === address ? '' : address;

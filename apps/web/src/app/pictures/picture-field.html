@@ -1,0 +1,39 @@
+<app-settings-section
+  [heading]="messages().picture.title"
+  [description]="description()"
+  [error]="error()"
+>
+  <div class="field">
+    <shy-avatar size="xl" [name]="name()" [src]="url()" />
+    <div class="actions">
+      @for (action of actions(); track action.kind) {
+        @if (isCompact()) {
+          <button
+            shyIconButton
+            type="button"
+            variant="outline"
+            [intent]="action.intent"
+            [label]="action.label"
+            [attr.aria-disabled]="request.sending() || null"
+            (click)="act(action.kind, picker)"
+          >
+            <shy-icon [name]="action.icon" />
+          </button>
+        } @else {
+          <button
+            shyButton
+            type="button"
+            variant="outline"
+            [intent]="action.intent"
+            [loading]="request.sending() && running() === action.kind"
+            (click)="act(action.kind, picker)"
+          >
+            <shy-icon slot="start" [name]="action.icon" />{{ action.label }}
+          </button>
+        }
+      }
+    </div>
+    <input #picker hidden type="file" accept="image/*" (change)="pick(picker)" />
+  </div>
+  <p class="status" role="status">{{ status() }}</p>
+</app-settings-section>

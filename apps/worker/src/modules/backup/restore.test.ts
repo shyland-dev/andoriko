@@ -13,8 +13,11 @@ import {
   signIn,
 } from '../../../test/api';
 import { mail, receive } from '../../../test/mail';
+import { sendPicture } from '../../../test/picture';
+import { newId } from '../../ids';
 import worker from '../../index';
 import { rawKeyOf } from '../inbound/inbound.service';
+import { removeExpiredMessages } from '../retention/remove-expired-messages';
 
 const run = (sql: string, ...values: unknown[]) =>
   env.DB.prepare(sql)
@@ -228,6 +231,47 @@ describe('restaurar', () => {
     expect(await found.text()).toContain('Proposta');
     expect((await send('POST', '/finish', again)).status).toBe(401);
     expect(await errorCode(await begin(entries))).toBe('installation_not_empty');
+  });
+
+  it('traz de volta a foto de cada pessoa e caixa, sem a que foi trocada', async () => {
+    const mailbox = newId();
+    await run("INSERT INTO mailboxes (id, name, created_at) VALUES (?, 'Vendas', 1)", mailbox);
+    for (const path of [
+      '/api/account/picture',
+      '/api/account/picture',
+      `/api/managed-mailboxes/${mailbox}/picture`,
+    ]) {
+      expect((await sendPicture(path, owner)).status).toBe(200);
+    }
+    await removeExpiredMessages(env, Date.now());
+    const readAll = async () => {
+      const { results } = await env.DB.prepare(
+        `SELECT picture FROM users UNION ALL
+         SELECT picture FROM mailboxes WHERE picture IS NOT NULL`,
+      ).all<{ picture: string }>();
+      return Promise.all(
+        results.map(async ({ picture }) => {
+          const file = await env.RAW.get(`pictures/${picture}`);
+          return [picture, file && new Uint8Array(await file.arrayBuffer())];
+        }),
+      );
+    };
+    const before = await readAll();
+    expect(before).toHaveLength(2);
+    const entries = await downloadBackup();
+    expect([...entries.keys()].filter((name) => name.startsWith('files/pictures/'))).toHaveLength(
+      2,
+    );
+    await emptyInstallation();
+
+    const token = await tokenOf(await begin(entries));
+    await sendParts(entries, token);
+    await sendFiles(entries, token);
+    expect((await send('POST', '/finish', token)).status).toBe(200);
+    expect(await readAll()).toEqual(before);
+    const cookie = cookieOf(await signIn(OWNER.password));
+    const picture = String(before[0]?.[0]);
+    expect((await call('GET', `/api/pictures/${picture}`, { cookie })).status).toBe(200);
   });
 
   it('recusa código errado, outra versão e instalação com dados', async () => {

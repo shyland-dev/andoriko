@@ -562,6 +562,57 @@ export const en: Messages = {
     changePassword: 'Change password',
     passwordSaved: 'Password changed.',
   },
+  picture: {
+    title: 'Photo',
+    ofPerson:
+      'People on this installation see it next to your messages. The location and other data in the file are not stored.',
+    ofMailbox:
+      'People on this installation see it next to messages from this mailbox. Without one, the person’s photo is shown, if only one person uses the mailbox.',
+    upload: 'Upload a photo',
+    avatar: 'Create an avatar',
+    remove: 'Remove photo',
+    saving: 'Saving…',
+    saved: 'Photo saved.',
+    removed: 'Photo removed.',
+    unreadable: 'This file could not be opened as an image. Try a JPEG, PNG or WebP.',
+    notCreated: 'The browser could not create the image. Try another one.',
+    removal: {
+      title: 'Remove the photo?',
+      warning: 'The initials will be shown instead.',
+    },
+    crop: {
+      title: 'Adjust the photo',
+      frame: 'Photo position',
+      hint: 'Drag to position.',
+      keyboardHint: 'On a keyboard, use the arrow keys.',
+      zoom: 'Zoom',
+      confirm: 'Save',
+    },
+    avatars: {
+      title: 'Create an avatar',
+      drawing: 'Drawing',
+      drawings: {
+        swallow: 'Swallow',
+        envelope: 'Envelope',
+        plane: 'Paper plane',
+        boat: 'Boat',
+        mountain: 'Mountain',
+        leaf: 'Leaf',
+        moon: 'Moon',
+        cat: 'Cat',
+      },
+      color: 'Color',
+      colors: {
+        blue: 'Blue',
+        sky: 'Light blue',
+        night: 'Night blue',
+        terracotta: 'Terracotta',
+        clay: 'Light terracotta',
+        cloud: 'Gray',
+      },
+      confirm: 'Save',
+    },
+  },
   notifications: {
     title: 'Notifications',
     description: 'Tells you on this device when a message arrives, even with the app closed.',
@@ -638,6 +689,7 @@ export const en: Messages = {
     addressTaken: 'This address already belongs to a mailbox.',
     domainUnknown: 'Only the owner can use a domain the installation does not have yet.',
     limitReached: 'This mailbox reached its limit. Remove one to add another.',
+    invalidPicture: 'This photo was not accepted. Choose another image.',
     mailboxHasScheduled:
       'This mailbox has messages that have not gone out yet. Whoever scheduled them must cancel, or wait until they are sent.',
     accountDisabled: 'This account is disabled. Talk to whoever manages Andoriko.',
@@ -1087,6 +1139,8 @@ export const en: Messages = {
     },
     mailboxCreated: (mailbox: string) => `Created the mailbox ${mailbox}`,
     mailboxRenamed: (mailbox: string, name: string) => `Renamed the mailbox ${mailbox} to ${name}`,
+    mailboxPictureChanged: (mailbox: string) => `Changed the photo of the mailbox ${mailbox}`,
+    mailboxPictureRemoved: (mailbox: string) => `Removed the photo of the mailbox ${mailbox}`,
     mailboxStatusChanged: {
       active: (mailbox: string) => `Brought back the mailbox ${mailbox}`,
       deleting: (mailbox: string) => `Marked the mailbox ${mailbox} for deletion`,
@@ -1303,6 +1357,8 @@ export const en: Messages = {
     system: 'System',
     dark: 'Dark',
     language: 'Language',
+    languageFailed:
+      'This language could not be loaded right now. It will be used the next time you open Andoriko.',
     keyboard: 'Keyboard',
     shortcuts: 'Single-key shortcuts',
     shortcutsHint:

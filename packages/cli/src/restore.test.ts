@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -149,6 +149,18 @@ describe('restoreBackup', () => {
   ])('recusa um arquivo %s sem falar com a instalação', async (_case, content) => {
     await expect(restore(content)).rejects.toThrow('Nada foi gravado');
     expect(calls).toEqual([]);
+  });
+
+  it('aceita toda tabela que o Worker põe em uma cópia', async () => {
+    const source = '../../../apps/worker/src/modules/backup/backup-data.repository.ts';
+    const code = await readFile(new URL(source, import.meta.url), 'utf8');
+    const tables = Array.from(code.matchAll(/\{ name: '(\w+)', limit/g), ([, name]) => name);
+    expect(tables).toContain('users');
+    for (const table of tables) {
+      calls = [];
+      await restore(tar(makeBackup({ table })));
+      expect(calls.at(-1)?.path, table).toBe('/finish');
+    }
   });
 
   it('não faz nada sem a confirmação', async () => {

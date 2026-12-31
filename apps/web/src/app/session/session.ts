@@ -6,6 +6,7 @@ import {
   userSchema,
   type AccountOpened,
   type PasskeySignIn,
+  type PictureId,
   type Profile,
   type RecoveryRequest,
   type SessionState,
@@ -83,6 +84,12 @@ export class Session {
     const user = userSchema.parse(body);
     this.state.set({ status: 'signed_in', user });
     return user;
+  }
+
+  /** Mostra a foto que a API acabou de gravar. */
+  showPicture(picture: PictureId | null): void {
+    const user = this.user();
+    if (user !== undefined) this.state.set({ status: 'signed_in', user: { ...user, picture } });
   }
 
   /** Só encerra no servidor. Quem chama recarrega a página em seguida. */

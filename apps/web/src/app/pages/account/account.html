@@ -1,5 +1,14 @@
 <div class="shy-container shy-stack page">
   <h1 class="shy-h2">{{ messages().account.title }}</h1>
+  @if (session.user(); as user) {
+    <app-picture-field
+      endpoint="/api/account/picture"
+      [name]="user.name"
+      [picture]="user.picture"
+      [description]="messages().picture.ofPerson"
+      (changed)="session.showPicture($event)"
+    />
+  }
   <app-profile-form />
   <app-notification-settings />
   <app-password-form (changed)="sessions.reload()" />

@@ -4,6 +4,12 @@
 
 What is worth knowing after [installing](installation.md).
 
+## Photos
+
+In **Account**, each person uploads and adjusts their own photo or creates an avatar with Andoriko's drawings. Owners and admins do the same for a mailbox, on its page in **Manage mailboxes**. The location and other data in the original file are not stored.
+
+Only people on the same installation see the photo, next to the messages. The mailbox photo comes first; without one, the person's is shown, if only one person uses the mailbox. An email does not carry a photo: people on another service see whatever that service has.
+
 ## Backup
 
 Andoriko makes one copy a day in the `andoriko-backup` bucket and keeps it for 7 days. In **Backup**, the owner and admins see each one and can ask for another right away. If one fails, the screen says why, and whoever turned on notifications gets a notice. The copies stay in the same Cloudflare account: they do not protect you from losing it.

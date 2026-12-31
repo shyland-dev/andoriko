@@ -82,6 +82,9 @@ export function describeRequestError(error: RequestError, messages: Messages): s
       return messages.requestErrors.limitReached;
     case 'mailbox_has_scheduled':
       return messages.requestErrors.mailboxHasScheduled;
+    case 'invalid_picture':
+    case 'picture_too_large':
+      return messages.requestErrors.invalidPicture;
     case 'account_disabled':
       return messages.requestErrors.accountDisabled;
     case 'person_changed':

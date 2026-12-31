@@ -20,13 +20,23 @@ const readUrl = (file: File) =>
   });
 
 /** Devolve `undefined` se o navegador não conseguir mostrar o arquivo como imagem. */
-export async function readImage(file: File): Promise<LocalImage | undefined> {
+export async function decodeImage(file: File): Promise<HTMLImageElement | undefined> {
   try {
     const image = new Image();
     image.src = await readUrl(file);
     await image.decode();
-    return { url: image.src, width: Math.max(1, Math.min(image.naturalWidth, MAX_IMAGE_WIDTH)) };
+    return image;
   } catch {
     return undefined;
   }
+}
+
+export async function readImage(file: File): Promise<LocalImage | undefined> {
+  const image = await decodeImage(file);
+  return (
+    image && {
+      url: image.src,
+      width: Math.max(1, Math.min(image.naturalWidth, MAX_IMAGE_WIDTH)),
+    }
+  );
 }

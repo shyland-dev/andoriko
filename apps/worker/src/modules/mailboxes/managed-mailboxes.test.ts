@@ -101,6 +101,7 @@ describe('caixas e endereços', () => {
     expect((await managed())[0]).toEqual({
       id,
       name: 'Comercial',
+      picture: null,
       addresses: ['vendas@example.com'],
       members: [],
       deletesAt: null,

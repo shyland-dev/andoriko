@@ -43,7 +43,7 @@ function setUp({ canClose = true, isUploading = false } = {}) {
       },
     ],
   });
-  TestBed.inject(I18n).setLocale('pt-BR');
+  void TestBed.inject(I18n).setLocale('pt-BR');
   const updates = TestBed.inject(AppUpdates);
   const settle = async () => {
     TestBed.tick();

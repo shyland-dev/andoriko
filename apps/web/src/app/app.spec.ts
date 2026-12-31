@@ -59,8 +59,11 @@ describe('App', () => {
         'shy-segmented input[value="en"], shy-segmented shy-segmented-item:last-child input',
       )
       ?.click();
-    TestBed.tick();
-    expect(element.querySelector('h1')?.textContent).toBe('Appearance and language');
+    // Os textos em inglês são baixados na hora da troca.
+    await vi.waitFor(() => {
+      TestBed.tick();
+      expect(element.querySelector('h1')?.textContent).toBe('Appearance and language');
+    });
     expect(document.title).toBe('Appearance and language · Andoriko');
   });
 

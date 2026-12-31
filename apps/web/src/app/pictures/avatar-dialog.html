@@ -1,0 +1,39 @@
+<shy-dialog size="sm" [heading]="messages().picture.avatars.title" [dismissible]="false">
+  <div class="content">
+    <app-avatar-drawing class="preview" [drawing]="drawing()" [color]="color()" />
+    <div class="group">
+      <span id="avatar-drawing" class="label">{{ messages().picture.avatars.drawing }}</span>
+      <shy-segmented class="options drawings" aria-labelledby="avatar-drawing" [(value)]="drawing">
+        @for (option of drawings; track option) {
+          <shy-segmented-item
+            [value]="option"
+            [label]="messages().picture.avatars.drawings[option]"
+          >
+            <app-avatar-drawing [drawing]="option" [color]="color()" />
+          </shy-segmented-item>
+        }
+      </shy-segmented>
+    </div>
+    <div class="group">
+      <span id="avatar-color" class="label">{{ messages().picture.avatars.color }}</span>
+      <shy-segmented class="options colors" aria-labelledby="avatar-color" [(value)]="color">
+        @for (option of colors; track option) {
+          <shy-segmented-item [value]="option" [label]="messages().picture.avatars.colors[option]">
+            <app-avatar-drawing class="swatch" [color]="option" />
+          </shy-segmented-item>
+        }
+      </shy-segmented>
+    </div>
+    @if (failed()) {
+      <shy-alert intent="danger" urgent>{{ messages().picture.notCreated }}</shy-alert>
+    }
+  </div>
+  <div slot="footer">
+    <button shyButton type="button" variant="ghost" intent="neutral" (click)="close()">
+      {{ messages().common.cancel }}
+    </button>
+    <button shyButton type="button" (click)="confirm()">
+      {{ messages().picture.avatars.confirm }}
+    </button>
+  </div>
+</shy-dialog>

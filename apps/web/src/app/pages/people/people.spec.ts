@@ -10,6 +10,7 @@ const person = (index: number, name: string, role: Role, more: Partial<Person> =
   name,
   email: `${name.toLowerCase()}@example.com`,
   role,
+  picture: null,
   status: 'active',
   deletesAt: null,
   ...more,

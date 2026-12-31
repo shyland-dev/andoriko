@@ -1,0 +1,5 @@
+<svg class="drawing" [attr.viewBox]="viewBox">
+  @for (shape of shapes(); track $index) {
+    <path [attr.d]="shape.path" [attr.fill]="shape.fill" [attr.opacity]="shape.opacity" />
+  }
+</svg>

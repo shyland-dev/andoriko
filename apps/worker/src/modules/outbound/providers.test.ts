@@ -19,7 +19,13 @@ import type { SmtpSocket } from './smtp-connection';
 import { createSmtpProvider } from './smtp-provider';
 
 const ID = newId() as MessageId;
-const ACTOR: User = { id: newId() as UserId, name: 'Ana', email: 'ana@example.com', role: 'owner' };
+const ACTOR: User = {
+  id: newId() as UserId,
+  name: 'Ana',
+  email: 'ana@example.com',
+  role: 'owner',
+  picture: null,
+};
 const SECRET = 'senha-muito-secreta';
 const HTML = '<p>Olá <img src="cid:foto@example.com"></p>';
 const PIXEL = new Uint8Array(200_000).map((_, index) => index % 251);

@@ -402,4 +402,12 @@ export {
   type SuppressedAddress,
   type SuppressionReason,
 } from './suppressed-address';
+export {
+  MAX_PICTURE_BYTES,
+  PICTURE_SIDE,
+  pictureIdSchema,
+  pictureSavedSchema,
+  type PictureId,
+  type PictureSaved,
+} from './picture';
 export { versionInfoSchema, type VersionInfo } from './version';

@@ -44,6 +44,7 @@ import { injectRequest } from '../../forms/request';
 import { matchesSchema } from '../../forms/schema-validator';
 import { SettingsSection } from '../../forms/settings-section';
 import { I18n } from '../../i18n/i18n';
+import { PictureField } from '../../pictures/picture-field';
 import { Session } from '../../session/session';
 import { PeopleApi } from '../people/people-api';
 import { ManagedMailboxesApi } from './managed-mailboxes-api';
@@ -62,6 +63,7 @@ import { ManagedMailboxesApi } from './managed-mailboxes-api';
     InputComponent,
     ListComponent,
     ListItemComponent,
+    PictureField,
     ReactiveFormsModule,
     RouterLink,
     SettingsSection,

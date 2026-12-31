@@ -24,6 +24,7 @@ export const USER: User = {
   name: 'Ana',
   email: 'ana@example.com',
   role: 'owner',
+  picture: null,
 };
 export const SIGNED_IN: SessionState = { status: 'signed_in', user: USER };
 
@@ -70,7 +71,7 @@ export async function openApp(
       { provide: RELOAD_AT, useValue: reloadAt },
     ],
   });
-  TestBed.inject(I18n).setLocale('pt-BR');
+  void TestBed.inject(I18n).setLocale('pt-BR');
   const http = TestBed.inject(HttpTestingController);
   const router = TestBed.inject(Router);
   const fixture = TestBed.createComponent(App);

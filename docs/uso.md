@@ -4,6 +4,12 @@
 
 O que vale conhecer depois de [instalar](instalacao.md).
 
+## Fotos
+
+Em **Conta**, cada pessoa envia e ajusta a própria foto ou cria um avatar com os desenhos do Andoriko. Dono e admin fazem o mesmo para uma caixa, na página dela em **Gerenciar caixas**. O local e os outros dados do arquivo original não são guardados.
+
+Só quem usa a mesma instalação vê a foto, ao lado das mensagens. A da caixa vem primeiro; sem ela, aparece a da pessoa, se só uma usa a caixa. Um e-mail não leva foto: quem recebe em outro serviço vê a que aquele serviço tiver.
+
 ## Backup
 
 O Andoriko faz uma cópia por dia no bucket `andoriko-backup` e a guarda por 7 dias. Em **Backup**, dono e admin veem cada uma e pedem outra na hora. Se uma falha, a tela diz o motivo, e quem ligou as notificações recebe um aviso. As cópias ficam na mesma conta do Cloudflare: não protegem da perda dela.

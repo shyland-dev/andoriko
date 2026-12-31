@@ -24,7 +24,7 @@ export type RestoreRequest = z.infer<typeof restoreRequestSchema>;
 
 /** `PUT /api/restore/files?key=&md5=`. */
 export const restoreFileQuerySchema = z.strictObject({
-  key: z.string().regex(/^(inbound|messages|drafts|shared)\/[\w./-]{1,200}$/),
+  key: z.string().regex(/^(inbound|messages|drafts|shared|pictures)\/[\w./-]{1,200}$/),
   md5: z.string().regex(/^[\da-f]{32}$/),
 });
 

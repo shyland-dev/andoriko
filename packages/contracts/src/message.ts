@@ -4,6 +4,7 @@ import { filterIdSchema } from './filter';
 import { mailboxIdSchema } from './mailbox';
 import { messageIdSchema } from './message-id';
 import { deliverySchema, outgoingSchema, sendProblemSchema } from './outgoing';
+import { pictureIdSchema } from './picture';
 import { spamReasonSchema } from './spam';
 import './zod-config';
 
@@ -112,6 +113,8 @@ export const messageSchema = z.strictObject({
   mailboxId: mailboxIdSchema,
   folder: folderSchema,
   from: personSchema,
+  /** Só de quem usa esta instalação, e nunca em um remetente que pode ser forjado. */
+  senderPicture: pictureIdSchema.nullable(),
   /** `bcc` só vem para quem enviou. */
   recipients: z.array(
     personSchema.extend({

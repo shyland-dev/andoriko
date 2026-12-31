@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { DraftId, Message, MessageBody } from '@andoriko/contracts';
+import type { DraftId, Message, MessageBody, PictureId } from '@andoriko/contracts';
 import { SnackbarService } from '@shyland-dev/ui';
 
 import { createMessage, createRow, MAILBOX } from '../../testing/mail';
@@ -83,6 +83,15 @@ describe('Conversation', () => {
     await app.settle();
     expect(app.router.url).toBe('/');
     expect(app.element.querySelector('app-conversation')).toBeNull();
+  });
+
+  it('mostra a foto de quem enviou, e as iniciais de quem não tem', async () => {
+    const senderPicture = '019b4d5e-0004-7000-8000-000000000001' as PictureId;
+    const app = await openWith([createMessage(1), createMessage(2, { senderPicture })]);
+    const [none, some] = conversation(app).querySelectorAll('shy-avatar');
+    expect(none?.querySelector('img')).toBeNull();
+    expect(none?.textContent).toContain('B');
+    expect(some?.querySelector('img')?.getAttribute('src')).toBe(`/api/pictures/${senderPicture}`);
   });
 
   it('abre só a última e lê o corpo das outras quando a pessoa pede', async () => {

@@ -27,6 +27,7 @@ import { outboxRoutes } from './modules/outbound/outbound.routes';
 import { cloudflareTokenRoutes, domainRoutes } from './modules/domains/domains.routes';
 import { sendingDomainRoutes } from './modules/outbound/sending-domains.routes';
 import { invitationRoutes } from './modules/people/invitation.routes';
+import { accountPictureRoutes, pictureRoutes } from './modules/pictures/pictures.routes';
 import { overviewRoutes } from './modules/overview/overview.routes';
 import { peopleRoutes } from './modules/people/people.routes';
 import { pushRoutes } from './modules/push/push.routes';
@@ -51,6 +52,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/account', accountRoutes);
   app.route('/api/account/confirmation', confirmationRoutes);
   app.route('/api/account/passkeys', passkeyRoutes);
+  app.route('/api/account/picture', accountPictureRoutes);
   app.route('/api/account/recovery-email', recoveryEmailRoutes);
   app.route('/api/account', securityRoutes);
   app.route('/api/activities', activityRoutes);
@@ -66,6 +68,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/outbox', outboxRoutes);
   app.route('/api/password-reset', passwordResetRoutes);
   app.route('/api/people', peopleRoutes);
+  app.route('/api/pictures', pictureRoutes);
   app.route('/api/push', pushRoutes);
   app.route('/api/recovery', recoveryRoutes);
   app.route('/api/recovery-email/confirm', recoveryEmailConfirmationRoutes);

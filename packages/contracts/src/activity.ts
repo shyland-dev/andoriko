@@ -45,6 +45,10 @@ export const activityEventSchema = z.discriminatedUnion('kind', [
     kind: z.enum(['mailbox_deleted', 'mailbox_exported', 'mailbox_import_started']),
     mailbox: z.string(),
   }),
+  z.strictObject({
+    kind: z.enum(['mailbox_picture_changed', 'mailbox_picture_removed']),
+    mailbox: z.string(),
+  }),
   // Sem dizer o que o filtro procura nem quem foi bloqueado: quem administra não lê a caixa.
   z.strictObject({
     kind: z.enum(['filter_saved', 'filter_removed', 'sender_blocked', 'sender_unblocked']),

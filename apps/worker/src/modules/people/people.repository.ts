@@ -14,6 +14,7 @@ import { drizzle } from 'drizzle-orm/d1';
 import { drafts, sessions, users } from '../../db/schema';
 import { activityRecordIfChanged, SYSTEM } from '../audit/audit.repository';
 import { publicUser } from '../auth/auth.repository';
+import { discardPicture } from '../pictures/pictures.repository';
 
 const DAY = 24 * 60 * 60_000;
 /** Poucas por passada: cada uma tem rascunhos e arquivos para apagar. */
@@ -142,8 +143,10 @@ export async function deletePerson(
   now: number,
 ): Promise<boolean> {
   const db = drizzle(database);
-  const [deleted] = await db.batch([
-    db.delete(users).where(and(eq(users.id, id), lte(users.deletesAt, now))),
+  const where = and(eq(users.id, id), lte(users.deletesAt, now));
+  const [, deleted] = await db.batch([
+    discardPicture(database, users, where),
+    db.delete(users).where(where),
     activityRecordIfChanged(database, SYSTEM, { kind: 'person_deleted', name }),
   ]);
   // O D1 conta também o que saiu junto: sessões, rascunhos e vínculos.
